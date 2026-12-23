@@ -6,6 +6,15 @@ jobs:
   check:
     runs-on: ubuntu-latest
     services:
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
       postgres:
         image: postgres:18-alpine
         env:
@@ -26,6 +35,8 @@ jobs:
       DB_USER: krikbuzz_ci
       DB_PASSWORD: ci-database-only
       JWT_SECRET: ci-isolated-tests-only-never-a-production-secret
+      REDIS_URL: redis://127.0.0.1:6379/0
+      REDIS_TEST_URL: redis://127.0.0.1:6379/0
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,8 +48,13 @@ jobs:
             frontend/package-lock.json
       - run: npm ci --prefix backend
       - run: npm ci --prefix frontend
+      - name: Configure ignored local Redis test target
+        run: node -e "require('fs').writeFileSync('backend/.env', 'REDIS_TEST_URL=redis://127.0.0.1:6379/0\n')"
       - run: npm run lint
       - run: npm test
+      - run: npm --prefix backend run test:contract
+      - run: npx --prefix backend playwright install --with-deps chromium
+      - run: npm --prefix backend run test:browser
       - run: npm --prefix backend run test:integration
       - run: npm --prefix backend run db:setup
       - run: npm --prefix backend run test:smoke

@@ -4,6 +4,7 @@ import { calculateMatchResult } from "../src/services/matchResult.mjs";
 import pool from "../src/config/db.mjs";
 import { getMatchResult } from "../src/controllers/matchResultController.mjs";
 import { getMatches, updateMatchStatus } from "../src/controllers/matchController.mjs";
+import { publicMatch } from "../src/services/publicMatch.mjs";
 
 const match = { id: 7, team1_id: 1, team2_id: 2, match_type: "T10", status: "completed", winner_team_id: 2 };
 const first = { id: 8, match_id: 7, innings_number: 1, batting_team_id: 1, bowling_team_id: 2, total_runs: 100, wickets: 4, legal_balls: 60 };
@@ -41,6 +42,23 @@ test("a level score is a tie only once the chase ends", () => {
     assert.deepEqual(calculateMatchResult(match, [first, { ...second, total_runs: 100 }]), {
         available: true, winner_team_id: null, message: "Match tied"
     });
+});
+
+test("custom shorter formats use their own limit without enabling Test results", () => {
+    assert.equal(calculateMatchResult({ ...match, max_overs: 5 }, [
+        { ...first, legal_balls: 30 }, { ...second, legal_balls: 30 }
+    ]).available, true);
+    for (const max_overs of [0, -1, 11, 1.5, "bad"]) {
+        assert.equal(calculateMatchResult({ ...match, max_overs }, [first, second]).available, false);
+    }
+    assert.equal(calculateMatchResult({ ...match, match_type: "TEST", max_overs: 5 }, [first, second]).available, false);
+});
+
+test("public match detail withholds an unverified winner and picks the latest innings", () => {
+    assert.equal(publicMatch(match, [first]).winner_team_id, null);
+    const detail = publicMatch(match, [second, first]);
+    assert.equal(detail.winner_team_id, 1);
+    assert.equal(detail.score.runs, second.total_runs);
 });
 
 test("supports T10, T20 and ODI ball limits and withholds unsupported Test results", () => {
@@ -95,7 +113,7 @@ test("result endpoint corrects stale winners using the scores", async t => {
 
 test("match list also masks a stale winner for missing innings", async t => {
     const res = await request(t, getMatches, [[match], [first]]);
-    assert.equal(res.body.matches[0].winner_team_id, null);
+    assert.equal(res.body[0].winner_team_id, null);
 });
 
 test("status endpoint rejects completing a one-innings match", async t => {

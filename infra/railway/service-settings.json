@@ -1,0 +1,28 @@
+{
+  "status": "PREPARED_NOT_DEPLOYED",
+  "build": { "context": ".", "dockerfile": "Dockerfile" },
+  "services": {
+    "web": {
+      "startCommand": "node src/server.mjs",
+      "preDeployCommand": "node scripts/migrate.mjs && node scripts/seed-demo.mjs",
+      "healthcheckPath": "/api/health",
+      "publicDomain": true,
+      "replicas": 1
+    },
+    "simulator": {
+      "startCommand": "node src/workers/simulator.mjs",
+      "publicDomain": false,
+      "replicas": 1
+    },
+    "publisher": {
+      "startCommand": "node src/workers/publisher.mjs",
+      "publicDomain": false,
+      "replicas": 1
+    }
+  },
+  "sharedVariableNames": ["DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "REDIS_URL"],
+  "webVariableNames": ["JWT_SECRET", "JWT_ISSUER", "JWT_TTL_MINUTES", "ALLOWED_ORIGINS"],
+  "simulatorVariables": { "SIMULATOR_INTERVAL_MS": "2000" },
+  "restartPolicy": "ALWAYS",
+  "sleep": false
+}

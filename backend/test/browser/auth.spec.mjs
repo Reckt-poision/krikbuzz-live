@@ -1,0 +1,97 @@
+import { test, expect } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { fileURLToPath } from "node:url";
+import { setTimeout as delay } from "node:timers/promises";
+import pg from "pg";
+import pool from "../../src/config/db.mjs";
+import { inTransaction, applyMigrations } from "../../src/services/migrations.mjs";
+import { seedDemo } from "../../src/services/seedDemo.mjs";
+
+let schema, db;
+const children = [];
+const apiPort = 16500, webPort = 16573;
+const origin = `http://127.0.0.1:${webPort}`;
+test.beforeAll(async () => {
+    schema = `browser_test_${randomBytes(12).toString("hex")}`;
+    await pool.query(`CREATE SCHEMA ${schema}`);
+    db = new pg.Pool({ host: process.env.DB_HOST, port: Number(process.env.DB_PORT) || 5432,
+        database: process.env.DB_NAME, user: process.env.DB_USER, password: process.env.DB_PASSWORD,
+        options: `-c search_path=${schema}`, max: 5 });
+    await inTransaction(db, applyMigrations);
+    await inTransaction(db, seedDemo);
+    function start(path, args, extraEnv) {
+        const child = spawn(process.execPath, [fileURLToPath(new URL(path, import.meta.url)), ...args], {
+            windowsHide: true, stdio: "ignore", env: { ...process.env,
+                PGOPTIONS: `-c search_path=${schema}`, JWT_SECRET: randomBytes(48).toString("base64url"), ...extraEnv }
+        });
+        children.push(child);
+        return child;
+    }
+    // Refuse to attach to an unrelated existing server on these fixture ports.
+    for (const port of [apiPort, webPort]) {
+        const { createServer } = await import("node:net");
+        const probe = createServer(); probe.listen(port, "127.0.0.1");
+        await once(probe, "listening"); await new Promise(resolve => probe.close(resolve));
+    }
+    start("../../src/server.mjs", [], { PORT: String(apiPort), ALLOWED_ORIGINS: origin });
+    start("../../../frontend/node_modules/vite/bin/vite.js", ["--host", "127.0.0.1", "--port", String(webPort),
+        "--strictPort", "--bypass-lock", "--config", fileURLToPath(new URL("../../../frontend/vite.config.js", import.meta.url)),
+        fileURLToPath(new URL("../../../frontend/", import.meta.url))], { API_PROXY_TARGET: `http://127.0.0.1:${apiPort}` });
+    for (const url of [`http://127.0.0.1:${apiPort}/api/health`, origin]) {
+        let ready = false;
+        for (let i = 0; i < 100; i++) {
+            try { if ((await fetch(url)).ok) { ready = true; break; } } catch { /* Starting. */ }
+            await delay(100);
+        }
+        expect(ready, `Fixture did not start: ${url}`).toBe(true);
+    }
+});
+test.afterAll(async () => {
+    for (const child of children) {
+        if (child.exitCode === null) { const ended = once(child, "exit"); child.kill(); await ended; }
+    }
+    if (db) await db.end();
+    if (schema) await pool.query(`DROP SCHEMA ${schema} CASCADE`);
+    await pool.end();
+});
+
+test("two independent fans sign up, sign out, log in and expire safely on refresh", async ({ browser }) => {
+    const desktop = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
+    const mobile = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const errors = [];
+    try {
+        for (const [index, context] of [desktop, mobile].entries()) {
+            const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message));
+            await page.goto(origin);
+            await page.getByRole("button", { name: "Sign in", exact: true }).click();
+            await page.getByRole("button", { name: "New here? Create an account" }).click();
+            const email = `browser${index}@example.test`, password = "Browser acceptance password 123!";
+            await page.getByLabel("Name", { exact: true }).fill(`Browser Fan ${index}`);
+            await page.getByLabel("Email", { exact: true }).fill(email);
+            await page.getByLabel("Password", { exact: true }).fill(password);
+            const registered = page.waitForResponse(response => response.url().endsWith("/auth/signup") && response.status() === 201);
+            await page.getByRole("button", { name: "Create account", exact: true }).click();
+            const { token } = await (await registered).json();
+            await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+            await expect(page.locator(".account-name")).toContainText("fan");
+            expect(await page.evaluate(value => [...Object.values(localStorage), ...Object.values(sessionStorage)]
+                .some(stored => stored.includes(value)), token)).toBe(false);
+            await page.getByRole("button", { name: "Sign out" }).click();
+            await page.getByRole("button", { name: "Sign in", exact: true }).click();
+            await page.getByLabel("Email", { exact: true }).fill(email);
+            await page.getByLabel("Password", { exact: true }).fill("wrong password");
+            await page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
+            await expect(page.getByRole("alert")).toContainText("Invalid email or password");
+            await page.getByLabel("Password", { exact: true }).fill(password);
+            await page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
+            await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+            await page.reload();
+            await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+        }
+        expect(errors).toEqual([]);
+        const users = (await db.query("SELECT role FROM users ORDER BY id")).rows;
+        expect(users).toEqual([{ role: "fan" }, { role: "fan" }]);
+    } finally { await desktop.close(); await mobile.close(); }
+});

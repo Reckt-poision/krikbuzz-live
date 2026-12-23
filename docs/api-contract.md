@@ -8,21 +8,33 @@ HTTP foundation errors use `{"detail":"...","code":"..."}`: unknown browser orig
 
 ## Existing legacy API
 
-Team, player, match, match status/result, innings, delivery, scorecard and simulator start/stop/status routes remain. `GET /api/matches` returns `{success,matches}`. `/ws` broadcasts live simulated balls without durable replay or match subscriptions. These capabilities are not proof of M1–M6 compliance.
+Team, player, match, match status/result, innings, delivery, scorecard and simulator start/stop/status routes remain. `GET /api/matches` returns a JSON list. `/ws` now requires a match subscription and streams durable history; unsequenced legacy broadcasts are excluded.
 
 ## Required subsequent contracts
 
 | Phase | Contract | Status |
 |---|---|---|
 | 1 | `/api/auth/signup`, `/api/auth/login`, `/api/auth/me`, bearer auth and fan/admin roles | Implemented; HTTP and PostgreSQL integration checks pass |
-| 1–2 | `/api/matches` JSON list including `demo`, additive match state endpoint | Pending |
-| 2 | `/api/matches/:id/balls?since=0`, durable ascending sequences | Pending |
-| 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Pending |
+| 1–2 | `/api/matches` JSON list including `demo`, additive match state endpoint | Implemented |
+| 2 | `/api/matches/:id/balls?since=0`, durable ascending sequences | Implemented; full untruncated history |
+| 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Implemented; local 50-client tests pass; real Redis runtime check pending |
 | 4 | `/api/matches/:id/predictions`, `/api/matches/:id/leaderboard` | Pending |
 | 5 | `/api/matches/:id/chat`, moderation and shared rolling rate limit | Pending |
 | 6 | `/api/matches/:id/ask`, asynchronous grounded commentary | Pending |
-| 1–2 | `/api/matches/:id/simulate`, admin only | Admin authorization implemented; controlled producer is Phase 2 |
+| 1–2 | `/api/matches/:id/simulate`, admin only | Implemented; 202 queues a controlled producer tick |
 
-Phase 1 also adds public `GET /api/matches/demo` (match and innings state), and all legacy mutations now require an admin. Signup/login use 422 validation, 409 duplicate email, generic 401 credentials and 429 attempt limits. See `auth.md` for request/session fields and account provisioning. The existing match list wrapper remains until the Phase 2 contract transition.
+Public `GET /api/matches/:id` returns `{match,innings,last_result,producer}`. Public IDs and numeric database IDs are accepted. `match.id` is the public ID (or a numeric string for legacy fixtures); `database_id` preserves numeric access to legacy innings/result routes. `last_seq`, score, cycle, global innings number, display innings 1/2 and target describe current state. `producer` includes `healthy`, `heartbeatAt`, `lastBallAt` and `maxBallGapMs`; heartbeat health expires after six seconds. Completed historical winners are recalculated from two valid innings rather than trusted from stored data.
+
+`GET /api/matches/:id/balls?since=0` returns `{balls:[...]}` with every stored `seq > since` ascending, including across innings/cycles. The cursor must be a nonnegative safe integer (422 `INVALID_CURSOR` otherwise). Missing matches return 404 `MATCH_NOT_FOUND`. Ball payloads include the score snapshot, global sequence/innings, cycle, display innings, batter/bowler, team IDs, legal flag, extras, transition flags, timestamp and fallback commentary. Only ball events consume ball sequences. REST and WebSockets use the same stored ball payloads.
+
+`GET /ws?matchId=demo&since=0` upgrades to a public read-only WebSocket. Exactly one nonempty `matchId` is required; numeric database IDs are also accepted. `since` defaults to zero and must be a nonnegative safe integer no greater than current history. Duplicate query fields, invalid cursors and unknown matches close with 1008. Untrusted browser origins receive HTTP 403 before upgrade. Any client data message closes with 1008. Slow clients close with 1013; interrupted replay closes with 1011. Reconnect with the last accepted sequence after either retryable close.
+
+The hub registers the connection before reading the committed high-water mark, sends every subsequent ball in ascending contiguous sequence, and emits `{"type":"ready","matchId":"demo","lastSeq":N}` after catching up. Balls committed during replay are drained by the same sender before live delivery; duplicate/out-of-order Redis notifications cannot reorder balls. Notifications only advance a high-water cursor; SQL supplies payloads and missing sequences. Each sender pages history (200 balls by default) and enforces a 1 MiB transport-buffer limit and five-second send timeout. Ping/pong checks run every 30 seconds.
+
+One shared Redis subscription per match per hub wakes its senders. The independent publisher claims committed outbox rows with `FOR UPDATE SKIP LOCKED`, marks them published only after Redis accepts them, and retries failures. A crash between publish and commit may repeat a notification; delivery cursors deduplicate it. Every 500 ms the hub also reconciles active match high-water marks from PostgreSQL, including a lost final notification with no later event. No AI request is on this path.
+
+`GET /api/realtime` returns process-local counters: `connections`, `activeConnections`, `subscribedMatches`, `sentBalls`, `replayedBalls`, `recoveredBalls`, `reconciliations`, `slowDisconnects`, `errors` and `redisReady`. Recovery counts refer to deliveries whose cursor was advanced by periodic SQL reconciliation. These counters are diagnostic and reset on process restart.
+
+All legacy mutations require an admin. Signup/login use 422 validation, 409 duplicate email, generic 401 credentials and 429 attempt limits. See `auth.md` for request/session fields and account provisioning.
 
 A public deployment and measured realtime compliance remain later gates.

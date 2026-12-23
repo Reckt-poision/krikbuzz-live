@@ -18,7 +18,9 @@ Health reports liveness only. Browser origins are explicit; originless API/WS to
 
 Preserve native PostgreSQL records. Compose uses a separate database and fresh legacy baseline. Versioned migrations, a public `demo` identifier and original squads are Phase 1 work. Preserve historical numeric match IDs while adding a public identifier.
 
-Track the required public contract separately from legacy endpoints. The legacy `/api/matches` wrapper must be reconciled with the roadmap's JSON list and the frontend updated atomically. Existing broadcast-only WebSocket behavior does not prove replay correctness.
+Track the required public contract separately from legacy endpoints. Phase 2 changes `/api/matches` to the required JSON list and updates its frontend consumer together. Public string IDs include an additive numeric `database_id` for legacy innings/result routes. Existing broadcast-only WebSocket behavior does not prove replay correctness.
+
+Phase 3 replaces broadcast-only sockets with durable match subscriptions. Redis carries wake-up notifications; PostgreSQL remains the ball source. Each connection has a serialized sender, bounded transport buffering and a durable cursor instead of an unbounded payload queue. Replay is paged per connection, and periodic high-water reconciliation recovers silent notification loss. The dashboard focuses on the managed demo; legacy unsequenced simulator balls cannot enter those streams. Real Redis transport verification and public latency measurement remain separate gates from the local injected-notification tests.
 
 ## Gates
 

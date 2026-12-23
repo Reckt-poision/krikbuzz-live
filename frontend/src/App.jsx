@@ -12,9 +12,10 @@
   Menu
 } from "lucide-react";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import api from "./services/api";
 import AuthPanel from "./components/AuthPanel";
+import { useDemoMatch } from "./hooks/useDemoMatch";
 
 import "./App.css";
 
@@ -30,98 +31,26 @@ function resultLabel(match, response) {
 }
 
 function App() {
-  const [matches, setMatches] = useState([]);
+  const [storedMatches, setMatches] = useState([]);
+  const { match: demo, scorecard, currentBall, currentBowler, connectionState } = useDemoMatch();
+  const matches = demo ? [demo, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [scorecard, setScorecard] = useState(null);
   const [matchResults, setMatchResults] = useState({});
-  const [selectedMatch, setSelectedMatch] = useState(null);
+  const [selectedMatchSnapshot, setSelectedMatch] = useState(null);
+  const selectedMatch = matches.find(match => match.id === selectedMatchSnapshot?.id) || selectedMatchSnapshot;
   const [selectedInnings, setSelectedInnings] = useState(null);
   const [inningsScorecard, setInningsScorecard] = useState(null);
   const [scorecardLoading, setScorecardLoading] = useState(false);
-  const [currentBowler, setCurrentBowler] = useState("");
-  const [currentBall, setCurrentBall] = useState(null);
-
-  const activeInningsRef = useRef(null);
-
-  useEffect(() => {
-    const socketUrl = new URL(import.meta.env.VITE_WS_BASE_URL || "/ws", window.location.href);
-    socketUrl.protocol = socketUrl.protocol === "https:" || socketUrl.protocol === "wss:" ? "wss:" : "ws:";
-    const socket = new WebSocket(socketUrl);
-
-    socket.onopen = () => {
-      console.log("WebSocket connected");
-    };
-
-    socket.onmessage = (event) => {
-      try {
-        const ball = JSON.parse(event.data);
-
-        if (ball.type !== "ball") return;
-
-        console.log("New delivery:", ball);
-
-        setCurrentBowler(ball.bowlerName || "");
-
-        setCurrentBall({
-          overNumber: ball.overNumber,
-          ballNumber: ball.ballNumber,
-          outcome: ball.outcome,
-          runs: ball.runs,
-          isWicket: ball.isWicket
-        });
-
-        const inningsId = activeInningsRef.current;
-
-        if (inningsId) {
-          api.get(`/scorecards/${inningsId}`)
-            .then((response) => {
-              setScorecard(response.data);
-            })
-            .catch((error) => {
-              console.error("Unable to refresh live scorecard:", error);
-            });
-        }
-
-        setScorecard((current) => {
-          if (!current) return current;
-
-          return {
-            ...current,
-            summary: {
-              ...current.summary,
-              total_runs: ball.score.runs,
-              wickets: ball.score.wickets,
-              overs: ball.score.overs,
-            },
-          };
-        });
-      } catch (error) {
-        console.error("Invalid WebSocket message:", error);
-      }
-    };
-
-    socket.onerror = (error) => {
-      console.error("WebSocket error:", error);
-    };
-
-    socket.onclose = () => {
-      console.log("WebSocket disconnected");
-    };
-
-    return () => {
-      socket.close();
-    };
-  }, []);
-
   useEffect(() => {
     const fetchMatches = async () => {
       try {
         const response = await api.get("/matches");
 
-        setMatches(response.data.matches);
+        const matchList = response.data;
+        setMatches(matchList);
 
-        const completed = response.data.matches.filter(
+        const completed = matchList.filter(
           (match) => match.status === "completed"
         );
 
@@ -129,7 +58,7 @@ function App() {
 
         for (const match of completed) {
           const resultResponse = await api.get(
-            `/matches/${match.id}/result`
+            `/matches/${match.database_id ?? match.id}/result`
           );
 
           results[match.id] = resultResponse.data;
@@ -137,29 +66,6 @@ function App() {
 
         setMatchResults(results);
 
-        const liveMatch = response.data.matches.find(
-          (match) => match.status === "live"
-        );
-
-        if (liveMatch) {
-          const inningsResponse = await api.get(
-            `/innings/match/${liveMatch.id}`
-          );
-
-          const inningsList = inningsResponse.data.innings;
-
-          if (inningsList.length > 0) {
-            const activeInnings = inningsList[inningsList.length - 1];
-
-            activeInningsRef.current = activeInnings.id;
-
-            const scoreResponse = await api.get(
-              `/scorecards/${activeInnings.id}`
-            );
-
-            setScorecard(scoreResponse.data);
-          }
-        }
       } catch (err) {
         console.error("Error fetching matches:", err);
         setError("Unable to load matches.");
@@ -197,7 +103,7 @@ function App() {
 
   const currentOvers = scorecard?.summary?.overs ?? "0.0";
 
-  const liveMatch = matches.find(
+  const liveMatch = demo || matches.find(
     (match) => match.status === "live"
   );
 
@@ -275,7 +181,7 @@ function App() {
             <div className="featured-card">
 
               <div className="match-info">
-                <span>CRICKET MATCH</span>
+                <span role="status" aria-live="polite">{connectionState.toUpperCase()}</span>
                 <span>{liveMatch.match_type}</span>
               </div>
 
@@ -713,7 +619,7 @@ function App() {
                 </>
               )}
 
-              {selectedMatch.status === "live" && scorecard && (
+              {selectedMatch.status === "live" && selectedMatch.id === demo?.id && scorecard && (
                 <>
                   <h3>Live Scorecard</h3>
 
@@ -747,7 +653,7 @@ function App() {
                       </thead>
 
                       <tbody>
-                        {scorecard.scorecard
+                        {(scorecard.scorecard || [])
                           .filter(player =>
                             player.team_id === scorecard.batting_team_id
                           )
@@ -794,7 +700,7 @@ function App() {
                       </thead>
 
                       <tbody>
-                        {scorecard.scorecard
+                        {(scorecard.scorecard || [])
                           .filter(player =>
                             player.team_id === scorecard.bowling_team_id &&
                             Number(player.balls_bowled) > 0
@@ -814,19 +720,19 @@ function App() {
 
                   <h3>Extras</h3>
                   <p>
-                    Total: {scorecard.extras.total_extras}
+                    Total: {(scorecard.extras || {}).total_extras}
                     {" ( "}
-                    W: {scorecard.extras.wides},
-                    NB: {scorecard.extras.no_balls},
-                    B: {scorecard.extras.byes},
-                    LB: {scorecard.extras.leg_byes}
+                    W: {(scorecard.extras || {}).wides},
+                    NB: {(scorecard.extras || {}).no_balls},
+                    B: {(scorecard.extras || {}).byes},
+                    LB: {(scorecard.extras || {}).leg_byes}
                     {" )"}
                   </p>
 
                   <h3>Fall of Wickets</h3>
 
-                  {scorecard.fall_of_wickets.length > 0 ? (
-                    scorecard.fall_of_wickets.map(wicket => (
+                  {(scorecard.fall_of_wickets || []).length > 0 ? (
+                    (scorecard.fall_of_wickets || []).map(wicket => (
                       <p key={wicket.wicket_number}>
                         {wicket.wicket_number}. {wicket.player_name}
                         {" – "}

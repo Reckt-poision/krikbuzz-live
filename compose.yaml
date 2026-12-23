@@ -57,6 +57,36 @@ services:
       timeout: 3s
       retries: 10
     restart: unless-stopped
+  simulator:
+    build: ./backend
+    command: ["sh", "-c", "node scripts/migrate.mjs && node scripts/seed-demo.mjs && exec node src/workers/simulator.mjs"]
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-krikbuzz}
+      DB_USER: ${POSTGRES_USER:-krikbuzz}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+      SIMULATOR_INTERVAL_MS: 2000
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+  publisher:
+    build: ./backend
+    command: ["node", "src/workers/publisher.mjs"]
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-krikbuzz}
+      DB_USER: ${POSTGRES_USER:-krikbuzz}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      api:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
   frontend:
     build: ./frontend
     environment:

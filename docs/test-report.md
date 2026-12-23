@@ -38,3 +38,34 @@ No administrator or test fan was created in the public application schema. Restr
 Initial checks found and corrected a 400-versus-422 response for valid JSON `null` on auth routes, a test-pool connection configuration issue and explicit type inference needed in the seed SQL. The final listed checks passed after those corrections.
 
 Known limits: Docker execution, hosted CI and full browser auth E2E are unverified. The pre-existing development-only nodemon dependency tree still reports two moderate audit findings; the production dependency audit is clean. Public match list contract migration, the independent demo producer, durable replay and multi-client performance remain subsequent phases. The admin simulation route currently returns an explicit unavailable-producer placeholder.
+
+## Phase 2 verification — 23 December 2026
+
+- Regular suite: 32/32 passing, including free hits/extras, strike/over changes, all-out/target/over-limit completion, 1000 deterministic reducer deliveries, custom-format results and winner masking on public detail.
+- PostgreSQL integration: 2/2 passing in disposable schemas. The producer test commits 1000 balls and checks matching delivery/outbox/job counts, scorecard/legal-ball totals, switched teams, targets, persisted winner/tie results and globally ordered REST replay without truncation.
+- Ownership/recovery: a second producer cannot acquire the lock; a non-owner cannot append a ball. An injected late outbox constraint failure rolls back scores, deliveries, RNG and sequence. Reopening the producer resumes saved state.
+- Actual independent worker: no API or browser running; sampled delivery gaps were 2018, 2051 and 2014 ms at the default 2000 ms interval. A worker process restart resumed the global sequence. This short local sample does not establish deployment uptime or latency guarantees.
+- Native migration 004 applied successfully; repeated seeding reused existing demo database ID 8. The 1000-ball load ran only in a disposable schema.
+- Final backend syntax/frontend lint, production build and native API/Vite/WebSocket-proxy smoke checks all passed. Smoke did not start the simulator or mutate match records.
+
+Outbox publication, demo WebSocket fan-out/replay, browser live transitions, real AI commentary and the 50-client measurement remain future work. Fallback commentary and queued AI jobs do not establish real-provider AI compliance.
+
+## Phase 3 local verification — 23 December 2026
+
+- Regular suite: 33/33 passed, including browser reconnect cursor, duplicate rejection and gap-triggered replay.
+- PostgreSQL integration: auth, durable scoring and the new real-WebSocket test pass; the optional real Redis test is skipped locally because `REDIS_TEST_URL` is not configured and no usable Redis/Docker runtime is installed. The existing WSL distribution cannot mount its missing disk. CI now provisions Redis and sets the test URL; no hosted execution result is claimed.
+- Fifty clients each received exact sequences 1–33 while new balls were committed/published during one client's paused replay: 1650 ordered deliveries, with no duplicates or missing sequences. Further live deliveries, offline reconnect, late/duplicate notifications and a lost tail were verified. At the production 500 ms SQL reconciliation interval, the maximum sampled local live latency was 518 ms, including recovery without Redis notification. Notification callbacks were injected for this measurement; it does not establish real Redis transport or public deployment latency.
+- Publisher failure leaves outbox rows pending for retry. Concurrent publishers claim a ten-ball batch without double-publishing. Hub restart replays from the saved cursor, and another match subscription receives no demo balls. Injected transport backpressure disconnects only the slow peer with 1013.
+- Invalid/missing/duplicate query fields, future/unsafe cursors and unknown matches close with 1008. Untrusted origins fail the handshake with HTTP 403. The first test exposed the WebSocket library's default 401 origin denial; explicit 403 handling fixed the mismatch.
+- Backend syntax, frontend lint and production build passed. Native smoke passed through the Vite proxy with subscribed WebSocket replay through `ready`; it did not start the simulator or mutate historical match data.
+- Real Redis interruption/recovery coverage is implemented using unique channels and a TCP proxy, without stopping or flushing the supplied Redis service. It must pass in CI or an environment with `REDIS_TEST_URL` before that runtime gate is closed.
+
+Remaining gates: real Redis execution, full browser E2E, Docker startup, hosted CI and a public 50-client run. AI commentary, predictions and moderated chat are subsequent phases. All integration fixtures were isolated in disposable schemas.
+
+## Acceptance audit continuation — 23 December 2026
+
+- Re-ran baseline: 33 Node tests passed; lint/build passed; integration 3 passed/1 real-Redis skip. Native baseline schema rollback and proxy smoke passed.
+- Added Vitest/Supertest: 5 HTTP contracts passed, including production static frontend routing without masking API/WS 404s.
+- Installed Playwright Chromium and verified signup, sign-out, rejected login, successful login, refresh expiry and absence of persisted bearer tokens for independent desktop/mobile fans: 1 test passed. Fixed signup mode persisting into the next sign-in dialog. Vite storage preferences are allowed; only token persistence is prohibited.
+- Final integration run: 3 passed/1 skipped, local maximum sampled live latency 148 ms. This is still not the full 100-new-ball/provider/public acceptance sample.
+- Redacted external preflight failed because `REDIS_TEST_URL`, `LLM_API_KEY`, `LLM_MODEL` are absent from ignored `backend/.env`. The file is ignored and untracked. No external tests are reported as passed. No origin remote or Railway project is configured; deployment artifacts are prepared but unexecuted.

@@ -28,6 +28,7 @@ export default function AuthPanel() {
       setUser(data.user);
       event.target.reset();
       dialog.current.close();
+      setSignup(false);
     } catch (failure) {
       setError(failure.response?.data?.detail || "Unable to connect. Please try again.");
     } finally { setBusy(false); }

@@ -10,6 +10,7 @@ export const getMatchResult = async (req, res) => {
             SELECT
                 m.id,
                 m.match_type,
+                m.max_overs,
                 m.venue,
                 m.status,
                 m.winner_team_id,

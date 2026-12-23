@@ -1,6 +1,8 @@
 import pool from "./config/db.mjs";
 import { createHttpApp, installErrorHandlers } from "./http.mjs";
-import { WebSocketServer } from "ws";
+import { createRealtimeHub } from "./services/realtime.mjs";
+import { createRedisBus } from "./services/redisBus.mjs";
+import { installFrontend } from "./services/frontend.mjs";
 import { createSimulator } from "./simulator/simulator.mjs";
 import {
     initializeBattingState
@@ -15,7 +17,7 @@ import deliveryRouter from "./routes/deliveryRoutes.mjs";
 import scorecardRouter from "./routes/scorecardRoutes.mjs";
 import { createAuth } from "./auth/auth.mjs";
 import { createTokenService } from "./auth/security.mjs";
-import { createDemoRouter } from "./routes/demoRoutes.mjs";
+import { createDemoRouter } from "./routes/matchStateRoutes.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -43,12 +45,10 @@ const server = app.listen(port, () => {
     console.log(`Server running on port ${port}`);
 });
 
-// WebSocket server
-const wss = new WebSocketServer({
-    server,
-    path: "/ws",
-    verifyClient: ({ origin }) => !origin || allowedOrigins.includes(origin)
-});
+const bus = createRedisBus({ logger: entry => console.error(JSON.stringify(entry)) });
+const hub = createRealtimeHub({ server, db: pool, bus, allowedOrigins,
+    logger: entry => console.error(JSON.stringify(entry)) });
+app.get("/api/realtime", (req, res) => res.json({ ...hub.metrics(), redisReady: bus.ready() }));
 
 let lastBall = undefined;
 
@@ -168,12 +168,8 @@ function createMatchSimulator(inningsId) {
         },
 
         publish: async (ball) => {
-            wss.clients.forEach(client => {
-                if (client.readyState === 1) {
-                    client.send(JSON.stringify(ball));
-                }
-            });
-
+            // Legacy fixture deliveries have no durable global sequence. They must
+            // not enter subscribed demo streams; only committed balls are replayed.
             console.log(
                 `Ball ${ball.seq} | ${ball.score.overs} | ${ball.score.runs}/${ball.score.wickets}`
             );
@@ -280,6 +276,20 @@ app.get("/api/simulator/status", (req, res) => {
     });
 });
 
+if (process.env.FRONTEND_DIST) installFrontend(app, process.env.FRONTEND_DIST);
 installErrorHandlers(app);
 
-console.log("Simulator is ready but not started.");
+console.log("Legacy simulator ready; demo uses the independent simulator and publisher workers.");
+
+let stopping = false;
+async function shutdown() {
+    if (stopping) return;
+    stopping = true;
+    simulator?.stop();
+    await hub.close();
+    await bus.close();
+    await new Promise(resolve => server.close(resolve));
+    await pool.end();
+}
+process.on("SIGINT", () => void shutdown());
+process.on("SIGTERM", () => void shutdown());

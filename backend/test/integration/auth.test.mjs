@@ -10,7 +10,7 @@ import { applyMigrations, inTransaction } from "../../src/services/migrations.mj
 import { seedDemo } from "../../src/services/seedDemo.mjs";
 import { createTokenService } from "../../src/auth/security.mjs";
 import { createAuth } from "../../src/auth/auth.mjs";
-import { createDemoRouter } from "../../src/routes/demoRoutes.mjs";
+import { createDemoRouter } from "../../src/routes/matchStateRoutes.mjs";
 import { createHttpApp, installErrorHandlers } from "../../src/http.mjs";
 
 test("PostgreSQL migrations, seeding, auth races, roles and shared throttling", async t => {
@@ -29,7 +29,7 @@ test("PostgreSQL migrations, seeding, auth races, roles and shared throttling", 
         await pool.query(`DROP SCHEMA ${schema} CASCADE`);
         await pool.end();
     });
-    assert.equal((await inTransaction(db, applyMigrations)).length, 3);
+    assert.equal((await inTransaction(db, applyMigrations)).length, 4);
     assert.deepEqual(await inTransaction(db, applyMigrations), []);
     const demo = await inTransaction(db, seedDemo);
     const repeat = await inTransaction(db, seedDemo);
@@ -84,8 +84,8 @@ test("PostgreSQL migrations, seeding, auth races, roles and shared throttling", 
     assert.equal((await request("/matches/demo/simulate", {}, token)).status, 403);
     await db.query("UPDATE users SET role='admin' WHERE id=$1", [stored.rows[0].id]);
     const admin = await request("/matches/demo/simulate", {}, token);
-    assert.equal(admin.status, 200);
-    assert.equal(admin.body.simulation.available, false);
+    assert.equal(admin.status, 202);
+    assert.equal(admin.body.simulation.available, true);
     assert.equal((await request("/matches/unknown/simulate", {}, token)).status, 404);
     await db.query("UPDATE users SET role='fan' WHERE id=$1", [stored.rows[0].id]);
     assert.equal((await request("/matches/demo/simulate", {}, token)).status, 403);
@@ -101,7 +101,7 @@ test("PostgreSQL migrations, seeding, auth races, roles and shared throttling", 
     const operator = await request("/auth/login", { email: "operator@example.test", password: adminPassword });
     assert.equal(operator.status, 200);
     assert.equal(operator.body.user.role, "admin");
-    assert.equal((await request("/matches/demo/simulate", {}, operator.body.token)).status, 200);
+    assert.equal((await request("/matches/demo/simulate", {}, operator.body.token)).status, 202);
 
     // Independent callers share the same PostgreSQL counter; exactly 20 attempts pass.
     await db.query("TRUNCATE auth_rate_limits");

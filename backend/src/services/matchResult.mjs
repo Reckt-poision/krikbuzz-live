@@ -5,8 +5,11 @@ export function calculateMatchResult(match, innings) {
     const unavailable = (message) => ({
         available: false, winner_team_id: null, message
     });
-    const limit = ballLimits[match.match_type?.toUpperCase()];
-    if (!limit) return unavailable("Result unavailable: unsupported match format");
+    const formatLimit = ballLimits[match.match_type?.toUpperCase()];
+    const limit = match.max_overs == null ? formatLimit : Number(match.max_overs) * 6;
+    if (!formatLimit || !Number.isInteger(limit) || limit < 6 || limit > formatLimit) {
+        return unavailable("Result unavailable: unsupported match format");
+    }
     if (innings.length !== 2) {
         return unavailable("Result unavailable: both innings must be recorded exactly once");
     }

@@ -50,6 +50,7 @@ export const createDelivery = async (req, res) => {
             error.message === "Match not found" ||
             error.message === "First innings not found" ? 404 :
             error.message === "Invalid batter or bowler for this innings" ? 400 :
+            error.message === "Demo state is managed by its producer" ||
             error.message === "Match already completed" ||
             error.message === "First innings not completed" ? 409 :
             500;

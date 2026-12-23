@@ -16,6 +16,9 @@ export const recordDelivery = async (data) => {
     let transactionStarted = false;
 
     try {
+        const managed = await client.query(`SELECT m.public_id FROM innings i
+            JOIN matches m ON m.id=i.match_id WHERE i.id=$1`, [data.innings_id]);
+        if (managed.rows[0]?.public_id === "demo") throw new Error("Demo state is managed by its producer");
         const {
             innings_id,
             over_number,

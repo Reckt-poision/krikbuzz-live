@@ -56,7 +56,7 @@ try {
 
 ## Authorization and throttling
 
-All legacy API mutations, including simulator start/stop, require admin access. `POST /api/matches/:id/simulate` supports `demo` and numeric IDs and verifies admin permissions. Its Phase 1 success payload explicitly says the controlled producer is unavailable; Phase 2 will connect that producer. Public `GET /api/matches/demo` returns seeded match state.
+All legacy API mutations, including simulator start/stop, require admin access. `POST /api/matches/:id/simulate` supports `demo` and its numeric ID and verifies admin permissions. It returns 202 and sets a pending tick flag; only the independent producer may record the delivery. The request does not launch a stopped producer. Public `GET /api/matches/demo` includes producer health and current match state. Legacy scoring, innings creation and status writes reject the managed demo.
 
 Signup/login share an atomic PostgreSQL-backed fixed window: 20 attempts per client IP per 10 minutes, including malformed/failed requests. The next attempt returns 429 and `Retry-After`; counters expire logically when the next window begins. Hashing work is additionally bounded to four concurrent operations per process; overload returns 503 rather than exhausting memory. The app does not trust arbitrary forwarded IP headers; trusted reverse-proxy configuration belongs to deployment. Rate-limit table housekeeping is an operational follow-up.
 

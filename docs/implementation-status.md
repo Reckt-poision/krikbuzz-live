@@ -2,6 +2,8 @@
 
 Source: the user-supplied Engineering Implementation Roadmap, copied to `implementation-roadmap.md`. Work follows its order on the existing Express/React stack selected by the user.
 
+Current audited phase/acceptance status, external blockers and verification updates are maintained in the repository-root `DEVELOPMENT_PROGRESS.md`. Historical phase notes below record earlier checkpoints; subsequent verification does not imply public deployment or real-provider acceptance.
+
 ## Phase 0 — foundation
 
 - [x] Preserve the working application and implement the exact health response.
@@ -47,3 +49,33 @@ The user explicitly requested this next phase while Docker/hosted CI verificatio
 - [ ] Run full browser auth E2E, Docker startup and hosted CI in their target environments.
 
 The `demo` is scheduled until Phase 2 supplies the independent producer. The Phase 1 simulation endpoint explicitly reports `simulation.available: false`. No default admin/password or test account was left in the project database. Next: Phase 2 scoring, durable delivery sequences and the always-live demo producer.
+
+## Phase 2 — scoring and durable simulator
+
+- [x] Pure scoring reducer: runs, simple wickets, legal balls, extras, free hits, strike and bowler rotation.
+- [x] Five-over innings, automatic chase with switched teams, target completion and persisted cycle results.
+- [x] Independent producer with dedicated advisory-lock ownership and transactional delivery/state/statistics updates.
+- [x] Persisted RNG, globally increasing ball/innings sequences and restart recovery.
+- [x] Durable ball history, outbox events and pending commentary jobs; fallback commentary is explicit.
+- [x] Public JSON match list, match state/heartbeat and complete ascending REST ball replay.
+- [x] Admin tick requests use the controlled producer; legacy mutations reject demo state.
+- [x] Apply migration 004 locally; idempotent seed reuses demo database ID 8.
+- [x] Verify 1000 committed deliveries, rollback, competing ownership, restarts, cycle results and independent process cadence in an isolated schema.
+- [ ] Verify sustained cadence in the deployment environment; local sampling is not an uptime SLA.
+
+Start the native producer with `npm run dev:simulator`; Compose defines a separate simulator service. Docker startup and hosted CI remain unverified.
+
+## Phase 3 — WebSocket delivery and ordered replay
+
+- [x] Public match/cursor validation, origin checks and explicit WebSocket close behavior.
+- [x] Independent retryable outbox publisher and one shared Redis subscription per match per hub.
+- [x] Register-before-high-water replay, bounded SQL pages and serialized per-client delivery.
+- [x] Deduplicate notifications; reconcile every 500 ms to recover silent pub/sub gaps.
+- [x] Bounded transport buffering, isolated senders, send timeouts and ping/pong liveness.
+- [x] Browser snapshot/cursor, reconnect backoff/jitter, duplicate/gap handling and connection-state display.
+- [x] Local 50-client integration, commit-during-replay, reconnect, lost-tail recovery, publisher failure/concurrency, hub restart and match isolation.
+- [x] Add real Redis transport interruption/recovery test and Redis CI service.
+- [ ] Execute the real Redis test: no native Redis/Docker runtime is available locally; the existing WSL distribution cannot mount its missing virtual disk. CI is configured, but no hosted result is claimed.
+- [ ] Verify browser behavior in a full browser E2E run, Docker startup and the public 50-client latency gate.
+
+Run `npm run dev:publisher` alongside the API/simulator and point `REDIS_URL` at Redis. SQL reconciliation continues to deliver committed balls while Redis is unavailable; the outbox remains pending for retry. Phase 3's implementation is reviewable, with the remaining runtime/deployment gates explicitly open.

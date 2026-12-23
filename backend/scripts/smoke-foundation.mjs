@@ -56,7 +56,7 @@ try {
     assert.deepEqual(await proxiedHealth.json(), { status: "ok" });
     const matches = await fetch(`${webOrigin}/api/matches`);
     assert.equal(matches.status, 200);
-    assert.ok(Array.isArray((await matches.json()).matches));
+    assert.ok(Array.isArray(await matches.json()));
     const demo = await fetch(`${webOrigin}/api/matches/demo`);
     assert.equal(demo.status, 200);
     assert.equal((await demo.json()).match.id, "demo");
@@ -71,8 +71,17 @@ try {
     const page = await fetch(webOrigin);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /Krikbuzz Live/);
-    const socket = new WebSocket(`ws://127.0.0.1:${webPort}/ws`, { origin: webOrigin });
-    try { await once(socket, "open", { signal: AbortSignal.timeout(5000) }); }
+    const socket = new WebSocket(`ws://127.0.0.1:${webPort}/ws?matchId=demo&since=0`, { origin: webOrigin });
+    try {
+        await once(socket, "open", { signal: AbortSignal.timeout(5000) });
+        await new Promise((resolve, reject) => {
+            const timer = setTimeout(() => reject(new Error("WebSocket replay did not become ready")), 5000);
+            socket.on("message", data => {
+                if (JSON.parse(data).type === "ready") { clearTimeout(timer); resolve(); }
+            });
+            socket.once("close", () => { clearTimeout(timer); reject(new Error("WebSocket closed before ready")); });
+        });
+    }
     finally { socket.terminate(); }
     console.log("Native smoke passed: API health, DB-backed matches/demo, anonymous mutation denial, frontend and proxied WebSocket. Simulator was not started.");
 } catch (error) {

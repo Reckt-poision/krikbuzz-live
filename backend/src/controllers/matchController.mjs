@@ -1,5 +1,6 @@
 import pool from "../config/db.mjs";
 import { calculateMatchResult } from "../services/matchResult.mjs";
+import { publicMatch } from "../services/publicMatch.mjs";
 
 // Get all matches
 export const getMatches = async (req, res) => {
@@ -28,15 +29,12 @@ export const getMatches = async (req, res) => {
             inningsByMatch.get(key).push(innings);
         }
 
-        res.json({
-            success: true,
-            matches: result.rows.map(match => ({
+        res.json(result.rows.map(match => publicMatch({
                 ...match,
                 winner_team_id: match.status === "completed"
                     ? calculateMatchResult(match, inningsByMatch.get(Number(match.id)) ?? []).winner_team_id
                     : null
-            }))
-        });
+            }, inningsByMatch.get(Number(match.id)) ?? [])));
 
     } catch (error) {
         console.error("GET MATCHES ERROR:", error.message);
@@ -114,6 +112,9 @@ export const updateMatchStatus = async (req, res) => {
         }
 
         let calculatedWinner = null;
+        if (matchResult.rows[0].public_id === "demo") {
+            return res.status(409).json({ detail: "Demo state is managed by its producer", code: "DEMO_MANAGED" });
+        }
         if (status === "completed") {
             const inningsResult = await pool.query(`
                 SELECT *

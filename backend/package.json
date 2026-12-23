@@ -9,6 +9,7 @@
     "test:contract": "vitest run",
     "test:browser": "playwright test",
     "test:external": "node scripts/test-external.mjs",
+    "test:load": "node scripts/load-realtime.mjs",
     "check": "node scripts/check-syntax.mjs",
     "auth:init-local": "node scripts/init-local-auth.mjs",
     "db:migrate": "node scripts/migrate.mjs",

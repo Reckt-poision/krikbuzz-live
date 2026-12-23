@@ -169,7 +169,9 @@ test("50 clients receive ordered replay/live balls; recover notifications, recon
 });
 
 test("real Redis outbox fan-out and subscriber interruption/recovery", { skip: !redisUrl }, async t => {
-    const target = new URL(redisUrl);
+    let target;
+    try { target = new URL(redisUrl); }
+    catch { throw new Error("Invalid Redis test URL (value redacted)"); }
     assert.ok(["redis:", "rediss:"].includes(target.protocol), "Redis test target requires redis:// or rediss://");
     let accepting = true;
     const connections = new Set();
@@ -196,12 +198,16 @@ test("real Redis outbox fan-out and subscriber interruption/recovery", { skip: !
         for (const socket of connections) socket.destroy();
         await new Promise(resolve => proxy.close(resolve));
     });
-    const f = await fixture(t, { bus: hubBus, hubOptions: { reconcileMs: 300 } });
+    const observedNotifications = [];
+    const monitoredBus = { subscribe(id, notify) {
+        hubBus.subscribe(id, seq => { observedNotifications.push(seq); notify(seq); });
+    } };
+    const f = await fixture(t, { bus: monitoredBus, hubOptions: { reconcileMs: 300 } });
     const client = f.connect();
     await until(() => client.ready && hubBus.ready() && publisher.ready(), "Redis bus not ready");
     await f.step();
     assert.equal(await publishOutbox(f.db, publisher.publish), 1);
-    await until(() => client.balls.at(-1) === 1, "Redis ball was not delivered");
+    await until(() => client.balls.at(-1) === 1 && observedNotifications.includes(1), "Redis notification or ball was not delivered");
     accepting = false;
     for (const socket of connections) socket.destroy();
     await until(() => !hubBus.ready(), "Redis subscriber was not interrupted");
@@ -210,7 +216,7 @@ test("real Redis outbox fan-out and subscriber interruption/recovery", { skip: !
     accepting = true;
     await until(() => hubBus.ready(), "Redis subscription did not recover");
     await f.step(); await publishOutbox(f.db, publisher.publish);
-    await until(() => client.balls.at(-1) === 3, "Redis fan-out did not resume");
+    await until(() => client.balls.at(-1) === 3 && observedNotifications.includes(3), "Redis fan-out did not resume");
     assert.deepEqual(client.balls, [1, 2, 3]);
     assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL")).rows[0].n, 0);
 });

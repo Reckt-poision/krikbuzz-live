@@ -56,6 +56,7 @@ jobs:
       - run: npx --prefix backend playwright install --with-deps chromium
       - run: npm --prefix backend run test:browser
       - run: npm --prefix backend run test:integration
+      - run: npm --prefix backend run test:load
       - run: npm --prefix backend run db:setup
       - run: npm --prefix backend run test:smoke
       - run: npm run build

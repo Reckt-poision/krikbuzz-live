@@ -17,7 +17,7 @@ Team, player, match, match status/result, innings, delivery, scorecard and simul
 | 1 | `/api/auth/signup`, `/api/auth/login`, `/api/auth/me`, bearer auth and fan/admin roles | Implemented; HTTP and PostgreSQL integration checks pass |
 | 1–2 | `/api/matches` JSON list including `demo`, additive match state endpoint | Implemented |
 | 2 | `/api/matches/:id/balls?since=0`, durable ascending sequences | Implemented; full untruncated history |
-| 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Implemented; local 50-client tests pass; real Redis runtime check pending |
+| 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Verified locally with real Upstash, 50 clients/100 new balls and browser reconnect |
 | 4 | `/api/matches/:id/predictions`, `/api/matches/:id/leaderboard` | Pending |
 | 5 | `/api/matches/:id/chat`, moderation and shared rolling rate limit | Pending |
 | 6 | `/api/matches/:id/ask`, asynchronous grounded commentary | Pending |
@@ -34,6 +34,8 @@ The hub registers the connection before reading the committed high-water mark, s
 One shared Redis subscription per match per hub wakes its senders. The independent publisher claims committed outbox rows with `FOR UPDATE SKIP LOCKED`, marks them published only after Redis accepts them, and retries failures. A crash between publish and commit may repeat a notification; delivery cursors deduplicate it. Every 500 ms the hub also reconciles active match high-water marks from PostgreSQL, including a lost final notification with no later event. No AI request is on this path.
 
 `GET /api/realtime` returns process-local counters: `connections`, `activeConnections`, `subscribedMatches`, `sentBalls`, `replayedBalls`, `recoveredBalls`, `reconciliations`, `slowDisconnects`, `errors` and `redisReady`. Recovery counts refer to deliveries whose cursor was advanced by periodic SQL reconciliation. These counters are diagnostic and reset on process restart.
+
+`maxLiveCommitToSendMs` records the maximum stored-ball-timestamp to server send-completion interval after each connection has completed initial replay. Historical catch-up is excluded. The local load command records receive-side p50/p95/p99/max separately, validates every client's sequence against REST history, and excludes intentional offline catch-up from the connected-client latency sample.
 
 All legacy mutations require an admin. Signup/login use 422 validation, 409 duplicate email, generic 401 credentials and 429 attempt limits. See `auth.md` for request/session fields and account provisioning.
 

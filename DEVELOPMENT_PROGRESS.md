@@ -9,7 +9,7 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 | 0 Foundation | BLOCKED | Native health, syntax, lint, build and CI definition exist and pass locally. Docker is absent; fresh Compose startup and hosted CI cannot be claimed. No Git remote is configured. |
 | 1 Authentication/roles | VERIFIED | Real Argon2id/JWT, fan signup, admin enforcement, PostgreSQL concurrency/rate-limit tests and two-context desktop/mobile browser auth pass. |
 | 2 Persistent simulator | VERIFIED | Local reducer, 1000 durable deliveries, ownership/rollback/restart, innings/target/results, sequence and native worker cadence pass. Deployment uptime remains Phase 8 verification. |
-| 3 Realtime/replay | IN PROGRESS | Durable paged replay, outbox/Redis adapter, SQL gap reconciliation, browser reconnect, match isolation, local 50-client tests exist. Real Redis test is skipped without a service URL. The roadmap's 100-new-ball production-cadence load sample and public measurements are not yet present. |
+| 3 Realtime/replay | VERIFIED | Local real Upstash interruption/recovery, 50-client/100-new-ball load, exact reconnect replay and browser innings-transition recovery pass. Public measurements remain Phase 8. |
 | 4 Predictions/leaderboard | PENDING | No prediction/over tables, API, atomic locks, settlement or leaderboard events. |
 | 5 Chat/moderation | BLOCKED | No chat API/UI, shared rolling limiter or AI moderation. Redis runtime and Gemini credentials are absent. |
 | 6 Commentary/Q&A | BLOCKED | Factual fallback commentary and pending jobs exist; no Gemini worker, provider coverage or grounded Ask API. Gemini key/model are absent. |
@@ -23,7 +23,7 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 |---|---|---|
 | M1 | VERIFIED | Unit/HTTP/real PostgreSQL checks and two-context browser auth pass locally. |
 | M2 | VERIFIED | Local 1000-delivery and independent worker recovery tests. |
-| M3 | IN PROGRESS | Local 50-client/replay/recovery checks pass; real Redis and full/public load gates remain. |
+| M3 | VERIFIED | Local real Upstash 50-client/100-new-ball acceptance passes; public deployment SLA remains unverified. |
 | M4 | PENDING | Predictions and leaderboard absent. |
 | M5 | BLOCKED | Chat/moderation absent; real provider required. |
 | M6 | BLOCKED | Real AI commentary/Q&A absent; fallback is explicitly not AI. |
@@ -48,7 +48,7 @@ Files modified in this continuation: `DEVELOPMENT_PROGRESS.md`, `.gitignore`, `.
 
 New verification: Vitest/Supertest 5/5 passed; Playwright Chromium 1/1 passed, exercising two independent fan contexts at 1440px and 375px. Baseline schema rollback and native proxy smoke passed. Final lint/build passed. Repeated PostgreSQL integration: 3 passed and real Redis test skipped; maximum sampled local latency 148 ms. External preflight correctly failed with only missing variable names; no credentials were printed. Public/provider acceptance remains unverified.
 
-## External blockers
+## External blockers at audit start (updated below)
 
 - No Docker engine/CLI, usable local Redis service, or configured `REDIS_TEST_URL`. Upstash is the selected external Redis target; TLS test support is prepared but unexecuted.
 - `LLM_API_KEY` and `LLM_MODEL` are absent from ignored `backend/.env`. Gemini is selected. Credentials are read exclusively from that file for external integration tests, without ambient-variable fallback.
@@ -56,3 +56,23 @@ New verification: Vitest/Supertest 5/5 passed; Playwright Chromium 1/1 passed, e
 - Railway is the selected deployment destination. There is no Git origin to identify a GitHub repository, nor a linked Railway project. No remote was invented or changed. Root image/configuration have not been container-tested because Docker is absent.
 
 Latest implementation checkpoint: see `git log -1` (the checkpoint includes this file). Previous audit-start commit: `fba4587`. Next task: configure the three missing values in ignored `backend/.env` and the real origin/project, then run Upstash recovery, the full 50-client/100-new-ball load gate and deployment verification before advancing past unresolved earlier gates. M4–M6 are not implemented and all mandatory acceptance is not yet met.
+
+## Phase 3 resumed — current verification
+
+The user supplied Upstash configuration. It is stored only in ignored, untracked `backend/.env` under `REDIS_URL` and `REDIS_TEST_URL`; no values appear in tracked reports. Phase 3 does not require LLM credentials.
+
+Real Upstash interruption/recovery now passes, including observing actual Redis notifications before and after the proxy interruption. Full integration suite: 4/4 passed, none skipped. Browser tests: 2/2 passed, including offline replay across an innings change. Regular suite: 33/33; contract tests: 5/5; lint passed.
+
+The SQL-only 50-client/100-new-ball run passed with exactly 5000 deliveries, 4970 connected latency samples, p50 237 ms, p95 500 ms, p99 514 ms, maximum 517 ms, maximum inter-ball gap 2025 ms, and maximum reconnect catch-up 10 ms for ten reconnecting clients. This explicitly verifies SQL recovery, not Redis transport.
+
+The first long Redis run ended after 60 balls with an over-redacted failure whose cause could not be identified. The harness now records safe error categories and runs the retrying publisher independently of scoring, matching the production architecture. The fresh real-Redis run passed, as recorded below. Raw result files use ignored `backend/load-results/` so Playwright cannot delete them. Publication completion is part of the Redis acceptance gate.
+
+Files changed: `backend/scripts/load-realtime.mjs`, `backend/src/services/realtime.mjs`, integration/browser realtime tests, backend package scripts, CI, `.gitignore`, README, API documentation and `docs/phase3-realtime.md`. The load tests use unique PostgreSQL schemas and Redis channel prefixes, preserving native match/account data. Public deployment, hosted CI and the public latency SLA remain separate open gates.
+
+### Final Phase 3 result
+
+VERIFIED locally: real Upstash + PostgreSQL, 50 clients, 100 new balls at two-second cadence, exactly 5000 client deliveries, and all 100 outbox records published. The 4970 connected latency samples measured p50 90 ms, p95 138 ms, p99 153 ms, max 158 ms; max near-commit-to-send 158 ms. Maximum inter-ball gap was 2015 ms. Ten clients replayed three missed deliveries each, with max catch-up 21 ms. Publisher retries: 0; hub errors: 0. SQL reconciliation recovered 750 deliveries during the real Redis run; the measurement includes those deliveries rather than hiding fallback activity.
+
+Reviewed redacted evidence: `docs/phase3-load-report.json` (finished at 2026-12-23T05:18:17.673Z). The earlier aborted run remains documented above. The test uses the real production scoring/realtime/outbox modules inside one controlled local harness; it does not claim a public URL, hosted-CI result or independently scheduled production process proof.
+
+Latest implementation checkpoint before this phase: `3c54932`. The Phase 3 verification commit includes this report; use `git log -1` for its own hash. Next task: Phase 4 atomic prediction locking, exactly-once settlement and live leaderboard. Gemini keys are not a Phase 3 blocker. Docker, Git origin/Railway linkage and Gemini configuration remain later/external gates.

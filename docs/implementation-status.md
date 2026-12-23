@@ -75,7 +75,9 @@ Start the native producer with `npm run dev:simulator`; Compose defines a separa
 - [x] Browser snapshot/cursor, reconnect backoff/jitter, duplicate/gap handling and connection-state display.
 - [x] Local 50-client integration, commit-during-replay, reconnect, lost-tail recovery, publisher failure/concurrency, hub restart and match isolation.
 - [x] Add real Redis transport interruption/recovery test and Redis CI service.
-- [ ] Execute the real Redis test: no native Redis/Docker runtime is available locally; the existing WSL distribution cannot mount its missing virtual disk. CI is configured, but no hosted result is claimed.
-- [ ] Verify browser behavior in a full browser E2E run, Docker startup and the public 50-client latency gate.
+- [x] Real Upstash interruption/recovery test, including observed notifications before and after interruption.
+- [x] Real Upstash 50-client/100-new-ball load: exact 5000 deliveries, maximum sampled latency 158 ms, ten reconnecting clients with exact replay.
+- [x] Browser demo disconnect/reconnect and score recovery across an innings transition.
+- [ ] Docker startup, hosted CI, full future fan-flow E2E and the public 50-client latency gate remain later/environment checks.
 
-Run `npm run dev:publisher` alongside the API/simulator and point `REDIS_URL` at Redis. SQL reconciliation continues to deliver committed balls while Redis is unavailable; the outbox remains pending for retry. Phase 3's implementation is reviewable, with the remaining runtime/deployment gates explicitly open.
+Run `npm run dev:publisher` alongside the API/simulator and point `REDIS_URL` at Redis. SQL reconciliation continues to deliver committed balls while Redis is unavailable; the outbox remains pending for retry. Phase 3 is locally verified; public deployment gates remain open. Redacted load measurements are in `phase3-load-report.json`. Next: Phase 4 predictions and leaderboard.

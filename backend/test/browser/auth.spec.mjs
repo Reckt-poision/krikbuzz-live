@@ -8,6 +8,7 @@ import pg from "pg";
 import pool from "../../src/config/db.mjs";
 import { inTransaction, applyMigrations } from "../../src/services/migrations.mjs";
 import { seedDemo } from "../../src/services/seedDemo.mjs";
+import { openProducer } from "../../src/services/demoProducer.mjs";
 
 let schema, db;
 const children = [];
@@ -94,4 +95,36 @@ test("two independent fans sign up, sign out, log in and expire safely on refres
         const users = (await db.query("SELECT role FROM users ORDER BY id")).rows;
         expect(users).toEqual([{ role: "fan" }, { role: "fan" }]);
     } finally { await desktop.close(); await mobile.close(); }
+});
+
+test("demo score reconnects from missed deliveries across an innings change", async ({ browser }) => {
+    const context = await browser.newContext();
+    const owner = await openProducer(db);
+    expect(Boolean(owner)).toBe(true);
+    try {
+        await context.addInitScript(() => {
+            const Original = window.WebSocket;
+            window.__testSockets = [];
+            window.WebSocket = class extends Original {
+                constructor(...args) { super(...args); window.__testSockets.push(this); }
+            };
+        });
+        const page = await context.newPage(), errors = [];
+        page.on("pageerror", error => errors.push(error.message));
+        await page.goto(origin);
+        const status = page.locator('[role="status"]').filter({ hasText: /LIVE|RECONNECTING|SYNCHRONIZING|CONNECTING|OFFLINE/ });
+        await expect(status).toHaveText("LIVE");
+        const first = await owner.step();
+        await expect(page.locator(".featured-card .score h2")).toHaveText(`${first.score.runs}/${first.score.wickets}`);
+        await context.setOffline(true);
+        await page.evaluate(() => window.__testSockets.at(-1).close());
+        let last;
+        for (let i = 0; i < 35; i++) last = await owner.step();
+        expect(last.innings).toBeGreaterThan(1);
+        await context.setOffline(false);
+        await expect(status).toHaveText("LIVE", { timeout: 15000 });
+        await expect(page.locator(".featured-card .score h2")).toHaveText(`${last.score.runs}/${last.score.wickets}`);
+        await expect(page.locator(".featured-card .score")).toContainText(`${last.score.overs} Overs`);
+        expect(errors).toEqual([]);
+    } finally { await owner?.close(); await context.close(); }
 });

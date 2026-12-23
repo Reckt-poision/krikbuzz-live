@@ -7,7 +7,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     sendTimeoutMs = 5000, heartbeatMs = 30000, logger = () => {} }) {
     const groups = new Map();
     const metrics = { connections: 0, sentBalls: 0, replayedBalls: 0,
-        recoveredBalls: 0, reconciliations: 0, slowDisconnects: 0, errors: 0 };
+        recoveredBalls: 0, reconciliations: 0, slowDisconnects: 0, errors: 0, maxLiveCommitToSendMs: 0 };
     let closed = false, reconciling = false;
     const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 4096,
         verifyClient: ({ origin }, done) => done(!origin || allowedOrigins.includes(origin), 403, "Origin is not allowed") });
@@ -50,6 +50,8 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
                     await send(peer, row.payload);
                     peer.cursor = seq;
                     metrics.sentBalls++;
+                    if (peer.ready) metrics.maxLiveCommitToSendMs = Math.max(metrics.maxLiveCommitToSendMs,
+                        Date.now() - new Date(row.payload.occurredAt).getTime());
                     if (seq <= peer.replayThrough) metrics.replayedBalls++;
                     else if (seq <= peer.recoveredThrough) metrics.recoveredBalls++;
                 }

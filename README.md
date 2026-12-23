@@ -2,7 +2,7 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
-The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history and ordered WebSocket delivery/reconnect are implemented. Predictions, moderated chat and AI remain later phases. Local 50-client tests pass; real Redis runtime verification and the public deployment SLA remain open gates.
+The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history and ordered WebSocket delivery/reconnect are implemented. Predictions, moderated chat and AI remain later phases. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
 ## Native development
 
@@ -68,6 +68,10 @@ npm run build
 npm --prefix backend run test:schema
 # PostgreSQL-backed auth/migration checks in an isolated temporary schema:
 npm --prefix backend run test:integration
+# Full 50-client / 100-new-ball load test (~200 seconds), with REDIS_TEST_URL in backend/.env:
+npm --prefix backend run test:load
+# Explicitly measure SQL recovery only when Redis is unavailable (does not close the Redis gate):
+npm --prefix backend run test:load -- --sql-only
 # Optional native stack check (starts temporary API/Vite processes):
 npm --prefix backend run test:smoke
 ```
@@ -102,4 +106,6 @@ The old bare `/ws` connection now requires `matchId`; legacy simulator broadcast
 
 See [implementation status](docs/implementation-status.md), [decisions](docs/decisions.md) and [API contract](docs/api-contract.md).
 
-The current acceptance audit is in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Upstash/Gemini tests read `REDIS_TEST_URL`, `LLM_API_KEY` and `LLM_MODEL` exclusively from ignored `backend/.env`; `npm --prefix backend run test:external` prints redacted results or missing variable names. Real Redis/Gemini acceptance is blocked until those values are configured. See [Railway preparation](docs/railway.md) for the production image and service settings; this repository currently has no Git origin and has not been publicly deployed.
+The current acceptance audit is in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Upstash/Gemini tests read `REDIS_TEST_URL`, `LLM_API_KEY` and `LLM_MODEL` exclusively from ignored `backend/.env`; `npm --prefix backend run test:external` prints redacted results or missing variable names. Phase 3 real Redis acceptance is now verified locally; Gemini feature acceptance remains pending. See [Railway preparation](docs/railway.md) for the production image and service settings; this repository currently has no Git origin and has not been publicly deployed.
+
+Phase 3 redacted evidence: [load report](docs/phase3-load-report.json) and [realtime verification](docs/phase3-realtime.md). The local real Upstash run delivered 5000 exact messages to 50 clients, with a maximum sampled connected latency of 158 ms and exact catch-up for ten reconnecting clients. This does not establish a public deployment SLA.

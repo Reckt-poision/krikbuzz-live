@@ -69,3 +69,15 @@ Remaining gates: real Redis execution, full browser E2E, Docker startup, hosted 
 - Installed Playwright Chromium and verified signup, sign-out, rejected login, successful login, refresh expiry and absence of persisted bearer tokens for independent desktop/mobile fans: 1 test passed. Fixed signup mode persisting into the next sign-in dialog. Vite storage preferences are allowed; only token persistence is prohibited.
 - Final integration run: 3 passed/1 skipped, local maximum sampled live latency 148 ms. This is still not the full 100-new-ball/provider/public acceptance sample.
 - Redacted external preflight failed because `REDIS_TEST_URL`, `LLM_API_KEY`, `LLM_MODEL` are absent from ignored `backend/.env`. The file is ignored and untracked. No external tests are reported as passed. No origin remote or Railway project is configured; deployment artifacts are prepared but unexecuted.
+
+## Phase 3 completed locally — real Upstash verification
+
+The user supplied Redis configuration, stored only in ignored/untracked `backend/.env`. LLM credentials were not needed or used. Network access outside the sandbox was needed for Upstash; a sandboxed readiness attempt failed before the network-enabled test passed.
+
+- Integration suite: 4/4 passed, no skips, including actual Redis notification interruption/recovery. Browser suite: 2/2 passed, including visible score recovery after offline replay across an innings change. Regular tests 33/33, contract tests 5/5 and lint passed.
+- SQL-only load: 50 clients, 100 new balls, 5000 exact deliveries; max 517 ms, p95 500 ms, max cadence gap 2025 ms; ten clients replayed missed deliveries. This is recorded separately from Redis acceptance.
+- First long Redis attempt aborted after 60 balls with insufficiently specific redacted diagnostics; no successful load result was claimed from that attempt. The harness was improved to report safe failure categories and run the retrying publisher independently from scoring.
+- Fresh real Upstash load passed: 5000 exact deliveries, 100 published outbox rows, no publish retries or hub errors. Connected samples: 4970; p50 90 ms, p95 138 ms, p99 153 ms, max 158 ms. Max server send-completion latency: 158 ms; max inter-ball gap: 2015 ms. Ten reconnecting clients caught up exactly; max catch-up: 21 ms. SQL reconciliation accounted for 750 deliveries during this Redis run.
+- Raw reviewed/redacted report: `docs/phase3-load-report.json`. Test data used unique schemas/channels and was cleaned up without modifying historical application rows. Future raw reports use ignored `backend/load-results/`, separately from Playwright's cleaned output directory.
+
+This verifies local Phase 3 acceptance. The public deployment SLA, hosted CI and container startup are not claimed. Phase 4 is next.

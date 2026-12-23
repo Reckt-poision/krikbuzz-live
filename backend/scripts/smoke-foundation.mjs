@@ -57,13 +57,24 @@ try {
     const matches = await fetch(`${webOrigin}/api/matches`);
     assert.equal(matches.status, 200);
     assert.ok(Array.isArray((await matches.json()).matches));
+    const demo = await fetch(`${webOrigin}/api/matches/demo`);
+    assert.equal(demo.status, 200);
+    assert.equal((await demo.json()).match.id, "demo");
+    const me = await fetch(`${webOrigin}/api/auth/me`);
+    assert.equal(me.status, 401);
+    for (const path of ["/api/simulator/start", "/api/matches/demo/simulate"]) {
+        const denied = await fetch(`${webOrigin}${path}`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: "{}"
+        });
+        assert.equal(denied.status, 401);
+    }
     const page = await fetch(webOrigin);
     assert.equal(page.status, 200);
     assert.match(await page.text(), /Krikbuzz Live/);
     const socket = new WebSocket(`ws://127.0.0.1:${webPort}/ws`, { origin: webOrigin });
     try { await once(socket, "open", { signal: AbortSignal.timeout(5000) }); }
     finally { socket.terminate(); }
-    console.log("Native smoke passed: API health, PostgreSQL-backed match list, frontend and proxied WebSocket. Simulator was not started.");
+    console.log("Native smoke passed: API health, DB-backed matches/demo, anonymous mutation denial, frontend and proxied WebSocket. Simulator was not started.");
 } catch (error) {
     console.error("Foundation smoke failed:", error.message);
     process.exitCode = 1;

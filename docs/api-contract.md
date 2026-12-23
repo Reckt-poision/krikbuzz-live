@@ -14,13 +14,15 @@ Team, player, match, match status/result, innings, delivery, scorecard and simul
 
 | Phase | Contract | Status |
 |---|---|---|
-| 1 | `/api/auth/signup`, `/api/auth/login`, bearer auth and fan/admin roles | Pending |
+| 1 | `/api/auth/signup`, `/api/auth/login`, `/api/auth/me`, bearer auth and fan/admin roles | Implemented; HTTP and PostgreSQL integration checks pass |
 | 1–2 | `/api/matches` JSON list including `demo`, additive match state endpoint | Pending |
 | 2 | `/api/matches/:id/balls?since=0`, durable ascending sequences | Pending |
 | 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Pending |
 | 4 | `/api/matches/:id/predictions`, `/api/matches/:id/leaderboard` | Pending |
 | 5 | `/api/matches/:id/chat`, moderation and shared rolling rate limit | Pending |
 | 6 | `/api/matches/:id/ask`, asynchronous grounded commentary | Pending |
-| 1–2 | `/api/matches/:id/simulate`, admin only | Pending |
+| 1–2 | `/api/matches/:id/simulate`, admin only | Admin authorization implemented; controlled producer is Phase 2 |
 
-Keep the development server local until mutation routes receive Phase 1 authorization. A public URL is not a Phase 0 deliverable.
+Phase 1 also adds public `GET /api/matches/demo` (match and innings state), and all legacy mutations now require an admin. Signup/login use 422 validation, 409 duplicate email, generic 401 credentials and 429 attempt limits. See `auth.md` for request/session fields and account provisioning. The existing match list wrapper remains until the Phase 2 contract transition.
+
+A public deployment and measured realtime compliance remain later gates.

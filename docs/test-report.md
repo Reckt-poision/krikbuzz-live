@@ -19,3 +19,22 @@ The first HTTP run exposed incorrect request-path logging after Express router m
 Smoke checks do not start the simulator or submit mutation requests. Historical match rows remain unchanged. The schema check creates temporary tables and fixtures in one transaction and rolls them back.
 
 Container and hosted-CI gates remain open. These checks do not establish an always-live demo, authentication compliance, replay correctness, real-provider AI coverage, browser accessibility or a public 50-client latency SLA. Those require later phases and their measurements.
+
+## Phase 1 verification — 23 December 2026
+
+| Check | Observed result |
+|---|---|
+| Regular suite (`npm test`) | 25/25 passed, including real Argon2id/JWT behavior, account HTTP contracts and the earlier result/foundation tests |
+| PostgreSQL integration | Passed in an isolated temporary schema: migrations and seeding twice, 22-player original squads, concurrent duplicate signup, login, current-role checks, restricted admin CLI, shared 20-of-24 attempt limit and window expiry |
+| Native migration/seed application | Two migrations applied; created `demo` as database match 8; six existing matches and ten existing innings compared before/after and preserved |
+| Repeated native setup | No pending migration; same demo reused without duplicate seed records |
+| Lint/build | Backend syntax, frontend ESLint and Vite production build passed |
+| Native smoke | Public health/demo/matches, frontend serving, WebSocket proxy and denied anonymous simulator writes passed; no simulator was started |
+| Existing backend on port 5000 | Health 200 with exact status; anonymous `/api/auth/me` 401; `/api/matches/demo` 200 with ID `demo` |
+| Production dependency audit | `npm --prefix backend audit --omit=dev` reported zero vulnerabilities at check time |
+
+No administrator or test fan was created in the public application schema. Restricted CLI creation was exercised only in the disposable integration schema. The local signing secret was generated in ignored `backend/.env` without printing its value. No historical match or innings was overwritten.
+
+Initial checks found and corrected a 400-versus-422 response for valid JSON `null` on auth routes, a test-pool connection configuration issue and explicit type inference needed in the seed SQL. The final listed checks passed after those corrections.
+
+Known limits: Docker execution, hosted CI and full browser auth E2E are unverified. The pre-existing development-only nodemon dependency tree still reports two moderate audit findings; the production dependency audit is clean. Public match list contract migration, the independent demo producer, durable replay and multi-client performance remain subsequent phases. The admin simulation route currently returns an explicit unavailable-producer placeholder.

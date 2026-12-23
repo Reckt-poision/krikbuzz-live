@@ -14,6 +14,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import api from "./services/api";
+import AuthPanel from "./components/AuthPanel";
 
 import "./App.css";
 
@@ -222,7 +223,7 @@ function App() {
         <div className="nav-actions">
           <Search size={20} />
           <Bell size={20} />
-          <div className="profile">A</div>
+          <AuthPanel />
         </div>
 
         <Menu className="mobile-menu" />

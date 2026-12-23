@@ -13,12 +13,23 @@ import matchRouter from "./routes/matchRoutes.mjs";
 import inningsRouter from "./routes/inningsRoutes.mjs";
 import deliveryRouter from "./routes/deliveryRoutes.mjs";
 import scorecardRouter from "./routes/scorecardRoutes.mjs";
+import { createAuth } from "./auth/auth.mjs";
+import { createTokenService } from "./auth/security.mjs";
+import { createDemoRouter } from "./routes/demoRoutes.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173")
     .split(",").map(origin => origin.trim()).filter(Boolean);
 const app = createHttpApp({ allowedOrigins, logger: entry => console.log(JSON.stringify(entry)) });
+const auth = createAuth({ db: pool, tokens: createTokenService({
+    secret: process.env.JWT_SECRET,
+    issuer: process.env.JWT_ISSUER || "krikbuzz-live",
+    ttlMinutes: Number(process.env.JWT_TTL_MINUTES || 60)
+}) });
+app.use("/api/auth", auth.router);
+app.use("/api", auth.guardWrites);
+app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);
 app.use("/api/players", playerRouter);
 app.use("/api/matches", matchRouter);
@@ -200,7 +211,8 @@ app.post("/api/simulator/start", async (req, res) => {
 
         // Find the match associated with this innings
         const inningsResult = await pool.query(
-            "SELECT match_id FROM innings WHERE id = $1",
+            `SELECT i.match_id, m.public_id, m.status FROM innings i
+             JOIN matches m ON m.id=i.match_id WHERE i.id = $1`,
             [inningsId]
         );
 
@@ -212,6 +224,12 @@ app.post("/api/simulator/start", async (req, res) => {
         }
 
         const matchId = inningsResult.rows[0].match_id;
+        if (inningsResult.rows[0].public_id === "demo" || inningsResult.rows[0].status === "completed") {
+            return res.status(409).json({
+                detail: "Completed matches cannot restart; the demo requires the Phase 2 controlled producer",
+                code: "SIMULATOR_UNAVAILABLE"
+            });
+        }
 
         // Update match status
         await pool.query(

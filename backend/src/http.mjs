@@ -21,6 +21,8 @@ export function createHttpApp({ allowedOrigins = ["http://localhost:5173"], logg
         next();
     });
     app.use(cors({ origin: allowedOrigins }));
+    // Auth treats valid JSON scalars/null as schema errors (422), not syntax errors.
+    app.use("/api/auth", express.json({ limit: "32kb", strict: false }));
     app.use(express.json({ limit: "32kb" }));
     app.use("/api", healthRouter);
     return app;

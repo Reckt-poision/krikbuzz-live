@@ -27,3 +27,13 @@ Do not claim a passed gate without evidence. Docker startup and hosted CI remain
 ## Container references
 
 Image tags were checked against the official [Node image](https://hub.docker.com/_/node), [Redis image](https://hub.docker.com/_/redis) and [PostgreSQL image](https://hub.docker.com/_/postgres) documentation. PostgreSQL 18 mounts the parent `/var/lib/postgresql` directory. Compose dependencies use [health-based startup ordering](https://docs.docker.com/compose/how-tos/startup-order/). These documentation checks do not replace running the containers.
+
+## Phase 1 accounts
+
+Use the maintained [`argon2`](https://github.com/ranisalt/node-argon2) and [`jose`](https://github.com/panva/jose) libraries for password storage and JWT issuance/verification. Preserve integer account IDs from the existing schema; JWT subjects are their string representation. Add public user name and fan/admin role columns. Public signup accepts no role field; privileged accounts require a database-operator CLI with secret-injected credentials.
+
+JWTs last at most one hour, have an explicit issuer/audience, and contain no authoritative role. Load the current user and role for every protected REST request. The frontend stores tokens only in memory and clears them on expiry, refresh and sign-out. No refresh-token mechanism is introduced in this phase.
+
+Authentication attempt throttling uses an atomic PostgreSQL fixed window, shared between API processes. Chat's distinct rolling-window Redis limit remains Phase 5. Do not trust arbitrary forwarded IP headers before deployment has configured a known proxy.
+
+The user authorized Phase 1 despite the outstanding Docker/hosted CI environment checks. Continue to report those checks as unverified rather than treating the authorization as a passing result.

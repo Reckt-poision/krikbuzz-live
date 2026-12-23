@@ -5,6 +5,27 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: krikbuzz_ci
+          POSTGRES_USER: krikbuzz_ci
+          POSTGRES_PASSWORD: ci-database-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U krikbuzz_ci -d krikbuzz_ci"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: krikbuzz_ci
+      DB_USER: krikbuzz_ci
+      DB_PASSWORD: ci-database-only
+      JWT_SECRET: ci-isolated-tests-only-never-a-production-secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -18,8 +39,12 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm run lint
       - run: npm test
+      - run: npm --prefix backend run test:integration
+      - run: npm --prefix backend run db:setup
+      - run: npm --prefix backend run test:smoke
       - run: npm run build
       - name: Validate Compose configuration
         run: docker compose config --quiet
         env:
           POSTGRES_PASSWORD: ci-configuration-check-only
+          JWT_SECRET: ci-compose-validation-only-not-for-runtime

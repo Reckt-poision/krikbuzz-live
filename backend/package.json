@@ -7,16 +7,24 @@
   "type": "module",
   "scripts": {
     "check": "node scripts/check-syntax.mjs",
+    "auth:init-local": "node scripts/init-local-auth.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:seed": "node scripts/seed-demo.mjs",
+    "db:setup": "npm run db:migrate && npm run db:seed",
+    "auth:create-admin": "node scripts/create-admin.mjs",
     "test:schema": "node scripts/test-schema.mjs",
     "test:smoke": "node scripts/smoke-foundation.mjs",
+    "test:integration": "node --test test/integration/*.test.mjs",
     "dev": "nodemon src/server.mjs",
     "start": "node src/server.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {
+    "argon2": "0.45.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "jose": "6.3.1",
     "pg": "^8.23.1",
     "ws": "^8.23.4"
   },

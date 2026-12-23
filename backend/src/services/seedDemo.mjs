@@ -1,6 +1,6 @@
 const squads = [
-    { name: "Harbor Herons", short: "KBH", players: ["Arin Vale", "Milan Reed", "Kiran Holt", "Dev Rowan", "Nalin West", "Ishan Flint", "Rohan Cove", "Samar Pine", "Vivan Brook", "Ayan Ridge", "Neel Ash"] },
-    { name: "Summit Sparks", short: "KBS", players: ["Kabir Lake", "Ravi North", "Aarav Stone", "Dhruv Moss", "Yuvan Clay", "Vihaan Birch", "Reyan Field", "Advik Rain", "Shaurya Glen", "Anay Frost", "Zayan Dawn"] }
+    { name: "Delhi Capitals", short: "DC", players: ["Arin Vale", "Milan Reed", "Kiran Holt", "Dev Rowan", "Nalin West", "Ishan Flint", "Rohan Cove", "Samar Pine", "Vivan Brook", "Ayan Ridge", "Neel Ash"] },
+    { name: "Rajasthan Royals", short: "RR", players: ["Kabir Lake", "Ravi North", "Aarav Stone", "Dhruv Moss", "Yuvan Clay", "Vihaan Birch", "Reyan Field", "Advik Rain", "Shaurya Glen", "Anay Frost", "Zayan Dawn"] }
 ];
 
 export async function seedDemo(client) {

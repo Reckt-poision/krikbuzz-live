@@ -13,7 +13,7 @@ The local secret initializer preserves an existing usable signing secret and oth
 
 `db:migrate` applies ordered, checksummed SQL in one transaction under an advisory lock. The initial migration adopts the legacy schema if tables already exist. The second adds user names/roles, case-insensitive email uniqueness, public match identifiers, max overs and authentication throttling counters. Existing account roles default to fan. Conflicting legacy emails cause migration failure and rollback rather than silently deleting accounts.
 
-`db:seed` uses a transaction/advisory lock and leaves existing demo state untouched. It creates Harbor Herons and Summit Sparks, 22 original players, the scheduled public `demo` match and its first innings. Numeric historical IDs are preserved. Its five-over setting becomes active when the Phase 2 producer is implemented; the old simulator refuses to run `demo` with incorrect format handling.
+`db:seed` uses a transaction/advisory lock and leaves existing demo state untouched. Following the user's naming change, it creates Delhi Capitals and Rajasthan Royals with 22 simulated players, the scheduled public `demo` match and its first innings. Migration 003 updates the previously seeded demo to those team identities and excludes the invalid historical CSK/MI fixture from the dashboard. Numeric match and innings IDs are preserved. Its five-over setting becomes active when the Phase 2 producer is implemented; the old simulator refuses to run `demo` with incorrect format handling.
 
 ## Public account API
 

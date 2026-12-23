@@ -29,7 +29,7 @@ test("PostgreSQL migrations, seeding, auth races, roles and shared throttling", 
         await pool.query(`DROP SCHEMA ${schema} CASCADE`);
         await pool.end();
     });
-    assert.equal((await inTransaction(db, applyMigrations)).length, 2);
+    assert.equal((await inTransaction(db, applyMigrations)).length, 3);
     assert.deepEqual(await inTransaction(db, applyMigrations), []);
     const demo = await inTransaction(db, seedDemo);
     const repeat = await inTransaction(db, seedDemo);
@@ -62,6 +62,8 @@ test("PostgreSQL migrations, seeding, auth races, roles and shared throttling", 
     const demoState = await request("/matches/demo", undefined, undefined, "GET");
     assert.equal(demoState.status, 200);
     assert.equal(demoState.body.match.id, "demo");
+    assert.equal(demoState.body.match.team1_name, "Delhi Capitals");
+    assert.equal(demoState.body.match.team2_name, "Rajasthan Royals");
     assert.equal(demoState.body.match.max_overs, 5);
     assert.equal(demoState.body.innings.length, 1);
 

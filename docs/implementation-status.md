@@ -81,3 +81,7 @@ Start the native producer with `npm run dev:simulator`; Compose defines a separa
 - [ ] Docker startup, hosted CI, full future fan-flow E2E and the public 50-client latency gate remain later/environment checks.
 
 Run `npm run dev:publisher` alongside the API/simulator and point `REDIS_URL` at Redis. SQL reconciliation continues to deliver committed balls while Redis is unavailable; the outbox remains pending for retry. Phase 3 is locally verified; public deployment gates remain open. Redacted load measurements are in `phase3-load-report.json`. Next: Phase 4 predictions and leaderboard.
+
+## Phase 4 ? locally verified
+
+Prediction API, atomic first-attempt locks, per-fan uniqueness, scoring/voids, exactly-once settlement, cumulative ranks, durable non-ball events and the fan UI pass local unit/HTTP/PostgreSQL/Redis/browser gates. The real 50-client regression passes with max latency 188 ms; see `phase4-load-report.json`. Phase 5 is next; real Gemini credentials are still absent. Public deployment and hosted CI remain unverified.

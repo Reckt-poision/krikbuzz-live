@@ -39,7 +39,19 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
         if (peer.sending || peer.stopped || !peer.initialized) return;
         peer.sending = true;
         try {
-            while (!peer.stopped && peer.cursor < peer.target) {
+            while (!peer.stopped && (peer.cursor < peer.target || peer.eventCursor < peer.eventTarget)) {
+                if (peer.cursor >= peer.target) {
+                    const events = (await db.query(`SELECT id,after_seq,payload FROM match_events
+                        WHERE match_id=$1 AND id>$2 AND id<=$3 ORDER BY id LIMIT $4`,
+                    [peer.group.id, peer.eventCursor, peer.eventTarget, pageSize])).rows;
+                    if (!events.length) throw new Error("Durable event gap");
+                    for (const event of events) {
+                        if (Number(event.after_seq) > peer.cursor) { peer.target = Math.max(peer.target, Number(event.after_seq)); break; }
+                        await send(peer, { ...event.payload, eventId: Number(event.id) });
+                        peer.eventCursor = Number(event.id);
+                    }
+                    continue;
+                }
                 const result = await db.query(`SELECT seq,payload FROM balls
                     WHERE match_id=$1 AND seq>$2 AND seq<=$3 ORDER BY seq LIMIT $4`,
                 [peer.group.id, peer.cursor, peer.target, pageSize]);
@@ -69,7 +81,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
             }
         } finally {
             peer.sending = false;
-            if (!peer.stopped && peer.cursor < peer.target) void drain(peer);
+            if (!peer.stopped && (peer.cursor < peer.target || peer.eventCursor < peer.eventTarget)) void drain(peer);
         }
     }
     function advance(group, highWater, recovery = false) {
@@ -80,15 +92,26 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
             void drain(peer);
         }
     }
+    function advanceEvents(group, eventId) {
+        if (!Number.isSafeInteger(eventId) || eventId < 0) return;
+        for (const peer of group.peers) {
+            peer.eventTarget = Math.max(peer.eventTarget, eventId);
+            void drain(peer);
+        }
+    }
     async function reconcile() {
         if (closed || reconciling || !groups.size) return;
         reconciling = true;
         try {
             const active = [...groups.values()].filter(group => group.peers.size);
             if (!active.length) return;
-            const result = await db.query("SELECT id,last_seq FROM matches WHERE id=ANY($1::int[])", [active.map(group => group.id)]);
+            const result = await db.query("SELECT id,last_seq,last_event_id FROM matches WHERE id=ANY($1::int[])", [active.map(group => group.id)]);
             metrics.reconciliations++;
-            for (const row of result.rows) advance(groups.get(Number(row.id)), Number(row.last_seq), true);
+            for (const row of result.rows) {
+                const group = groups.get(Number(row.id));
+                advance(group, Number(row.last_seq), true);
+                advanceEvents(group, Number(row.last_event_id));
+            }
         } catch {
             metrics.errors++;
             logger({ event: "realtime_reconcile_retry" });
@@ -96,6 +119,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     }
     wss.on("connection", (ws, req) => {
         const peer = { ws, cursor: 0, target: 0, recoveredThrough: 0, stopped: false,
+            eventCursor: 0, eventTarget: 0,
             sending: false, initialized: false, ready: false, alive: true };
         metrics.connections++;
         ws.on("error", () => {});
@@ -120,17 +144,22 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
                     group = { id: Number(found.id), publicId: found.public_id || String(found.id), peers: new Set() };
                     groups.set(group.id, group);
                     // One shared subscription per match per hub, regardless of fan count.
-                    bus?.subscribe(group.id, seq => advance(group, seq));
+                    bus?.subscribe(group.id, (seq, eventId) => {
+                        advance(group, seq);
+                        advanceEvents(group, eventId);
+                    });
                 }
                 peer.group = group;
                 peer.cursor = Number(cursor);
                 peer.target = peer.cursor;
                 group.peers.add(peer); // Register before reading the replay high-water mark.
-                const current = (await db.query("SELECT last_seq FROM matches WHERE id=$1", [group.id])).rows[0];
+                const current = (await db.query("SELECT last_seq,last_event_id FROM matches WHERE id=$1", [group.id])).rows[0];
                 if (peer.stopped) return;
                 const highWater = Number(current.last_seq);
                 if (peer.cursor > highWater) return close(peer, 1008, "Cursor is ahead of match history");
                 peer.replayThrough = highWater;
+                peer.eventCursor = Number(current.last_event_id);
+                peer.eventTarget = Math.max(peer.eventTarget, peer.eventCursor);
                 peer.target = Math.max(peer.target, highWater);
                 peer.initialized = true;
                 void drain(peer);

@@ -15,6 +15,7 @@
 import { useEffect, useState } from "react";
 import api from "./services/api";
 import AuthPanel from "./components/AuthPanel";
+import PredictionPanel from "./components/PredictionPanel";
 import { useDemoMatch } from "./hooks/useDemoMatch";
 
 import "./App.css";
@@ -31,6 +32,7 @@ function resultLabel(match, response) {
 }
 
 function App() {
+  const [user, setUser] = useState(null);
   const [storedMatches, setMatches] = useState([]);
   const { match: demo, scorecard, currentBall, currentBowler, connectionState } = useDemoMatch();
   const matches = demo ? [demo, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
@@ -129,7 +131,7 @@ function App() {
         <div className="nav-actions">
           <Search size={20} />
           <Bell size={20} />
-          <AuthPanel />
+          <AuthPanel onUserChange={setUser} />
         </div>
 
         <Menu className="mobile-menu" />
@@ -249,6 +251,7 @@ function App() {
 
         </section>
 
+        <PredictionPanel user={user} />
         {/* QUICK STATS */}
         <section className="stats-grid">
 

@@ -18,6 +18,7 @@ import scorecardRouter from "./routes/scorecardRoutes.mjs";
 import { createAuth } from "./auth/auth.mjs";
 import { createTokenService } from "./auth/security.mjs";
 import { createDemoRouter } from "./routes/matchStateRoutes.mjs";
+import { createPredictionRouter } from "./routes/predictionRoutes.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -30,6 +31,7 @@ const auth = createAuth({ db: pool, tokens: createTokenService({
     ttlMinutes: Number(process.env.JWT_TTL_MINUTES || 60)
 }) });
 app.use("/api/auth", auth.router);
+app.use("/api/matches", createPredictionRouter(pool, auth));
 app.use("/api", auth.guardWrites);
 app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);

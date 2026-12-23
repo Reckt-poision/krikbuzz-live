@@ -117,7 +117,7 @@ test("50 clients receive ordered replay/live balls; recover notifications, recon
     await f.step();
     await assert.rejects(publishOutbox(f.db, async () => { throw new Error("Redis interrupted"); }));
     await until(() => clients.every(client => client.balls.at(-1) === 38), "Database reconciliation lost the tail");
-    assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL")).rows[0].n, 1);
+    assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL AND event_type='ball'")).rows[0].n, 1);
     await publishOutbox(f.db, notify);
     listeners.get(f.demo.id)(38); listeners.get(f.demo.id)(36); // Duplicate and late notifications.
     await delay(150);
@@ -158,10 +158,11 @@ test("50 clients receive ordered replay/live balls; recover notifications, recon
     const otherRestarted = f.connect("matchId=other&since=0");
     await until(() => restarted.ready && otherRestarted.ready, "Hub restart failed");
     for (let i = 0; i < 10; i++) await f.step();
+    const pendingCount = Number((await f.db.query("SELECT COUNT(*) AS n FROM outbox WHERE published_at IS NULL")).rows[0].n);
     const published = [];
-    const publish = async (id, event) => { published.push(event.seq); await notify(id, event); };
+    const publish = async (id, event) => { if (event.type === "ball") published.push(event.seq); await notify(id, event); };
     const counts = await Promise.all([publishOutbox(f.db, publish), publishOutbox(f.db, publish)]);
-    assert.equal(counts.reduce((a, b) => a + b), 10);
+    assert.equal(counts.reduce((a, b) => a + b), pendingCount);
     assert.deepEqual(published, Array.from({ length: 10 }, (_, i) => i + 40));
     await until(() => restarted.balls.at(-1) === 49, "Replay after hub restart failed");
     assert.deepEqual(restarted.balls, Array.from({ length: 10 }, (_, i) => i + 40));
@@ -198,16 +199,21 @@ test("real Redis outbox fan-out and subscriber interruption/recovery", { skip: !
         for (const socket of connections) socket.destroy();
         await new Promise(resolve => proxy.close(resolve));
     });
-    const observedNotifications = [];
+    const observedNotifications = [], observedEvents = [];
     const monitoredBus = { subscribe(id, notify) {
-        hubBus.subscribe(id, seq => { observedNotifications.push(seq); notify(seq); });
+        hubBus.subscribe(id, (seq, eventId) => {
+            if (seq !== null) observedNotifications.push(seq);
+            if (eventId) observedEvents.push(eventId);
+            notify(seq, eventId);
+        });
     } };
     const f = await fixture(t, { bus: monitoredBus, hubOptions: { reconcileMs: 300 } });
     const client = f.connect();
     await until(() => client.ready && hubBus.ready() && publisher.ready(), "Redis bus not ready");
     await f.step();
-    assert.equal(await publishOutbox(f.db, publisher.publish), 1);
+    assert.ok(await publishOutbox(f.db, publisher.publish) >= 1);
     await until(() => client.balls.at(-1) === 1 && observedNotifications.includes(1), "Redis notification or ball was not delivered");
+    await until(() => observedEvents.length > 0 && client.messages.some(message => message.type === "prediction_window"), "Redis prediction-window event was not delivered");
     accepting = false;
     for (const socket of connections) socket.destroy();
     await until(() => !hubBus.ready(), "Redis subscriber was not interrupted");
@@ -218,5 +224,5 @@ test("real Redis outbox fan-out and subscriber interruption/recovery", { skip: !
     await f.step(); await publishOutbox(f.db, publisher.publish);
     await until(() => client.balls.at(-1) === 3 && observedNotifications.includes(3), "Redis fan-out did not resume");
     assert.deepEqual(client.balls, [1, 2, 3]);
-    assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL")).rows[0].n, 0);
+    assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL AND event_type='ball'")).rows[0].n, 0);
 });

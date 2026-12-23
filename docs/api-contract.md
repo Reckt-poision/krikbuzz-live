@@ -18,7 +18,7 @@ Team, player, match, match status/result, innings, delivery, scorecard and simul
 | 1–2 | `/api/matches` JSON list including `demo`, additive match state endpoint | Implemented |
 | 2 | `/api/matches/:id/balls?since=0`, durable ascending sequences | Implemented; full untruncated history |
 | 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Verified locally with real Upstash, 50 clients/100 new balls and browser reconnect |
-| 4 | `/api/matches/:id/predictions`, `/api/matches/:id/leaderboard` | Pending |
+| 4 | `/api/matches/:id/predictions`, `/api/matches/:id/leaderboard` | Verified locally: atomic locks, exactly-once settlement, Redis events and two-fan browser flow |
 | 5 | `/api/matches/:id/chat`, moderation and shared rolling rate limit | Pending |
 | 6 | `/api/matches/:id/ask`, asynchronous grounded commentary | Pending |
 | 1–2 | `/api/matches/:id/simulate`, admin only | Implemented; 202 queues a controlled producer tick |
@@ -40,3 +40,5 @@ One shared Redis subscription per match per hub wakes its senders. The independe
 All legacy mutations require an admin. Signup/login use 422 validation, 409 duplicate email, generic 401 credentials and 429 attempt limits. See `auth.md` for request/session fields and account provisioning.
 
 A public deployment and measured realtime compliance remain later gates.
+
+Phase 4 request/response fields and rules: [predictions and leaderboard](phase4-predictions.md). `match.prediction_window` supplies the exact global innings/over target. Fan prediction routes enforce bearer auth/role before the legacy admin-only write guard; other mutations retain admin enforcement. Leaderboard/window events carry `eventId`, never ball `seq`; the sender delivers prerequisite balls first.

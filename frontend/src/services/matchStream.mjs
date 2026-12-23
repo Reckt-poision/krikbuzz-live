@@ -1,6 +1,7 @@
 // Keep the score snapshot and cursor in the same session. Reconnect from the last
 // accepted delivery; a gap always triggers replay rather than skipping history.
 export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStatus,
+    onEvent = () => {},
     WebSocketImpl = globalThis.WebSocket, schedule = setTimeout, cancel = clearTimeout,
     random = Math.random }) {
     let lastSeq = initialSeq, socket, timer, stopped = false, attempts = 0;
@@ -27,12 +28,15 @@ export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStat
                     if (message.matchId !== matchId || message.lastSeq !== lastSeq) return current.close(4000, "Replay cursor mismatch");
                     attempts = 0;
                     onStatus("live");
+                    onEvent(message);
                 } else if (message.type === "ball" && message.matchId === matchId) {
                     if (!Number.isSafeInteger(message.seq) || message.seq < 1) return current.close(4000, "Invalid sequence");
                     if (message.seq <= lastSeq) return;
                     if (message.seq !== lastSeq + 1) return current.close(4000, "Replay required");
                     onBall(message);
                     lastSeq = message.seq;
+                } else if (message.matchId === matchId && ["leaderboard", "prediction_window"].includes(message.type)) {
+                    onEvent(message);
                 }
             } catch { current.close(4000, "Invalid stream message"); }
         };

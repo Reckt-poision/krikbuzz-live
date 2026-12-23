@@ -30,6 +30,7 @@ export function createRedisBus({ url = process.env.REDIS_URL || "redis://127.0.0
                 try {
                     const event = JSON.parse(message);
                     if (event.type === "ball" && Number.isSafeInteger(event.seq) && event.seq > 0) notify(event.seq);
+                    if (event.type === "match_event" && Number.isSafeInteger(event.eventId) && event.eventId > 0) notify(null, event.eventId);
                 } catch { /* Invalid notifications cannot replace durable history. */ }
             } };
             subscriptions.set(id, entry);

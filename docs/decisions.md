@@ -39,3 +39,5 @@ JWTs last at most one hour, have an explicit issuer/audience, and contain no aut
 Authentication attempt throttling uses an atomic PostgreSQL fixed window, shared between API processes. Chat's distinct rolling-window Redis limit remains Phase 5. Do not trust arbitrary forwarded IP headers before deployment has configured a known proxy.
 
 The user authorized Phase 1 despite the outstanding Docker/hosted CI environment checks. Continue to report those checks as unverified rather than treating the authorization as a passing result.
+
+Phase 4: buckets `0-5`, `6-10`, `11+`; exact earns 10, either adjacent earns 3, opposite extremes earn 0. Void incomplete final overs and impossible future predictions; settle a full sixth-ball ending. Sum settled prediction rows for cumulative points. Shared competition ranks use user ID for stable display. Non-ball events use their own event IDs and prerequisite ball cursors.

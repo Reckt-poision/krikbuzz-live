@@ -1,0 +1,12 @@
+.prediction-panel { display:grid; grid-template-columns:1fr 1fr; gap:24px; padding:24px; margin:24px 0; border:1px solid #dce3e8; border-radius:14px; background:#fff; color:#182b3a; }
+.prediction-panel h2 { font-size:1.2rem; margin:0 0 12px; }
+.prediction-panel p { line-height:1.6; margin:8px 0; }
+.prediction-buckets { display:flex; flex-wrap:wrap; gap:10px; margin:16px 0; }
+.prediction-buckets button { border:1px solid #205d49; border-radius:8px; background:#ebf6ef; color:#174530; padding:12px 16px; font:inherit; cursor:pointer; }
+.prediction-buckets button:disabled { opacity:.65; cursor:default; }
+.prediction-buckets button[aria-pressed="true"] { background:#174530; color:#fff; }
+.prediction-panel button:focus-visible, .prediction-panel summary:focus-visible { outline:3px solid #146dcb; outline-offset:3px; }
+.leaderboard { padding:0; list-style:none; }
+.leaderboard li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 0; border-bottom:1px solid #dce3e8; }
+.prediction-panel [role="alert"] { color:#a21d26; }
+@media(max-width:700px) { .prediction-panel { grid-template-columns:1fr; padding:16px; } }

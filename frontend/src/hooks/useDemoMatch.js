@@ -48,6 +48,7 @@ export function useDemoMatch() {
         url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:";
         stream = createMatchStream({ url, matchId: "demo", initialSeq: match.last_seq,
           onStatus: status,
+          onEvent: message => window.dispatchEvent(new CustomEvent("match-event", { detail: message })),
           onBall: ball => {
             latestBall = ball; version++;
             setState(current => ({ ...current,

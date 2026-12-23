@@ -1,4 +1,5 @@
 import { initialState, applyDelivery, generateDelivery, scoreSnapshot } from "../domain/scoring.mjs";
+import { applyPredictionDelivery, emitMatchEvent, predictionWindow } from "./predictions.mjs";
 
 const lockNamespace = 836242;
 
@@ -42,6 +43,7 @@ export async function appendDemoBall(client, matchId) {
         const reduced = applyDelivery(state, generated.input);
         const next = reduced.state;
         const input = generated.input;
+        await applyPredictionDelivery(client, match, state, next, input, reduced.over, reduced.overComplete);
         const score = scoreSnapshot(next);
         const names = (await client.query("SELECT id,name FROM players WHERE id=ANY($1::int[])", [[reduced.strikerId, reduced.bowlerId]])).rows;
         const striker = names.find(p => p.id === reduced.strikerId)?.name;
@@ -110,6 +112,11 @@ export async function appendDemoBall(client, matchId) {
             rng_state=$4,current_innings=$5,producer_heartbeat_at=clock_timestamp(),tick_requested=FALSE,
             max_ball_gap_ms=GREATEST(max_ball_gap_ms,COALESCE(EXTRACT(EPOCH FROM ($6::timestamptz-last_ball_at))*1000,0)::int),
             last_ball_at=$6 WHERE id=$1`, [match.id, next.seq, state, generated.rngState, state.inningsId, occurredAt]);
+        const window = predictionWindow({ ...match, status: "live", game_state: state });
+        if (JSON.stringify(window) !== JSON.stringify(predictionWindow(match))) {
+            await emitMatchEvent(client, match.id, next.seq, { type: "prediction_window", matchId: "demo",
+                ...(window || { innings: state.innings, over: null, status: "closed" }), window });
+        }
         await client.query("COMMIT");
         return payload;
     } catch (error) {

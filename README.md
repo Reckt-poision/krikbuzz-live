@@ -2,7 +2,7 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
-The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history and ordered WebSocket delivery/reconnect are implemented. Predictions, moderated chat and AI remain later phases. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
+The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Moderated chat and AI remain later phases. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
 ## Native development
 

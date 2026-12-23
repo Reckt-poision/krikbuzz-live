@@ -9,7 +9,9 @@ export async function publishOutbox(db, publish, { batchSize = 50 } = {}) {
             WHERE published_at IS NULL ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1`, [batchSize])).rows;
         for (const row of rows) {
             failedId = row.id;
-            await publish(Number(row.match_id), { type: row.event_type, seq: Number(row.ball_seq) });
+            await publish(Number(row.match_id), row.event_type === "ball"
+                ? { type: "ball", seq: Number(row.ball_seq) }
+                : { type: "match_event", eventId: Number(row.ball_seq) });
             await client.query("UPDATE outbox SET published_at=clock_timestamp(),attempts=attempts+1 WHERE id=$1", [row.id]);
         }
         await client.query("COMMIT");

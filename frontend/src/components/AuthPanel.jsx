@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import api, { setAuthToken } from "../services/api";
 import "./AuthPanel.css";
 
-export default function AuthPanel() {
+export default function AuthPanel({ onUserChange }) {
   const [user, setUser] = useState(null);
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -10,10 +10,10 @@ export default function AuthPanel() {
   const dialog = useRef(null);
   const id = useId();
   useEffect(() => {
-    const expired = () => { setUser(null); setError("Your session expired. Please sign in again."); };
+    const expired = () => { setUser(null); onUserChange?.(null); setError("Your session expired. Please sign in again."); };
     window.addEventListener("auth-expired", expired);
     return () => window.removeEventListener("auth-expired", expired);
-  }, []);
+  }, [onUserChange]);
 
   async function submit(event) {
     event.preventDefault();
@@ -26,6 +26,7 @@ export default function AuthPanel() {
       const { data } = await api.post(`/auth/${signup ? "signup" : "login"}`, body);
       setAuthToken(data.token, data.expires_in);
       setUser(data.user);
+      onUserChange?.(data.user);
       event.target.reset();
       dialog.current.close();
       setSignup(false);
@@ -38,7 +39,7 @@ export default function AuthPanel() {
     <div className="account-panel">
       {user ? <>
         <span className="account-name">{user.name} · {user.role}</span>
-        <button className="account-button" type="button" onClick={() => { setAuthToken(null); setUser(null); }}>Sign out</button>
+        <button className="account-button" type="button" onClick={() => { setAuthToken(null); setUser(null); onUserChange?.(null); }}>Sign out</button>
       </> : <button className="account-button" type="button" onClick={() => { setError(""); dialog.current.showModal(); }}>Sign in</button>}
       <dialog ref={dialog} className="auth-dialog" aria-labelledby={`${id}-title`}>
         <button className="auth-close" type="button" aria-label="Close account dialog" disabled={busy} onClick={() => dialog.current.close()}>×</button>

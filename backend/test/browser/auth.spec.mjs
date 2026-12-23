@@ -84,7 +84,7 @@ test("two independent fans sign up, sign out, log in and expire safely on refres
             await page.getByLabel("Email", { exact: true }).fill(email);
             await page.getByLabel("Password", { exact: true }).fill("wrong password");
             await page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
-            await expect(page.getByRole("alert")).toContainText("Invalid email or password");
+            await expect(page.locator(".auth-dialog").getByRole("alert")).toContainText("Invalid email or password");
             await page.getByLabel("Password", { exact: true }).fill(password);
             await page.locator("form").getByRole("button", { name: "Sign in", exact: true }).click();
             await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
@@ -127,4 +127,49 @@ test("demo score reconnects from missed deliveries across an innings change", as
         await expect(page.locator(".featured-card .score")).toContainText(`${last.score.overs} Overs`);
         expect(errors).toEqual([]);
     } finally { await owner?.close(); await context.close(); }
+});
+
+test("two fans submit one prediction per over and see live settled leaderboard", async ({ browser }) => {
+    const contexts = [await browser.newContext({ viewport:{ width:1440,height:1000 } }), await browser.newContext({ viewport:{ width:375,height:812 } })];
+    const owner = await openProducer(db);
+    expect(Boolean(owner)).toBe(true);
+    try {
+        // Start a fresh first innings so this test settles a full over, not a chase void.
+        for(let i=0;i<150;i++) {
+            const state=(await db.query("SELECT game_state FROM matches WHERE public_id='demo'")).rows[0].game_state;
+            if(state.displayInnings===1 && state.legalBalls===0 && state.attemptsInOver===0) break;
+            await owner.step();
+        }
+        const state=(await db.query("SELECT game_state FROM matches WHERE public_id='demo'")).rows[0].game_state;
+        expect(state.displayInnings).toBe(1); expect(state.legalBalls).toBe(0);
+        const pages=[], events=[];
+        for(const [index,context] of contexts.entries()) {
+            const page=await context.newPage(); pages.push(page);
+            page.on('websocket', socket=>socket.on('framereceived', frame=>{
+                try { const message=JSON.parse(frame.payload); if(message.type==='leaderboard') events.push(message); } catch { /* Other frames. */ }
+            }));
+            await page.goto(origin);
+            await page.getByRole('button',{name:'Sign in',exact:true}).click();
+            await page.getByLabel('Email',{exact:true}).fill(`browser${index}@example.test`);
+            await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
+            await page.locator('form').getByRole('button',{name:'Sign in',exact:true}).click();
+            await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+            const button=page.getByRole('button',{name:index===0?'0-5 runs':'11+ runs',exact:true});
+            await expect(button).toBeEnabled();
+            await button.focus(); await page.keyboard.press('Space');
+            await expect(page.getByText(new RegExp(`Submitted .*innings ${state.innings}, over 1`))).toBeVisible();
+            await expect(button).toBeDisabled();
+        }
+        let ball;
+        do { ball=await owner.step(); } while(!ball.overComplete);
+        const scores=(await db.query('SELECT u.name,p.points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.innings=$1 AND p.over_no=1 ORDER BY p.user_id',[state.innings])).rows;
+        expect(scores.length).toBe(2);
+        for(const page of pages) {
+            const board=page.getByRole('list',{name:'Live leaderboard'});
+            await expect(board).toBeVisible();
+            for(const score of scores) await expect(board.getByRole('listitem').filter({hasText:score.name})).toContainText(`${score.points} points`);
+        }
+        expect(events.length).toBeGreaterThan(0);
+        expect(events.every(event=>!('seq' in event))).toBe(true);
+    } finally { await owner?.close(); for(const context of contexts) await context.close(); }
 });

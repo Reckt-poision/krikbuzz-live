@@ -81,11 +81,11 @@ try {
     // Match the real deployment: publisher retries independently of the producer.
     // A transient Redis error must not stop committed scoring or SQL recovery.
     if (bus) {
-        report.publishedBalls = 0; report.publishRetries = 0;
+        report.publishedEvents = 0; report.publishRetries = 0;
         publisherTimer = setInterval(() => {
             if (publisherJob) return;
             publisherJob = publishOutbox(db, bus.publish)
-                .then(count => { report.publishedBalls += count; })
+                .then(count => { report.publishedEvents += count; })
                 .catch(() => { report.publishRetries++; })
                 .finally(() => { publisherJob = null; });
         }, 100);
@@ -113,6 +113,8 @@ try {
     for (const client of clients) assert.deepEqual(client.sequences, expected, "CLIENT_SEQUENCE_FAILED");
     if (bus) await until(async () => {
         const row = (await db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL")).rows[0];
+        const balls = (await db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE event_type='ball' AND published_at IS NOT NULL")).rows[0];
+        report.publishedBalls = balls.n;
         return row.n === 0 && report.publishedBalls === 100;
     }, "OUTBOX_NOT_DRAINED");
     const sorted = latencies.toSorted((a, b) => a - b);

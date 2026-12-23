@@ -81,3 +81,7 @@ The user supplied Redis configuration, stored only in ignored/untracked `backend
 - Raw reviewed/redacted report: `docs/phase3-load-report.json`. Test data used unique schemas/channels and was cleaned up without modifying historical application rows. Future raw reports use ignored `backend/load-results/`, separately from Playwright's cleaned output directory.
 
 This verifies local Phase 3 acceptance. The public deployment SLA, hosted CI and container startup are not claimed. Phase 4 is next.
+
+## Phase 4 local verification
+
+35 regular, 5 HTTP contracts, 5 PostgreSQL/real Redis integration tests and 3 browser tests pass. Covered eight concurrent duplicate requests, submit/start race, first-ball wide, nine score outcomes, rollback on late outbox failure, idempotent resettlement and partial-over voids. Two browser fans submit with keyboard controls and see settled leaderboard updates. Upstash delivers non-ball events independently of ball sequences. Full regression: 100 balls, 50 clients, 5000 exact deliveries, 133 published outbox events, 0 retries/errors, maximum receive latency 188 ms; p50/p95/p99 90/134/171 ms, maximum cadence gap 2045 ms, max catch-up 17 ms. Report: `phase4-load-report.json`. These are local measurements; no public deployment is claimed.

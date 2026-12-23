@@ -10,7 +10,7 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 | 1 Authentication/roles | VERIFIED | Real Argon2id/JWT, fan signup, admin enforcement, PostgreSQL concurrency/rate-limit tests and two-context desktop/mobile browser auth pass. |
 | 2 Persistent simulator | VERIFIED | Local reducer, 1000 durable deliveries, ownership/rollback/restart, innings/target/results, sequence and native worker cadence pass. Deployment uptime remains Phase 8 verification. |
 | 3 Realtime/replay | VERIFIED | Local real Upstash interruption/recovery, 50-client/100-new-ball load, exact reconnect replay and browser innings-transition recovery pass. Public measurements remain Phase 8. |
-| 4 Predictions/leaderboard | PENDING | No prediction/over tables, API, atomic locks, settlement or leaderboard events. |
+| 4 Predictions/leaderboard | VERIFIED | Atomic submission/delivery locks, scoring/void rules, durable live leaderboard/window events and responsive fan panel pass local acceptance. |
 | 5 Chat/moderation | BLOCKED | No chat API/UI, shared rolling limiter or AI moderation. Redis runtime and Gemini credentials are absent. |
 | 6 Commentary/Q&A | BLOCKED | Factual fallback commentary and pending jobs exist; no Gemini worker, provider coverage or grounded Ask API. Gemini key/model are absent. |
 | 7 Responsive frontend | IN PROGRESS | Dashboard/auth/demo reconnect UI exists. Prediction/chat/Ask panels, complete loading/error UX and width/accessibility/browser acceptance remain pending. |
@@ -24,7 +24,7 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 | M1 | VERIFIED | Unit/HTTP/real PostgreSQL checks and two-context browser auth pass locally. |
 | M2 | VERIFIED | Local 1000-delivery and independent worker recovery tests. |
 | M3 | VERIFIED | Local real Upstash 50-client/100-new-ball acceptance passes; public deployment SLA remains unverified. |
-| M4 | PENDING | Predictions and leaderboard absent. |
+| M4 | VERIFIED | HTTP races/idempotence/rollback, real Redis events and two-fan browser acceptance pass. |
 | M5 | BLOCKED | Chat/moderation absent; real provider required. |
 | M6 | BLOCKED | Real AI commentary/Q&A absent; fallback is explicitly not AI. |
 | M7 | IN PROGRESS | Partial UI, missing fan flows and browser/responsive verification. |
@@ -76,3 +76,11 @@ VERIFIED locally: real Upstash + PostgreSQL, 50 clients, 100 new balls at two-se
 Reviewed redacted evidence: `docs/phase3-load-report.json` (finished at 2026-12-23T05:18:17.673Z). The earlier aborted run remains documented above. The test uses the real production scoring/realtime/outbox modules inside one controlled local harness; it does not claim a public URL, hosted-CI result or independently scheduled production process proof.
 
 Latest implementation checkpoint before this phase: `3c54932`. The Phase 3 verification commit includes this report; use `git log -1` for its own hash. Next task: Phase 4 atomic prediction locking, exactly-once settlement and live leaderboard. Gemini keys are not a Phase 3 blocker. Docker, Git origin/Railway linkage and Gemini configuration remain later/external gates.
+
+## Phase 4 acceptance
+
+Migration 005 applied locally without rewriting historical matches. Added prediction windows, per-fan uniqueness, shared producer/submission row locks, first-attempt locking including wides, all-run/extras buckets, exact/adjacent points, idempotent settlement and partial-over voids. Totals/ranks accumulate across global innings/cycles without exposing email. Fan routes retain server-side role enforcement; legacy writes remain admin-only. Added durable non-ball events with separate event IDs and prerequisite ball ordering, plus responsive prediction/history/leaderboard controls.
+
+Tests: 35 regular tests; 5 contract tests; 5 PostgreSQL/real Redis integration cases; 3 Playwright tests including two fans using desktop/mobile and keyboard submission. All passed. Added a late transaction failure test proving points, RNG/state and events roll back together. Final lint passed; production build and native smoke passed. Full real Upstash regression: 50 clients, 100 balls, 5000 exact deliveries, all 133 outbox events published (100 balls), 0 retries/errors; max receive latency 188 ms, p95 134 ms, p99 171 ms, max gap 2045 ms, max reconnect catch-up 17 ms. Evidence: `docs/phase4-load-report.json`. Public SLA remains unverified.
+
+Current blockers for mandatory Phase 5/6 acceptance: LLM_API_KEY and LLM_MODEL remain absent from ignored backend/.env; configure them privately to run real Gemini checks. No AI feature is marked verified. Next: real AI moderation, shared chat rate limit and match chat.

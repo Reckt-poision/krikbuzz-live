@@ -1,0 +1,26 @@
+{
+  "name": "krikbuzz-live-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend for KrikBuzz Live",
+  "main": "src/server.mjs",
+  "type": "module",
+  "scripts": {
+    "check": "node scripts/check-syntax.mjs",
+    "test:schema": "node scripts/test-schema.mjs",
+    "test:smoke": "node scripts/smoke-foundation.mjs",
+    "dev": "nodemon src/server.mjs",
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}

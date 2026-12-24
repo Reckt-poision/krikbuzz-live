@@ -19,7 +19,7 @@ try{
     const saved=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{projectId:linked.projectId,jwtSecret:randomBytes(48).toString('base64url')};
     if(saved.projectId!==linked.projectId||!/^[A-Za-z0-9_-]{64}$/.test(saved.jwtSecret))throw new Error();
     writeFileSync(path,JSON.stringify(saved),{mode:0o600});chmodSync(path,0o600);
-    const settings={JWT_SECRET:saved.jwtSecret,JWT_ISSUER:'krikbuzz-live',JWT_TTL_MINUTES:'60',ALLOWED_ORIGINS:'https://krikbuzz-live-plum.vercel.app',SIMULATOR_INTERVAL_MS:'2000'};
+    const settings={JWT_SECRET:saved.jwtSecret,JWT_ISSUER:'krikbuzz-live',JWT_TTL_MINUTES:'60',ALLOWED_ORIGINS:'https://krikbuzz-live-plum.vercel.app',SIMULATOR_INTERVAL_MS:'2000',REDIS_KEY_PREFIX:'krikbuzz-live:production:match:'};
     for(const [name,value] of Object.entries(settings)){
         stage=`upload-${name}`;
         const command=`npm exec --offline --package=vercel -- vercel env add ${name} --environment production --sensitive --force --yes`;

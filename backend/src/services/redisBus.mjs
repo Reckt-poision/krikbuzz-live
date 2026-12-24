@@ -14,7 +14,7 @@ redis.call('PEXPIRE',KEYS[1],10000)
 return {1,0}`;
 
 export function createRedisBus({ url = process.env.REDIS_URL || "redis://127.0.0.1:6379/0",
-    prefix = "krikbuzz:match:", logger = () => {} } = {}) {
+    prefix = process.env.REDIS_KEY_PREFIX || (process.env.KRIKBUZZ_VERCEL_CONTAINER==='1'?'krikbuzz:production:match:':'krikbuzz:match:'), logger = () => {} } = {}) {
     const options = { url, disableOfflineQueue: true, commandsQueueMaxLength: 100,
         socket: { connectTimeout: 2000, reconnectStrategy: retries => Math.min(100 * (retries + 1), 2000) } };
     const publisher = createClient(options);

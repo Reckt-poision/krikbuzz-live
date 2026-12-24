@@ -1,0 +1,19 @@
+# Use the deployment image for all backend processes in an isolated CI project.
+x-production-service: &production-service
+  image: krikbuzz-live:ci
+  build:
+    context: .
+    dockerfile: Dockerfile
+
+services:
+  api:
+    <<: *production-service
+    command: ["sh", "-c", "node scripts/migrate.mjs && node scripts/seed-demo.mjs && exec node src/server.mjs"]
+    environment:
+      ALLOWED_ORIGINS: http://localhost:${WEB_PORT:-5173},http://127.0.0.1:${WEB_PORT:-5173},http://127.0.0.1:${API_PORT:-5000}
+  simulator:
+    <<: *production-service
+  publisher:
+    <<: *production-service
+  ai:
+    <<: *production-service

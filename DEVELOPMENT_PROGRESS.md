@@ -6,7 +6,7 @@ Current phase: **Phases 1-7 VERIFIED locally; Phase 8 deployment is BLOCKED on e
 
 | Phase | Status | Actual implementation and remaining acceptance |
 |---|---|---|
-| 0 Foundation | BLOCKED | Native health, syntax, lint, build and CI definition exist and pass locally. Docker is absent; fresh Compose startup and hosted CI cannot be claimed. Private GitHub origin is configured; upload is blocked by the missing OAuth workflow scope. |
+| 0 Foundation | BLOCKED | Native health, syntax, lint, build and CI definition exist and pass locally. Docker is absent; fresh Compose startup and hosted CI cannot be claimed. Private GitHub upload succeeded; hosted checks and container smoke verification are in progress. |
 | 1 Authentication/roles | VERIFIED | Real Argon2id/JWT, fan signup, admin enforcement, PostgreSQL concurrency/rate-limit tests and two-context desktop/mobile browser auth pass. |
 | 2 Persistent simulator | VERIFIED | Local reducer, 1000 durable deliveries, ownership/rollback/restart, innings/target/results, sequence and native worker cadence pass. Deployment uptime remains Phase 8 verification. |
 | 3 Realtime/replay | VERIFIED | Local real Upstash interruption/recovery, 50-client/100-new-ball load, exact reconnect replay and browser innings-transition recovery pass. Public measurements remain Phase 8. |
@@ -14,7 +14,7 @@ Current phase: **Phases 1-7 VERIFIED locally; Phase 8 deployment is BLOCKED on e
 | 5 Chat/moderation | VERIFIED | Real Gemini moderation, atomic Redis rolling limit, approved-only durable fan-out/history and two-fan browser chat pass locally. |
 | 6 Commentary/Q&A | VERIFIED locally | Durable leased worker, 100 real AI-selected grounded lines, stored-data Q&A/refusal and browser acceptance pass. Provider quota retries remain an operational consideration. |
 | 7 Responsive frontend | VERIFIED locally | Sticky score, meaningful navigation, recent deliveries, accessible dialogs, recovery/empty/loading/expiry states and full two-fan flow pass at required mobile/desktop widths. |
-| 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. Railway blueprint prepared and real providers verified locally; private origin configured; push needs OAuth workflow scope; no linked Railway project, public URL or release. |
+| 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. Railway blueprint prepared and real providers verified locally; private GitHub upload succeeded; hosted CI is in progress; no linked Railway project, public URL or release. |
 | 9 G1/G2/bonuses | PENDING | Gated on mandatory acceptance; no two-hub proof, AI highlights, PWA/push/voice. |
 
 ## Evaluation readiness
@@ -139,3 +139,12 @@ GitHub CLI authentication verified as Reckt-poision; Git authentication helper c
 Before upload, scanned all 282 unique committed blobs for configured sensitive values and selected token/private-key patterns: zero matches; zero tracked secret environment files; no oversized objects skipped. The scan produced only redacted counts. backend/.env remains ignored and untracked.
 
 The initial main push was rejected by GitHub because the OAuth credential lacks the workflow scope needed to create .github/workflows/ci.yml. Remote heads remain empty; no successful code upload, hosted CI run or deployment is claimed. Add that scope through gh auth refresh --hostname github.com --scopes workflow, authorize through GitHub, then retry the normal main push without dropping or bypassing the workflow. Railway project linkage, Docker/container execution, hosted CI, a public URL and public load/SLA verification remain open.
+
+
+## Phase 8 GitHub upload resumed - 24 December 2026
+
+Verified the GitHub CLI account is Reckt-poision and the workflow scope is now active. Normal main push succeeded; origin/main tracks the local branch. The earlier scope rejection remains recorded above. Initial hosted Core checks run: https://github.com/Reckt-poision/krikbuzz-live/actions/runs/51580701782 (commit 2ad6591). Its installation, lint, regular, HTTP-contract, browser and integration steps passed; the full 100-ball load step was still running when this checkpoint was prepared. No complete CI pass is claimed here.
+
+Added a separate Docker CI job after the core checks. It builds the production Dockerfile, starts a new uniquely named Compose project with synthetic credentials and no provider keys, verifies built assets and API/Vite WebSockets, observes scoring without viewers, stops only the API while the simulator continues, then verifies exact persisted reconnect replay after API restart. CI removes only that isolated project's test containers/volumes. compose.ci.yaml reuses the production image for API/simulator/publisher/AI. This is pending execution, not a successful Docker/runtime claim. Real AI acceptance remains the earlier local Gemini/Upstash evidence; provider tests without configured keys are skipped rather than counted as passes.
+
+Railway connection was offered through its dedicated plugin; it is not yet confirmed connected. Railway project/public URL and public HTTPS/WSS/load verification remain open.

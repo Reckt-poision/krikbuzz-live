@@ -13,4 +13,6 @@ Failures found and repaired during acceptance:
 
 Final local results: lint passed, 44 unit checks passed, 13 browser checks passed with three real-Gemini cases skipped. The PWA fixture builds the production bundle before exercising it. Phone microphone, push notifications and public availability are separate gates.
 
+Hosted run 51609377667 passed the production offline check but failed the mobile administrator overflow check on Linux. Header actions now wrap onto their own row below 600 pixels. Local admin, seven-width fan layout and production offline checks all passed afterward; fresh hosted confirmation remains pending.
+
 The owner confirmed rotation, but the subsequent check still found no AI_KEY_ROTATION_CONFIRMED flag in the exact ignored backend/.env, last modified at 08:10 IST on 24 December. The confirmation is recorded; no real Gemini request was made because file validation still failed. No key supplied in chat was copied or invoked.

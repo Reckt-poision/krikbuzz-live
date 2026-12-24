@@ -4,7 +4,7 @@ import {randomUUID} from 'node:crypto';
 // Notifications are wake-ups, never the source of truth. Each connection has one
 // serialized sender; its bounded queue is a high-water cursor into durable SQL.
 export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
-    reconcileMs = 500, pageSize = 200, maxBufferedBytes = 1024 * 1024,
+    reconcileMs = 100, pageSize = 200, maxBufferedBytes = 1024 * 1024,
     sendTimeoutMs = 5000, heartbeatMs = 30000, logger = () => {} }) {
     const groups = new Map();
     const instanceId=randomUUID();
@@ -128,11 +128,19 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
         ws.on("error", () => {});
         ws.on("pong", () => { peer.alive = true; });
         ws.on('message',raw=>{
+            if(peer.stopped)return;
             let message;try{if(raw.length>64)throw new Error();message=JSON.parse(raw);}catch{return close(peer,1008,'Read-only connection');}
-            if(!message||message.type!=='ping'||Object.keys(message).length!==1||Date.now()-(peer.lastPingAt||0)<200)return close(peer,1008,'Read-only connection');
-            peer.lastPingAt=Date.now();peer.alive=true;
-            if(Date.now()-lastReconcileAt>=250)void reconcile();
-            if(peer.initialized&&peer.ready)void send(peer,{type:'pong',matchId:peer.group.publicId}).catch(()=>close(peer,1011,'Heartbeat failed'));
+            if(!message||message.type!=='ping'||Object.keys(message).length!==1)return close(peer,1008,'Read-only connection');
+            const now=Date.now();
+            if(!peer.pingWindow||now-peer.pingWindow>=2000){peer.pingWindow=now;peer.pingCount=0;}
+            if(++peer.pingCount>20)return close(peer,1008,'Heartbeat rate exceeded');
+            peer.alive=true;
+            if(now-lastReconcileAt>=100)void reconcile();
+            if(peer.initialized&&peer.ready&&!peer.pongSending){
+                peer.pongSending=true;
+                void send(peer,{type:'pong',matchId:peer.group.publicId,serverTime:new Date().toISOString(),maxServerFanoutMs:metrics.maxLiveCommitToSendMs})
+                    .catch(()=>close(peer,1011,'Heartbeat failed')).finally(()=>{peer.pongSending=false;});
+            }
         });
         ws.on("close", () => { peer.stopped = true; peer.group?.peers.delete(peer); });
         void (async () => {

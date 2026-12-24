@@ -7,7 +7,7 @@ const numberOfBalls=Number(process.argv.find(arg=>arg.startsWith('--balls='))?.s
 if(!Number.isInteger(numberOfBalls)||numberOfBalls<5||numberOfBalls>100)throw new Error('Invalid diagnostic ball count');
 const report={environment:'public Vercel HTTPS/WSS from owner Windows host in India',origin,clients:50,newBalls:numberOfBalls,status:'RUNNING',clockAssumption:'Vercel service and simulator clocks synchronized; web/client clock offset bounded by HTTP round trip'};
 const hubIds=new Set();
-const peers=[],timers=new Set(),balls=new Map(),samples=[];let stopping=false,outage=false,pulse;
+const peers=[],closeCodes={},timers=new Set(),balls=new Map(),samples=[];let stopping=false,outage=false,pulse;
 async function get(path){const r=await fetch(origin+path,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error(`PUBLIC_HTTP_${r.status}`);return r.json();}
 function later(fn,ms){const timer=setTimeout(()=>{timers.delete(timer);fn();},ms);timers.add(timer);}
 try{
@@ -19,9 +19,10 @@ try{
   if(stopping||peer.paused)return;peer.ready=false;peer.sessions++;
   const ws=new WebSocket(origin.replace('https:','wss:')+`/ws?matchId=demo&since=${peer.cursor}`,{origin,handshakeTimeout:15000});peer.socket=ws;
   ws.on('error',()=>{peer.errors++;});ws.on('unexpected-response',(_,response)=>{peer.failure=`WS_HTTP_${response.statusCode}`;response.resume();ws.terminate();});
-  ws.on('close',()=>{if(!stopping&&!peer.paused&&peer.cursor<report.targetSeq)later(()=>connect(peer),500);});
+  ws.on('close',code=>{closeCodes[code]=(closeCodes[code]||0)+1;if(!stopping&&!peer.paused&&peer.cursor<report.targetSeq)later(()=>connect(peer),500);});
   ws.on('message',raw=>{
    let message;try{message=JSON.parse(raw);}catch{peer.failure='INVALID_JSON';return;}
+   if(message.type==='pong'&&Number.isFinite(message.maxServerFanoutMs))report.maxServerFanoutMs=Math.max(report.maxServerFanoutMs||0,message.maxServerFanoutMs);
    if(message.type==='ready'){peer.ready=true;if(message.hubInstanceId)hubIds.add(message.hubInstanceId);return;}
    if(message.type!=='ball'||message.seq>report.targetSeq)return;
    if(message.seq!==peer.cursor+1){peer.failure=message.seq<=peer.cursor?'DUPLICATE_BALL':'MISSING_BALL';return;}
@@ -36,8 +37,8 @@ try{
  }
  for(let index=0;index<50;index++)peers.push({index,cursor:report.startSeq,accepted:[],ready:false,paused:false,sessions:0,replayed:0,errors:0});
  for(const peer of peers)connect(peer);
- report.applicationHeartbeatMs=500;
- pulse=setInterval(()=>{for(const peer of peers)if(!peer.paused&&peer.socket?.readyState===WebSocket.OPEN)peer.socket.send(JSON.stringify({type:'ping'}));},500);
+ report.applicationHeartbeatMs=250;
+ pulse=setInterval(()=>{for(const peer of peers)if(!peer.paused&&peer.socket?.readyState===WebSocket.OPEN)peer.socket.send(JSON.stringify({type:'ping'}));},250);
  const deadline=Date.now()+Math.max(60000,numberOfBalls*3000);
  while(!peers.every(peer=>peer.cursor===report.targetSeq)){
   const failed=peers.find(p=>p.failure);if(failed)throw new Error(failed.failure);
@@ -61,4 +62,4 @@ try{
  report.status=report.transportStatus==='PASSED'?(transportOnly?'TRANSPORT_PASSED_AI_BLOCKED':natural.length===numberOfBalls?'PASSED':'ACCEPTANCE_GATES_FAILED'):'ACCEPTANCE_GATES_FAILED';
  if(report.transportStatus!=='PASSED'||(!transportOnly&&report.aiAcceptance!=='PASSED'))process.exitCode=1;
 }catch(error){report.status='FAILED';report.category=/^[A-Z0-9_]+$/.test(error.message)?error.message:'REDACTED';process.exitCode=1;}
-finally{report.distinctPublicHubInstances=hubIds.size;report.readyClients=peers.filter(p=>p.ready).length;report.peerErrors=peers.reduce((n,p)=>n+p.errors,0);clearInterval(pulse);report.finalCursorRange={min:Math.min(...peers.map(p=>p.cursor)),max:Math.max(...peers.map(p=>p.cursor))};stopping=true;for(const timer of timers)clearTimeout(timer);for(const peer of peers)peer.socket?.terminate();report.finishedAt=new Date().toISOString();writeFileSync(new URL('../../docs/final-public-load-report.json',import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));}
+finally{report.closeCodes=closeCodes;report.distinctPublicHubInstances=hubIds.size;report.readyClients=peers.filter(p=>p.ready).length;report.peerErrors=peers.reduce((n,p)=>n+p.errors,0);clearInterval(pulse);report.finalCursorRange={min:Math.min(...peers.map(p=>p.cursor)),max:Math.max(...peers.map(p=>p.cursor))};stopping=true;for(const timer of timers)clearTimeout(timer);for(const peer of peers)peer.socket?.terminate();report.finishedAt=new Date().toISOString();writeFileSync(new URL('../../docs/final-public-load-report.json',import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));}

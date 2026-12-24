@@ -29,7 +29,7 @@ export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStat
         const pulse=()=>{
             if(stopped||current!==socket)return;
             if(current.readyState===1)try{current.send(JSON.stringify({type:'ping'}));}catch{return abandon('Heartbeat failed');}
-            heartbeat=setTimeout(pulse,500);
+            heartbeat=setTimeout(pulse,250);
         };
         progressed();
         current.onopen = () => { if (!stopped){onStatus("synchronizing");pulse();} };

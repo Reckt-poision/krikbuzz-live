@@ -4,7 +4,7 @@ import { createMatchStream } from "../services/matchStream.mjs";
 
 export function useDemoMatch() {
   const [state, setState] = useState({ match: null, scorecard: null,
-    currentBall: null, currentBowler: "", connectionState: "connecting" });
+    currentBall: null, currentBowler: "", connectionState: "connecting", producer: null, lastUpdate: null, error: "" });
   useEffect(() => {
     let stopped = false, stream, version = 0, latestBall, refreshPending = false, starting = false;
     const abort = new AbortController();
@@ -45,7 +45,7 @@ export function useDemoMatch() {
         if (stopped) return;
         const innings = response.data.innings.find(i => i.id === match.current_innings) || response.data.innings.at(-1);
         latestBall = { inningsId: innings?.id, score: match.score };
-        setState(current => ({ ...current, match,
+        setState(current => ({ ...current, match, producer: response.data.producer, lastUpdate: Date.now(), error: "",
           currentBowler: previous?.bowlerName || previous?.bowler || "",
           currentBall: previous ? { overNumber: previous.over, ballNumber: previous.delivery,
             outcome: previous.outcome, runs: previous.runs, isWicket: previous.wicket } : null,
@@ -73,7 +73,7 @@ export function useDemoMatch() {
                 batting_team_id: ball.battingTeamId, bowling_team_id: ball.bowlingTeamId,
                 summary: { total_runs: ball.score.runs, wickets: ball.score.wickets,
                   legal_balls: ball.score.legalBalls, overs: ball.score.overs, run_rate: ball.score.runRate } },
-              currentBowler: ball.bowlerName || ball.bowler,
+              lastUpdate: Date.now(), error: "", currentBowler: ball.bowlerName || ball.bowler,
               currentBall: { overNumber: ball.over, ballNumber: ball.delivery,
                 outcome: ball.outcome, runs: ball.runs, isWicket: ball.wicket }
             }));
@@ -83,10 +83,16 @@ export function useDemoMatch() {
       } catch { if (!stopped) status("offline"); }
       finally { starting = false; }
     }
+    async function heartbeat(){
+      try{const response=await api.get('/matches/demo',{signal:abort.signal});if(!stopped)setState(current=>({...current,producer:response.data.producer,error:''}));}
+      catch{if(!stopped)setState(current=>({...current,error:'Unable to reach the match server. Retrying.'}));}
+    }
+    const retry=()=>{void heartbeat();if(!stream)void start();};
+    window.addEventListener('match-retry',retry);
     void start();
     // REST remains available for current scorecards even after long idle periods.
-    const timer = setInterval(() => { if (stream) void refresh(); else void start(); }, 5000);
-    return () => { stopped = true; clearInterval(timer); abort.abort(); stream?.close(); };
+    const timer = setInterval(() => { void heartbeat(); if (stream) void refresh(); else void start(); }, 5000);
+    return () => { stopped = true; window.removeEventListener('match-retry',retry); clearInterval(timer); abort.abort(); stream?.close(); };
   }, []);
   return state;
 }

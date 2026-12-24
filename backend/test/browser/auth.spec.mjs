@@ -398,3 +398,25 @@ test('chat rate-limit countdown preserves the draft and re-enables sending after
         await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeEnabled({timeout:6000});
     }finally{await context.close();}
 });
+
+
+test('admin overview is server-protected and visible after administrator login',async({browser})=>{
+    const password='Isolated administrator fixture 123!';
+    const hash=await hashPassword(password);
+    await db.query("INSERT INTO users(username,name,email,password_hash,role) VALUES ('Fixture Admin','Fixture Admin','admin-fixture@example.test',$1,'admin')",[hash]);
+    const context=await browser.newContext();
+    try{
+        const page=await context.newPage();await page.goto(origin+'/admin');
+        expect((await page.request.get(origin+'/api/admin/overview')).status()).toBe(401);
+        const fanLogin=await page.request.post(origin+'/api/auth/login',{data:{email:'browser0@example.test',password:'Browser acceptance password 123!'}});
+        expect(fanLogin.status()).toBe(200);const fanToken=(await fanLogin.json()).token;
+        expect((await page.request.get(origin+'/api/admin/overview',{headers:{Authorization:`Bearer ${fanToken}`}})).status()).toBe(403);
+
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('admin-fixture@example.test');await page.getByLabel('Password',{exact:true}).fill(password);
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+        await expect(page.getByRole('heading',{name:'Administrator dashboard',exact:true})).toBeVisible();
+        await expect(page.getByText('Database: connected')).toBeVisible();
+        await expect(page.getByRole('button',{name:'Request controlled delivery'})).toBeVisible();
+    }finally{await context.close();}
+});

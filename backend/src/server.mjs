@@ -39,6 +39,16 @@ let bus;
 const aiProvider=createGemini();
 app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));
 app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
+app.get('/api/admin/overview',auth.authenticate,auth.requireAdmin,async(req,res,next)=>{
+    try{
+        const counts=(await pool.query(`SELECT (SELECT COUNT(*)::int FROM users WHERE role='fan') AS fans,
+            (SELECT COUNT(*)::int FROM balls) AS deliveries,(SELECT COUNT(*)::int FROM predictions) AS predictions,
+            (SELECT COUNT(*)::int FROM chat_messages) AS approved_messages,
+            (SELECT COUNT(*)::int FROM ai_jobs WHERE status!='done') AS pending_ai_jobs`)).rows[0];
+        const demo=(await pool.query("SELECT public_id,last_seq,producer_heartbeat_at,last_ball_at FROM matches WHERE public_id='demo'")).rows[0]||null;
+        res.set('Cache-Control','no-store').json({counts,demo,database:'connected',redisReady:bus.ready(),connections:hub.metrics().activeConnections});
+    }catch(error){next(error);}
+});
 app.use("/api", auth.guardWrites);
 app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);

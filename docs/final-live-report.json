@@ -1,0 +1,17 @@
+{
+  "environment": "native local real browsers; not public",
+  "offlineSeconds": 30,
+  "recoveredBalls": 15,
+  "acceptedBrowserBalls": 19,
+  "duplicates": 0,
+  "missing": 0,
+  "initialCycle": 2,
+  "finalCycle": 3,
+  "viewerIndependentBalls": 3,
+  "storedBalls": 135,
+  "maxStoredInterBallGapMs": 2135,
+  "screenshots": [
+    "backend/load-results/final-live-desktop.png",
+    "backend/load-results/final-live-mobile.png"
+  ]
+}

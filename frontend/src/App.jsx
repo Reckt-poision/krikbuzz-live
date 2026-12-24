@@ -12,6 +12,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import api from "./services/api";
+import AdminDashboard from "./components/AdminDashboard";
 import AuthPanel from "./components/AuthPanel";
 import PredictionPanel from "./components/PredictionPanel";
 import ChatPanel from "./components/ChatPanel";
@@ -36,11 +37,12 @@ function resultLabel(match, response) {
 
 function App() {
   const [user, setUser] = useState(null);
+  const [adminOpen,setAdminOpen]=useState(()=>window.location.pathname === "/admin");
   const [menuOpen, setMenuOpen] = useState(false);
   const [reload, setReload] = useState(0);
   const scorecardRequest = useRef(0);
   const [storedMatches, setMatches] = useState([]);
-  const { match: demo, scorecard, currentBall, currentBowler, connectionState } = useDemoMatch();
+  const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, error: demoError } = useDemoMatch();
   const matches = demo ? [demo, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -137,16 +139,17 @@ function App() {
         </div>
 
         <div className="nav-actions">
-          <AuthPanel onUserChange={setUser} />
+          <AuthPanel onUserChange={setUser} />{user?.role === "admin" && <button className="account-button" onClick={()=>{history.pushState(null,"","/admin");setAdminOpen(true);}}>Admin dashboard</button>}
         </div>
 
         <button className="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="main-links" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><Menu aria-hidden="true" /></button>
       </nav>
 
-      <LiveSummary match={demo} connectionState={connectionState} />
+      <LiveSummary match={demo} connectionState={connectionState} producer={producer} lastUpdate={lastUpdate} error={demoError} />
 
       {/* MAIN CONTENT */}
       <main className="container" id="main-content" tabIndex={-1}>
+        {adminOpen && <AdminDashboard user={user} />}
 
         <section className="welcome">
           <div>
@@ -158,7 +161,7 @@ function App() {
           </div>
 
           <div className="live-indicator">
-            <span></span> LIVE COVERAGE
+            <span></span> SIMULATED CRICKET
           </div>
         </section>
 
@@ -173,7 +176,7 @@ function App() {
 
             {liveMatch && (
               <span className="live-tag">
-                <CircleDot size={13} /> LIVE
+                <CircleDot size={13} /> {producer?.healthy ? "LIVE" : "SIMULATOR PAUSED"}
               </span>
             )}
           </div>

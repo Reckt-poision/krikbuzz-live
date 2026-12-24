@@ -134,3 +134,8 @@ flowchart LR
 
 
 [Vercel deployment setup](docs/vercel.md): vercel.json declares a container web service and three independent Daemons. Dockerfile.vercel uses the existing backend/frontend and a private-file bootstrap; the local backend/.env stays ignored and is never bundled. Connect Vercel and Neon, then link the existing Neon project/branch before a production deployment. The backend supports the private direct-URL integration variable without replacing local database settings. The native local database and earlier CI measurements are preserved.
+
+
+The owner-supplied [final roadmap](docs/final-roadmap.md) now supersedes the old phase numbering. [Current audit](docs/final-audit.md) records the visible-demo diagnosis and remaining submission requirements. Start core local processes with `npm run dev` after stopping older project terminals. Open http://127.0.0.1:5173. AI stays paused until a fresh, unshared key is configured in ignored backend/.env and the owner sets `AI_KEY_ROTATION_CONFIRMED=true`; then `npm run dev -- --with-ai` includes the AI worker. Never paste replacement keys into chat.
+
+A limited administrator overview is available at `/admin`; sign in using a separately provisioned admin account. Fan and anonymous access are rejected on the server. See docs/auth.md for restricted account creation; there is no public admin signup or built-in admin password. Expanded dashboard management remains in progress.

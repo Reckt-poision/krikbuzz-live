@@ -19,6 +19,8 @@ import { createAuth } from "./auth/auth.mjs";
 import { createTokenService } from "./auth/security.mjs";
 import { createDemoRouter } from "./routes/matchStateRoutes.mjs";
 import { createPredictionRouter } from "./routes/predictionRoutes.mjs";
+import { createChatRouter } from "./routes/chatRoutes.mjs";
+import { createGemini } from "./services/gemini.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -32,6 +34,8 @@ const auth = createAuth({ db: pool, tokens: createTokenService({
 }) });
 app.use("/api/auth", auth.router);
 app.use("/api/matches", createPredictionRouter(pool, auth));
+let bus;
+app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:createGemini()}));
 app.use("/api", auth.guardWrites);
 app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);
@@ -47,7 +51,7 @@ const server = app.listen(port, () => {
     console.log(`Server running on port ${port}`);
 });
 
-const bus = createRedisBus({ logger: entry => console.error(JSON.stringify(entry)) });
+bus = createRedisBus({ logger: entry => console.error(JSON.stringify(entry)) });
 const hub = createRealtimeHub({ server, db: pool, bus, allowedOrigins,
     logger: entry => console.error(JSON.stringify(entry)) });
 app.get("/api/realtime", (req, res) => res.json({ ...hub.metrics(), redisReady: bus.ready() }));

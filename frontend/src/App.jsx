@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import api from "./services/api";
 import AuthPanel from "./components/AuthPanel";
 import PredictionPanel from "./components/PredictionPanel";
+import ChatPanel from "./components/ChatPanel";
 import { useDemoMatch } from "./hooks/useDemoMatch";
 
 import "./App.css";
@@ -252,6 +253,7 @@ function App() {
         </section>
 
         <PredictionPanel user={user} />
+        <ChatPanel user={user} />
         {/* QUICK STATS */}
         <section className="stats-grid">
 

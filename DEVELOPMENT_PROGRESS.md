@@ -84,3 +84,15 @@ Migration 005 applied locally without rewriting historical matches. Added predic
 Tests: 35 regular tests; 5 contract tests; 5 PostgreSQL/real Redis integration cases; 3 Playwright tests including two fans using desktop/mobile and keyboard submission. All passed. Added a late transaction failure test proving points, RNG/state and events roll back together. Final lint passed; production build and native smoke passed. Full real Upstash regression: 50 clients, 100 balls, 5000 exact deliveries, all 133 outbox events published (100 balls), 0 retries/errors; max receive latency 188 ms, p95 134 ms, p99 171 ms, max gap 2045 ms, max reconnect catch-up 17 ms. Evidence: `docs/phase4-load-report.json`. Public SLA remains unverified.
 
 Current blockers for mandatory Phase 5/6 acceptance: LLM_API_KEY and LLM_MODEL remain absent from ignored backend/.env; configure them privately to run real Gemini checks. No AI feature is marked verified. Next: real AI moderation, shared chat rate limit and match chat.
+
+## Phase 5 unfinished checkpoint — 24 December 2026
+
+IN PROGRESS. The user supplied Gemini configuration after the Phase 4 checkpoint; it is stored exclusively in ignored, untracked `backend/.env`. The earlier missing-configuration blocker above is resolved. Real Redis/Gemini connectivity passed, but moderation acceptance is not complete.
+
+Saved implementation: additive migration 006 for approved chat messages, authenticated match chat/history routes, atomic shared Redis five-per-ten-second rolling limiter, real Gemini structured moderation with low thinking and bounded requests, fail-closed 503 responses, transactional approved-message events, and the fan chat UI. Rejected content is never stored publicly or broadcast. Moderation runs outside the delivery transaction.
+
+Observed checks before this checkpoint: 36 regular tests passed. Real Upstash atomic concurrency/expiry checks passed. An abuse request returned 422 in one real-provider run, but the complete real-provider test did not pass: some concurrent submissions returned 503, and the latest attempt recorded `AI_HTTP_503` from Gemini. No Phase 5 acceptance pass is claimed. The earlier frontend lint error from calling Date.now during render was corrected with a lazy state initializer; final verification is recorded separately when run.
+
+Checkpoint validation on 24 December: all 36 regular tests, backend syntax/frontend lint and production build passed. The known failing real-provider acceptance was not relabelled as a pass.
+
+This checkpoint preserves unfinished changes at the user's request. Phase 4 remains verified at commit `7d9d54c`. Next task: investigate bounded retry/concurrency handling for provider 503/timeouts, rerun real Gemini chat acceptance, and then verify browser chat/fan-out and regressions. M6 and the full M7 product flow remain pending. No credentials are included in this checkpoint.

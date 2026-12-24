@@ -1,4 +1,17 @@
 import { createClient } from "redis";
+import { randomUUID } from "node:crypto";
+
+const chatLimitScript = `
+local t=redis.call('TIME')
+local now=tonumber(t[1])*1000+math.floor(tonumber(t[2])/1000)
+redis.call('ZREMRANGEBYSCORE',KEYS[1],'-inf',now-10000)
+if redis.call('ZCARD',KEYS[1])>=5 then
+ local first=redis.call('ZRANGE',KEYS[1],0,0,'WITHSCORES')
+ return {0,math.max(1,10000-(now-tonumber(first[2])))}
+end
+redis.call('ZADD',KEYS[1],now,ARGV[1])
+redis.call('PEXPIRE',KEYS[1],10000)
+return {1,0}`;
 
 export function createRedisBus({ url = process.env.REDIS_URL || "redis://127.0.0.1:6379/0",
     prefix = "krikbuzz:match:", logger = () => {} } = {}) {
@@ -24,6 +37,12 @@ export function createRedisBus({ url = process.env.REDIS_URL || "redis://127.0.0
     const timer = setInterval(() => { for (const entry of subscriptions.values()) install(entry); }, 500);
     timer.unref();
     return {
+        async takeChatSlot(userId) {
+            if (!publisher.isReady) throw new Error("CHAT_LIMITER_UNAVAILABLE");
+            const result=await publisher.withCommandOptions({timeout:1000,rejectInFlight:true}).eval(chatLimitScript,
+                {keys:[`${prefix}chat-limit:${userId}`],arguments:[randomUUID()]});
+            return {allowed:Number(result[0])===1,retryMs:Number(result[1])};
+        },
         subscribe(id, notify) {
             if (subscriptions.has(id)) return;
             const entry = { id, installed: false, pending: false, listener: message => {

@@ -194,7 +194,7 @@ function App() {
             <div className="featured-card">
 
               <div className="match-info">
-                <span role="status" aria-live="polite">{connectionState.toUpperCase()}</span>
+                <span role="status" aria-live="polite">WebSocket {connectionState.toUpperCase()}</span>
                 <span>{liveMatch.match_type}</span>
               </div>
 
@@ -315,7 +315,7 @@ function App() {
                 <div className="card-top">
                   {match.status === "live" ? (
                     <>
-                      <span>LIVE MATCH</span>
+                      <span>{match.id === "demo" && !producer?.healthy ? "SIMULATOR PAUSED" : "LIVE MATCH"}</span>
                       <span className="live-dot"></span>
                     </>
                   ) : match.status === "completed" ? (

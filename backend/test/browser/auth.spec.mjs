@@ -120,7 +120,7 @@ test("demo score reconnects from missed deliveries across an innings change", as
         page.on("pageerror", error => errors.push(error.message));
         await page.goto(origin);
         const status = page.locator('[role="status"]').filter({ hasText: /LIVE|RECONNECTING|SYNCHRONIZING|CONNECTING|OFFLINE/ });
-        await expect(status).toHaveText("LIVE");
+        await expect(status).toHaveText("WebSocket LIVE");
         const first = await owner.step();
         await expect(page.locator(".featured-card .score h2")).toHaveText(`${first.score.runs}/${first.score.wickets}`);
         await context.setOffline(true);
@@ -129,7 +129,7 @@ test("demo score reconnects from missed deliveries across an innings change", as
         for (let i = 0; i < 35; i++) last = await owner.step();
         expect(last.innings).toBeGreaterThan(1);
         await context.setOffline(false);
-        await expect(status).toHaveText("LIVE", { timeout: 15000 });
+        await expect(status).toHaveText("WebSocket LIVE", { timeout: 15000 });
         await expect(page.locator(".featured-card .score h2")).toHaveText(`${last.score.runs}/${last.score.wickets}`);
         await expect(page.locator(".featured-card .score")).toContainText(`${last.score.overs} Overs`);
         expect(errors).toEqual([]);

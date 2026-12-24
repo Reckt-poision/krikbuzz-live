@@ -41,3 +41,8 @@ Added `npm run dev` to supervise API, frontend, simulator and publisher with coo
 Previous hosted run 51588091514 completed successfully on d016a1c for the pre-final-roadmap code, including both container variants. Its CLI watcher had a transient GitHub HTTP 504; direct run metadata confirmed success. This does not verify the new admin/runtime changes or a public deployment.
 
 Next: finish visible native replay/cycle acceptance, complete the limited admin operations, then continue independent mandatory/G1/PWA/voice implementation while account access and key rotation are pending. Preserve all failed, skipped and blocked results in subsequent reports.
+
+
+### Completed native runtime evidence
+
+The real-browser probe recovered 15 deliveries after 30 seconds offline with no gaps or duplicates, observed cycle 2 to 3, and measured three more commits after both browsers closed. Maximum stored gap was 2135 ms across 135 deliveries. A first API-restart probe failed because it assumed the old supervisor would restart the process automatically; the API was explicitly restored immediately. A second controlled probe deliberately restarted the API after 6.5 seconds down and verified persisted sequence 285 to 290 and browser recovery. See final-restart-report.json. The standalone API is currently running; the simulator/publisher remain independent. The failed first probe is not counted as a pass.

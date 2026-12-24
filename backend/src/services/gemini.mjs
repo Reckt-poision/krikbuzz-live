@@ -2,7 +2,7 @@ import { externalTestConfig } from "../config/externalTests.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
 
 export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeoutMs = 28000,
-    maxAttempts = 3, delay = sleep, random = Math.random, config, readConfig = externalTestConfig,minRequestIntervalMs=0 } = {}) {
+    maxAttempts = 3, delay = sleep, random = Math.random, config, readConfig = externalTestConfig,minRequestIntervalMs=0,onQuota=()=>{} } = {}) {
     if(!Number.isInteger(minRequestIntervalMs)||minRequestIntervalMs<0||minRequestIntervalMs>60000)throw new TypeError('Invalid provider pacing');
     const configuration=()=>config??readConfig();
     const current=snapshot=>{const latest=configuration();return Boolean(latest.apiKey)&&latest.apiKey===snapshot.apiKey&&latest.model===snapshot.model;};
@@ -52,7 +52,19 @@ export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeout
                 const retryHeader=response.headers?.get('retry-after');
                 const retrySeconds=Number(retryHeader);
                 failure.retryAfterMs=retryHeader?Math.max(0,Number.isFinite(retrySeconds)?retrySeconds*1000:Date.parse(retryHeader)-Date.now()):0;
-                if(response.status===429)cooldownUntil=Date.now()+Math.max(60000,failure.retryAfterMs);
+                if(response.status===429){
+                    const quota=[];
+                    try{const body=await response.clone().json();for(const detail of body.error?.details||[]){
+                        for(const violation of detail.violations||[]){
+                            const item={};
+                            for(const [key,value] of Object.entries({metric:violation.quotaMetric,id:violation.quotaId,value:violation.quotaValue}))
+                                if(typeof value==='string'&&/^[A-Za-z0-9_./-]{1,160}$/.test(value))item[key]=value;
+                            if(Object.keys(item).length)quota.push(item);
+                        }
+                    }}catch{/* Diagnostics never change provider failure handling. */}
+                    cooldownUntil=Date.now()+Math.max(60000,failure.retryAfterMs);
+                    try{onQuota({event:'ai_provider_quota',retryAfterMs:Math.max(60000,failure.retryAfterMs),limits:quota.slice(0,5)});}catch{/* Optional redacted diagnostics. */}
+                }
                 if (![429, 500, 502, 503, 504].includes(response.status)) throw failure;
                 await response.body?.cancel();
             } catch (error) {

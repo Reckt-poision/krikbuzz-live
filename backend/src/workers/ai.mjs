@@ -7,7 +7,7 @@ import {enqueueCompletedSummaries,runInningsSummaryJob} from '../services/inning
 
 // Bound background attempts so commentary/backfill leave provider capacity for
 // interactive moderation and questions. No paid tier is enabled here.
-const provider=createGemini({timeoutMs:15000,totalTimeoutMs:60000,minRequestIntervalMs:15000});let stopping=false;
+const provider=createGemini({timeoutMs:15000,totalTimeoutMs:60000,minRequestIntervalMs:15000,onQuota:entry=>console.error(JSON.stringify(entry))});let stopping=false;
 const instanceId=randomUUID();let completed=0,failed=0,lastError=null,beating=false;
 async function heartbeat(){
     if(beating)return;beating=true;

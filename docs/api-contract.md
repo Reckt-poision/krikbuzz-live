@@ -60,3 +60,5 @@ Existing mandatory endpoints/payloads are preserved.
 - `DELETE /api/matches/:id/push/subscriptions/:subscriptionId`: authenticated owner-only removal, idempotent 204; no endpoint/key disclosure.
 
 Push is generated only from committed future wickets after the opt-in snapshot. Pending deliveries use leases/retries, stale wickets expire, 404/410 removes expired devices, and the service worker deduplicates event IDs. An `innings_summary` WebSocket event updates the saved history; it has its own match-event cursor and does not replace the delivery sequence.
+
+`GET /api/realtime` additionally returns no-store `serverTime` in ISO format so public tests can bound clock offset using the request round trip; it is not authentication or a replacement for delivery sequences.

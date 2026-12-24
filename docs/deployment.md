@@ -4,7 +4,7 @@ Target: Vercel web service plus simulator, publisher and AI Daemons, with the ow
 
 ## Current state
 
-No public URL exists. Vercel CLI was signed out at the last check, and no Neon project was linked. The active native database is local PostgreSQL and has been preserved. Prepared container smoke tests do not prove platform deployment. Repository: private Reckt-poision/krikbuzz-live; active branch feat/hackathon-final-completion.
+First production URL: https://krikbuzz-live-plum.vercel.app. Vercel CLI is authenticated as reckt-poision and the project is linked to the existing private GitHub repository. The free Neon resource krikbuzz-live-db was provisioned through the authenticated Vercel integration after finding no existing linked resources. Verified direct TLS connection/certificate, all 12 additive migrations and idempotent demo seed; native local PostgreSQL settings remain unchanged. See final-cloud-database-report.json. Public health returns 200 and its independent cloud simulator is advancing. Full public acceptance is in progress; this is not a final release claim.
 
 ## Authorized deployment sequence
 
@@ -20,3 +20,10 @@ No public URL exists. Vercel CLI was signed out at the last check, and no Neon p
 At one delivery every two seconds the simulator writes about 43,200 balls/day, plus deliveries, scores, outbox/events and AI jobs. This exceeds 1.5 million balls over the requested availability period. Verify actual Neon storage/compute quotas, Redis limits, Daemon cost and Gemini request quotas before promising availability through 31 January. No retention deletion or paid upgrade has been performed. Commentary batching and background pacing reduce provider pressure; they do not remove project quotas. Real HTTP 429/503 responses were observed locally.
 
 Do not promise continuous availability while the machine is the only runtime. Retain the last passing commit and an operational rollback plan; take a hosted database backup before deployment migrations. No final release/tag or public submission has been published.
+
+
+## Actual free-tier capacity finding
+
+The authenticated Vercel team is Hobby. Current official Daemon limits allow 420 GB-hours/month and five active CPU-hours across the team. Three 1 GiB workers consume that memory allowance in about 140 hours (5.8 days), independent of idle time. This is adequate for the immediate hackathon window if other usage stays low, but cannot meet continuous January availability. Neon Free currently includes 100 CU-hours/month and 1 GB storage per project; an always-active database and append-only ball history need actual consumption review. No paid plan was selected. Owner approval for a paid upgrade or a revised availability plan is required before promising January uptime.
+
+Sources: https://vercel.com/docs/daemons/limits and https://neon.com/pricing (checked 25 December IST). The earlier project-branch API update rejected an unsupported gitProductionBranch field without changing settings. Production deploys are explicit CLI deployments from the tested feature branch; Git remains linked and main has not been merged or rewritten.

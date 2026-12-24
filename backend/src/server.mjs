@@ -69,7 +69,7 @@ const server = app.listen(port, () => {
 bus = createRedisBus({ logger: operationalLog });
 const hub = createRealtimeHub({ server, db: pool, bus, allowedOrigins,
     logger: operationalLog });
-app.get("/api/realtime", (req, res) => res.json({ ...hub.metrics(), redisReady: bus.ready() }));
+app.get("/api/realtime", (req, res) => res.set('Cache-Control','no-store').json({ ...hub.metrics(), redisReady: bus.ready(),serverTime:new Date().toISOString() }));
 
 let lastBall = undefined;
 

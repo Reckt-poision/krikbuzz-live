@@ -46,7 +46,7 @@ export async function runCommentaryJob(db, provider,{newestFirst=false}={}) {
 }
 
 export async function runCommentaryBatch(db,provider,{newestFirst=false,size=10}={}){
-    if(typeof newestFirst!=='boolean'||!Number.isInteger(size)||size<1||size>10)throw new TypeError('Invalid batch options');
+    if(typeof newestFirst!=='boolean'||!Number.isInteger(size)||size<1||size>20)throw new TypeError('Invalid batch options');
     const ordering=newestFirst?'DESC':'ASC',token=randomUUID();
     const jobs=(await db.query(`UPDATE ai_jobs SET status='processing',attempts=attempts+1,
         lease_until=clock_timestamp()+INTERVAL '90 seconds',lease_token=$1 WHERE id IN (

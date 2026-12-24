@@ -7,7 +7,7 @@ import {enqueueCompletedSummaries,runInningsSummaryJob} from '../services/inning
 
 // Bound background attempts so commentary/backfill leave provider capacity for
 // interactive moderation and questions. No paid tier is enabled here.
-const provider=createGemini({timeoutMs:15000,totalTimeoutMs:40000,minRequestIntervalMs:8000});let stopping=false;
+const provider=createGemini({timeoutMs:15000,totalTimeoutMs:60000,minRequestIntervalMs:15000});let stopping=false;
 const instanceId=randomUUID();let completed=0,failed=0,lastError=null,beating=false;
 async function heartbeat(){
     if(beating)return;beating=true;
@@ -18,7 +18,7 @@ async function heartbeat(){
 }
 process.on('SIGINT',()=>{stopping=true;});process.on('SIGTERM',()=>{stopping=true;});
 async function work(newestFirst){while(!stopping){try{
-    const batch=await runCommentaryBatch(pool,provider,{newestFirst});completed+=batch.completed;failed+=batch.rejected;
+    const batch=await runCommentaryBatch(pool,provider,{newestFirst,size:20});completed+=batch.completed;failed+=batch.rejected;
     if(batch.rejected)lastError=Object.keys(batch.categories)[0]||'COMMENTARY_RETRY';
 }catch(error){failed++;lastError=/^AI_[A-Z0-9_]+$/.test(error.category||'')?error.category:'COMMENTARY_RETRY';console.error(JSON.stringify({event:'commentary_retry',category:lastError}));}
     await delay(10000);

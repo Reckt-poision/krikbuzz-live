@@ -13,7 +13,8 @@ try{
     if(!existsSync(path)){
         const command=`npm exec --offline --package=vercel -- vercel api /v9/projects/${linked.projectId}/env`;
         const result=process.platform==='win32'?spawnSync('cmd.exe',['/d','/s','/c',command],{cwd:root,encoding:'utf8',windowsHide:true}):spawnSync('sh',['-c',command],{cwd:root,encoding:'utf8'});
-        if(result.status!==0||JSON.parse(result.stdout).envs?.some(entry=>entry.key==='JWT_SECRET'))throw new Error();
+        if(result.status!==0)throw new Error();const envs=JSON.parse(result.stdout).envs;
+        if(!Array.isArray(envs)||envs.some(entry=>entry.key==='JWT_SECRET'))throw new Error();
     }
     const saved=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{projectId:linked.projectId,jwtSecret:randomBytes(48).toString('base64url')};
     if(saved.projectId!==linked.projectId||!/^[A-Za-z0-9_-]{64}$/.test(saved.jwtSecret))throw new Error();

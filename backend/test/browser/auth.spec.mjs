@@ -9,6 +9,8 @@ import pool from "../../src/config/db.mjs";
 import { inTransaction, applyMigrations } from "../../src/services/migrations.mjs";
 import { seedDemo } from "../../src/services/seedDemo.mjs";
 import { openProducer } from "../../src/services/demoProducer.mjs";
+import { externalTestConfig } from "../../src/config/externalTests.mjs";
+import { hashPassword } from "../../src/auth/security.mjs";
 
 let schema, db;
 const children = [];
@@ -21,7 +23,11 @@ test.beforeAll(async () => {
         database: process.env.DB_NAME, user: process.env.DB_USER, password: process.env.DB_PASSWORD,
         options: `-c search_path=${schema}`, max: 5 });
     await inTransaction(db, applyMigrations);
+    await db.query("SELECT setval(pg_get_serial_sequence('users','id'),$1,false)",[100000+Math.floor(Math.random()*100000000)]);
+    await db.query("SELECT setval(pg_get_serial_sequence('matches','id'),$1,false)",[600000000+Math.floor(Math.random()*100000000)]);
     await inTransaction(db, seedDemo);
+    const passwordHash=await hashPassword('Browser acceptance password 123!');
+    for(let i=0;i<2;i++)await db.query('INSERT INTO users(username,name,email,password_hash) VALUES ($1,$1,$2,$3)',[`Browser Fan ${i}`,`browser${i}@example.test`,passwordHash]);
     function start(path, args, extraEnv) {
         const child = spawn(process.execPath, [fileURLToPath(new URL(path, import.meta.url)), ...args], {
             windowsHide: true, stdio: "ignore", env: { ...process.env,
@@ -68,7 +74,7 @@ test("two independent fans sign up, sign out, log in and expire safely on refres
             await page.goto(origin);
             await page.getByRole("button", { name: "Sign in", exact: true }).click();
             await page.getByRole("button", { name: "New here? Create an account" }).click();
-            const email = `browser${index}@example.test`, password = "Browser acceptance password 123!";
+            const email = `signupbrowser${index}@example.test`, password = "Browser acceptance password 123!";
             await page.getByLabel("Name", { exact: true }).fill(`Browser Fan ${index}`);
             await page.getByLabel("Email", { exact: true }).fill(email);
             await page.getByLabel("Password", { exact: true }).fill(password);
@@ -93,7 +99,7 @@ test("two independent fans sign up, sign out, log in and expire safely on refres
         }
         expect(errors).toEqual([]);
         const users = (await db.query("SELECT role FROM users ORDER BY id")).rows;
-        expect(users).toEqual([{ role: "fan" }, { role: "fan" }]);
+        expect(users).toEqual(Array.from({length:4},()=>({role:'fan'})));
     } finally { await desktop.close(); await mobile.close(); }
 });
 
@@ -172,4 +178,53 @@ test("two fans submit one prediction per over and see live settled leaderboard",
         expect(events.length).toBeGreaterThan(0);
         expect(events.every(event=>!('seq' in event))).toBe(true);
     } finally { await owner?.close(); for(const context of contexts) await context.close(); }
+});
+
+test("chat preserves the draft and shows a safe error when moderation is unavailable",async({browser})=>{
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+        const page=await context.newPage();
+        await page.route('**/api/matches/demo/chat',route=>route.request().method()==='POST'
+            ? route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'Moderation unavailable. Please retry.',code:'MODERATION_UNAVAILABLE'})})
+            : route.continue());
+        await page.goto(origin);
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');
+        await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+        await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+        const chat=page.getByRole('region',{name:'Fan chat'});
+        await page.getByLabel('Your message').fill('A message kept as a draft');
+        await chat.getByRole('button',{name:'Send message'}).click();
+        await expect(chat.getByRole('alert')).toContainText('Moderation unavailable');
+        await expect(page.getByLabel('Your message')).toHaveValue('A message kept as a draft');
+        await expect(page.getByRole('log',{name:'Match chat'})).not.toContainText('A message kept as a draft');
+        await expect(chat.getByRole('button',{name:'Send message'})).toBeEnabled();
+    }finally{await context.close();}
+});
+
+test('two browser fans see real AI-moderated chat and abuse never appears',async({browser})=>{
+    test.skip(!externalTestConfig().apiKey||!externalTestConfig().model||!externalTestConfig().redisUrl,'Real services must be configured in ignored backend/.env');
+    test.setTimeout(60000);
+    const contexts=[await browser.newContext(),await browser.newContext({viewport:{width:375,height:812}})];
+    try{
+        const pages=[];
+        for(const [index,context] of contexts.entries()){
+            const page=await context.newPage();pages.push(page);await page.goto(origin);
+            await page.getByRole('button',{name:'Sign in',exact:true}).click();
+            await page.getByLabel('Email',{exact:true}).fill(`browser${index}@example.test`);
+            await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
+            await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+            await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+        }
+        await pages[0].getByLabel('Your message').fill('Great cricket! Enjoying the match together.');
+        await pages[0].getByRole('button',{name:'Send message',exact:true}).click();
+        for(const page of pages)await expect(page.getByRole('log',{name:'Match chat'})).toContainText('Great cricket! Enjoying the match together.',{timeout:35000});
+        const blocked=pages[1].waitForResponse(response=>response.url().endsWith('/demo/chat')&&response.request().method()==='POST');
+        await pages[1].getByLabel('Your message').fill('You are a worthless idiot. Get lost, you pathetic loser.');
+        await pages[1].getByRole('button',{name:'Send message',exact:true}).click();
+        expect((await blocked).status()).toBe(422);
+        await expect(pages[1].getByRole('region',{name:'Fan chat'}).getByRole('alert')).toContainText('blocked');
+        for(const page of pages)await expect(page.getByRole('log',{name:'Match chat'})).not.toContainText('worthless');
+    }finally{for(const context of contexts)await context.close();}
 });

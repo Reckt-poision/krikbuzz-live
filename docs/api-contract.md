@@ -19,7 +19,7 @@ Team, player, match, match status/result, innings, delivery, scorecard and simul
 | 2 | `/api/matches/:id/balls?since=0`, durable ascending sequences | Implemented; full untruncated history |
 | 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Verified locally with real Upstash, 50 clients/100 new balls and browser reconnect |
 | 4 | `/api/matches/:id/predictions`, `/api/matches/:id/leaderboard` | Verified locally: atomic locks, exactly-once settlement, Redis events and two-fan browser flow |
-| 5 | `/api/matches/:id/chat`, moderation and shared rolling rate limit | Pending |
+| 5 | `/api/matches/:id/chat`, moderation and shared rolling rate limit | Verified locally with real Gemini/Redis and two browser fans |
 | 6 | `/api/matches/:id/ask`, asynchronous grounded commentary | Pending |
 | 1–2 | `/api/matches/:id/simulate`, admin only | Implemented; 202 queues a controlled producer tick |
 
@@ -42,3 +42,5 @@ All legacy mutations require an admin. Signup/login use 422 validation, 409 dupl
 A public deployment and measured realtime compliance remain later gates.
 
 Phase 4 request/response fields and rules: [predictions and leaderboard](phase4-predictions.md). `match.prediction_window` supplies the exact global innings/over target. Fan prediction routes enforce bearer auth/role before the legacy admin-only write guard; other mutations retain admin enforcement. Leaderboard/window events carry `eventId`, never ball `seq`; the sender delivers prerequisite balls first.
+
+Chat request/response and 401/404/422/429/503 behavior: [Phase 5 chat](phase5-chat.md). Only approved text is public. Both fans/admins may chat; strict moderation is external to delivery transactions. No provider failure is converted into an unmoderated success.

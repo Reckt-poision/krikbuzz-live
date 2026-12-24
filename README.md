@@ -2,7 +2,7 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
-The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Moderated chat and AI remain later phases. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
+The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat is implemented; per-ball AI commentary and grounded Q&A remain Phase 6 work. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
 ## Native development
 
@@ -109,3 +109,5 @@ See [implementation status](docs/implementation-status.md), [decisions](docs/dec
 The current acceptance audit is in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Upstash/Gemini tests read `REDIS_TEST_URL`, `LLM_API_KEY` and `LLM_MODEL` exclusively from ignored `backend/.env`; `npm --prefix backend run test:external` prints redacted results or missing variable names. Phase 3 real Redis acceptance is now verified locally; Gemini feature acceptance remains pending. See [Railway preparation](docs/railway.md) for the production image and service settings; this repository currently has no Git origin and has not been publicly deployed.
 
 Phase 3 redacted evidence: [load report](docs/phase3-load-report.json) and [realtime verification](docs/phase3-realtime.md). The local real Upstash run delivered 5000 exact messages to 50 clients, with a maximum sampled connected latency of 158 ms and exact catch-up for ten reconnecting clients. This does not establish a public deployment SLA.
+
+[Phase 5 chat verification](docs/phase5-chat.md): real Gemini abuse rejection, Redis rolling limits and two-fan browser flow pass locally. The user-authorized Flash-Lite model setting and credentials remain in ignored backend/.env. Phase 6 commentary/Q&A and public deployment remain unfinished.

@@ -11,8 +11,8 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 | 2 Persistent simulator | VERIFIED | Local reducer, 1000 durable deliveries, ownership/rollback/restart, innings/target/results, sequence and native worker cadence pass. Deployment uptime remains Phase 8 verification. |
 | 3 Realtime/replay | VERIFIED | Local real Upstash interruption/recovery, 50-client/100-new-ball load, exact reconnect replay and browser innings-transition recovery pass. Public measurements remain Phase 8. |
 | 4 Predictions/leaderboard | VERIFIED | Atomic submission/delivery locks, scoring/void rules, durable live leaderboard/window events and responsive fan panel pass local acceptance. |
-| 5 Chat/moderation | BLOCKED | No chat API/UI, shared rolling limiter or AI moderation. Redis runtime and Gemini credentials are absent. |
-| 6 Commentary/Q&A | BLOCKED | Factual fallback commentary and pending jobs exist; no Gemini worker, provider coverage or grounded Ask API. Gemini key/model are absent. |
+| 5 Chat/moderation | VERIFIED | Real Gemini moderation, atomic Redis rolling limit, approved-only durable fan-out/history and two-fan browser chat pass locally. |
+| 6 Commentary/Q&A | PENDING | Gemini connectivity/moderation are verified; the per-ball worker, 100-ball AI coverage and grounded Ask API remain unimplemented. |
 | 7 Responsive frontend | IN PROGRESS | Dashboard/auth/demo reconnect UI exists. Prediction/chat/Ask panels, complete loading/error UX and width/accessibility/browser acceptance remain pending. |
 | 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. No remote, public URL, hosting configuration, provider verification or release. |
 | 9 G1/G2/bonuses | PENDING | Gated on mandatory acceptance; no two-hub proof, AI highlights, PWA/push/voice. |
@@ -25,8 +25,8 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 | M2 | VERIFIED | Local 1000-delivery and independent worker recovery tests. |
 | M3 | VERIFIED | Local real Upstash 50-client/100-new-ball acceptance passes; public deployment SLA remains unverified. |
 | M4 | VERIFIED | HTTP races/idempotence/rollback, real Redis events and two-fan browser acceptance pass. |
-| M5 | BLOCKED | Chat/moderation absent; real provider required. |
-| M6 | BLOCKED | Real AI commentary/Q&A absent; fallback is explicitly not AI. |
+| M5 | VERIFIED | Real-provider 422 abuse rejection, 429 rolling limit, approved-only fan-out and two-fan browser chat pass locally. |
+| M6 | PENDING | Real AI moderation is verified; per-ball commentary/Q&A remain unfinished. Fallback is not AI. |
 | M7 | IN PROGRESS | Partial UI, missing fan flows and browser/responsive verification. |
 | G1 / G2 / bonuses | PENDING | Mandatory gates not met. |
 
@@ -96,3 +96,13 @@ Observed checks before this checkpoint: 36 regular tests passed. Real Upstash at
 Checkpoint validation on 24 December: all 36 regular tests, backend syntax/frontend lint and production build passed. The known failing real-provider acceptance was not relabelled as a pass.
 
 This checkpoint preserves unfinished changes at the user's request. Phase 4 remains verified at commit `7d9d54c`. Next task: investigate bounded retry/concurrency handling for provider 503/timeouts, rerun real Gemini chat acceptance, and then verify browser chat/fan-out and regressions. M6 and the full M7 product flow remain pending. No credentials are included in this checkpoint.
+
+## Phase 5 verified locally ? 24 December 2026
+
+The user authorized testing a faster Gemini model. The catalogue confirmed an available stable Flash-Lite model; ignored backend/.env now selects gemini-3.5-flash-lite. No key or Redis credential is tracked. Hydrogen's provider 503 and timeout failures were retained in history; no failing run was relabelled a pass.
+
+Added bounded retry/backoff for transient provider/transport failures, strict deadline/attempt limits, provider concurrency/queue limits, admission accounting and redacted counters. No retry bypasses moderation. Nonretryable errors/invalid output still fail closed. Fault-injected real PostgreSQL tests prove delayed moderation does not block a committed delivery and a late chat/outbox failure rolls back public storage/events.
+
+Verification: 38 regular tests and 5 HTTP contracts pass; 7 integration cases pass including real Upstash/Gemini chat; 5 browser cases pass including approved/blocked real AI chat in two fan contexts and draft preservation on 503. Browser fixture advisory locks were isolated to avoid collisions with concurrent scoring integration; seed accounts now allow each worker to start independently. The real chat integration admitted five clean messages, rejected the sixth with 429 and blocked abuse with 422, with zero provider failures. An earlier passing run used one bounded retry. Lint/build pass. Details: docs/phase5-chat.md.
+
+Latest earlier checkpoint: c5ec73c (unfinished chat). The completion commit includes this evidence; use git log -1 for its hash. Next implementation task: Phase 6 asynchronous commentary worker and grounded Ask API. M7 full product flow, hosted CI, containers, Railway/public URL and public latency verification remain open.

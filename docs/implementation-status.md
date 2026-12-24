@@ -85,3 +85,7 @@ Run `npm run dev:publisher` alongside the API/simulator and point `REDIS_URL` at
 ## Phase 4 ? locally verified
 
 Prediction API, atomic first-attempt locks, per-fan uniqueness, scoring/voids, exactly-once settlement, cumulative ranks, durable non-ball events and the fan UI pass local unit/HTTP/PostgreSQL/Redis/browser gates. The real 50-client regression passes with max latency 188 ms; see `phase4-load-report.json`. Phase 5 is next; real Gemini credentials are still absent. Public deployment and hosted CI remain unverified.
+
+## Phase 5 ? locally verified
+
+Real Gemini moderation now passes using the user-authorized Flash-Lite configuration. Atomic Redis five-per-ten-second limiting, blocked/unchecked-message privacy, transactional approved chat events, history, responsive UI and two-fan browser flow pass. Added bounded provider retries/concurrency and proved slow moderation does not block scoring. Seven integration cases, five browser cases, 38 regular tests and five contract tests pass. See `phase5-chat.md`; Phase 6 commentary/Q&A remain pending.

@@ -133,4 +133,4 @@ flowchart LR
 ```
 
 
-[Vercel deployment setup](docs/vercel.md): vercel.json declares a container web service and three independent Daemons. Dockerfile.vercel uses the existing backend/frontend and a private-file bootstrap; the local backend/.env stays ignored and is never bundled. Connect the Vercel account and link the existing hosted PostgreSQL database before a production deployment. The native local database and earlier CI measurements are preserved.
+[Vercel deployment setup](docs/vercel.md): vercel.json declares a container web service and three independent Daemons. Dockerfile.vercel uses the existing backend/frontend and a private-file bootstrap; the local backend/.env stays ignored and is never bundled. Connect Vercel and Neon, then link the existing Neon project/branch before a production deployment. The backend supports the private direct-URL integration variable without replacing local database settings. The native local database and earlier CI measurements are preserved.

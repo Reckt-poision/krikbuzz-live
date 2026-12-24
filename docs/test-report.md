@@ -114,3 +114,10 @@ Run 51581371820 passed both jobs on code commit 64c965e. Core: 40 regular tests,
 Runner-local Redis/PostgreSQL full load: 50 clients, 100 new balls, 5000 exact deliveries, all 133 outbox events published, no publisher retries/hub errors. Connected p50/p95/p99/max: 59/109/114/155 ms; maximum cadence gap 2004 ms; ten exact reconnects, maximum catch-up 10 ms. Initial hosted run 51580701782 also passed, maximum latency 172 ms. Reports: phase8-ci-load-report.json and phase8-ci-container-report.json.
 
 Fresh Docker build/Compose startup passed on the GitHub runner with the production root image for API/workers and all seven services running. Built JS/CSS, direct production and Vite-proxied WS, three viewer-independent balls, two live balls, three commits while API stopped, and exact four-ball replay after restart passed. Cleanup removed only the uniquely named CI project's containers/volumes. Real AI is not claimed from the empty-provider container test. Windows Docker remains unavailable, but that environment limitation no longer blocks runner container evidence. Railway/public deployment remains unverified.
+
+
+## Vercel target and Neon adapter preparation - 24 December 2026
+
+Vercel image run 51586048264 passed all three jobs on c6ea2ea: core, original production containers, and Vercel containers. The new image's private-file bootstrap ran with a synthetic empty payload; built frontend assets, direct/proxied WS, worker independence during API outage and exact persisted replay passed. No real Gemini key or live Neon database was used on the runner. Redacted metrics: phase8-vercel-ci-report.json.
+
+After Neon was selected, added direct-URL integration support with native-setting precedence, enforced TLS verification and safe pooled/malformed-setting rejection. All 43 local regular tests passed. The native PostgreSQL migration/seed/auth races/roles/throttle integration case passed after the connection change, using an isolated schema. Hosted verification for the final adapter is pending, and no cloud database data has been modified.

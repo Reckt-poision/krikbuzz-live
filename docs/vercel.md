@@ -1,6 +1,6 @@
 # Vercel deployment preparation
 
-Vercel is the user-selected host as of 24 December 2026, replacing Railway. The user chose an existing hosted PostgreSQL database. This is prepared configuration, not an executed public deployment. The native PostgreSQL connection is still local and has not been replaced.
+Vercel is the user-selected host as of 24 December 2026, replacing Railway. The user chose an existing hosted PostgreSQL database and selected Neon as its provider. This is prepared configuration, not an executed public deployment. The native PostgreSQL connection is still local and has not been replaced.
 
 ## Runtime layout
 
@@ -15,7 +15,7 @@ Dockerfile.vercel uses a small role launcher. Every role can serialize migration
 ## Account and database prerequisites
 
 1. Connect the intended Vercel account, then create/link the `krikbuzz-live` project to this repository at its root. No Vercel project exists from this work yet. The earlier Railway plan is superseded.
-2. Link the user's existing hosted PostgreSQL database. Set private `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` and `DB_PASSWORD` in Vercel; set `DB_SSL=true` for certificate-verified TLS where required. Do not point cloud workers at localhost. Preserve the native ignored backend/.env database settings. Use a direct, session-capable connection for the simulator; transaction-mode poolers cannot preserve its session advisory lock.
+2. Connect the existing Neon project/branch through the [Neon integration](https://neon.com/docs/guides/vercel-managed-integration), selecting the production environment and unprefixed variable names. The backend accepts `DATABASE_URL_UNPOOLED` (or legacy `POSTGRES_URL_NON_POOLING`) and requires verified TLS. A pooled-only URL is rejected because transaction-mode poolers cannot preserve the simulator's session advisory lock. Explicit `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASSWORD` settings remain supported and take precedence; `DB_SSL=true` enables certificate verification for that mode. Do not copy localhost settings into Vercel or overwrite the native ignored backend/.env database connection.
 3. Set `PORT=5000` in Vercel so routing matches the container, `SIMULATOR_INTERVAL_MS=2000`, a new strong production `JWT_SECRET`, the existing issuer/session settings, and `ALLOWED_ORIGINS` with the exact production HTTPS origin. Verify the platform-provided client-IP/proxy configuration before accepting auth/rate-limit results. No wildcard origin or TLS-verification bypass is part of this setup.
 
 ## Private AI/Redis configuration
@@ -34,4 +34,7 @@ Absent or invalid provider configuration never becomes fake AI success. Ball com
 
 ## Acceptance still required
 
-The current local result is 41 regular tests plus lint; configuration instance validation passed against the published Vercel schema. The existing production container/CI evidence remains unchanged, and the new Vercel image smoke run must finish before claiming its acceptance. Re-run auth/fan flows, public HTTPS/WSS, forced-duration reconnect replay, producer independence, hosted PostgreSQL TLS, real Gemini/Upstash, combined job backlog and the 50-client/100-ball public load gate on the actual Vercel deployment. No public SLA or deployment success is claimed from configuration alone.
+The current local result is 43 regular tests plus lint; configuration instance validation passed against the published Vercel schema. Hosted run 51586048264 passed core checks and both original/Vercel container smoke jobs on c6ea2ea; see [redacted evidence](phase8-vercel-ci-report.json). The later Neon direct-URL adapter has 43 passing local tests plus native PostgreSQL migration/auth integration; its final hosted run is pending. Neither run establishes a live Vercel/Neon deployment. Re-run auth/fan flows, public HTTPS/WSS, forced-duration reconnect replay, producer independence, hosted PostgreSQL TLS, real Gemini/Upstash, combined job backlog and the 50-client/100-ball public load gate on the actual Vercel deployment. No public SLA or deployment success is claimed from configuration alone.
+
+
+The Neon connection adapter preserves non-TLS driver query options and enforces `sslmode=verify-full`; malformed or pooled direct settings fail with a redacted configuration error. Tests verify native connection precedence, verified TLS, preserved channel-binding options, pooled rejection and no credential-bearing parse error. These are functional configuration tests, not a live Neon connection test. Neon and Vercel account connections/project linkage remain required before accessing or migrating the chosen hosted database.

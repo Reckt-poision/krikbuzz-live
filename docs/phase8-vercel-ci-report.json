@@ -1,0 +1,91 @@
+{
+  "ciRun": "https://github.com/Reckt-poision/krikbuzz-live/actions/runs/51586048264",
+  "commit": "c6ea2ea8ee3dd531c149613dd354e786f98f7c54",
+  "runner": "GitHub ubuntu-latest",
+  "publicDeployment": false,
+  "realGemini": false,
+  "liveNeon": false,
+  "jobs": [
+    {
+      "name": "check",
+      "conclusion": "success",
+      "startedAt": "2026-12-24T12:34:38Z",
+      "completedAt": "2026-12-24T12:40:04Z"
+    },
+    {
+      "name": "containers (compose.vercel-ci.yaml)",
+      "conclusion": "success",
+      "startedAt": "2026-12-24T12:40:12Z",
+      "completedAt": "2026-12-24T12:41:50Z"
+    },
+    {
+      "name": "containers (compose.ci.yaml)",
+      "conclusion": "success",
+      "startedAt": "2026-12-24T12:40:11Z",
+      "completedAt": "2026-12-24T12:41:57Z"
+    }
+  ],
+  "measurements": [
+    {
+      "status": "VERIFIED local real Redis load",
+      "transport": "Real Redis + PostgreSQL",
+      "environment": "local isolated schema; not public deployment",
+      "clients": 50,
+      "newBalls": 100,
+      "targetIntervalMs": 2000,
+      "sameProcessClock": true,
+      "timestampBasis": "stored occurredAt near commit",
+      "publishedEvents": 133,
+      "publishRetries": 0,
+      "latencyMs": {
+        "samples": 4970,
+        "p50": 67,
+        "p95": 111,
+        "p99": 122,
+        "max": 212
+      },
+      "maxInterBallGapMs": 2010,
+      "reconnectedClients": 10,
+      "maxCatchupMs": 13,
+      "exactClientDeliveries": 5000,
+      "hub": {
+        "connections": 60,
+        "sentBalls": 5000,
+        "replayedBalls": 30,
+        "recoveredBalls": 0,
+        "reconciliations": 396,
+        "slowDisconnects": 0,
+        "errors": 0,
+        "maxLiveCommitToSendMs": 209,
+        "activeConnections": 50,
+        "subscribedMatches": 1
+      },
+      "publishedBalls": 100,
+      "finishedAt": "2026-12-24T12:39:58.782Z"
+    },
+    {
+      "status": "VERIFIED_CONTAINER_SMOKE",
+      "environment": "isolated GitHub runner; not public deployment",
+      "overlay": "compose.vercel-ci.yaml",
+      "services": 7,
+      "productionAssets": 2,
+      "viewerIndependentBalls": 3,
+      "liveBalls": 2,
+      "apiOfflineBalls": 3,
+      "replayedBalls": 3,
+      "realAI": false
+    },
+    {
+      "status": "VERIFIED_CONTAINER_SMOKE",
+      "environment": "isolated GitHub runner; not public deployment",
+      "overlay": "compose.ci.yaml",
+      "services": 7,
+      "productionAssets": 2,
+      "viewerIndependentBalls": 3,
+      "liveBalls": 2,
+      "apiOfflineBalls": 3,
+      "replayedBalls": 4,
+      "realAI": false
+    }
+  ]
+}

@@ -15,6 +15,6 @@ export function databaseOptions(env){
         // Keep the URL's other driver options (including channel binding), while
         // requiring both certificate and hostname verification for hosted TLS.
         url.searchParams.set('sslmode','verify-full');
-        return {connectionString:url.toString(),ssl:{rejectUnauthorized:true}};
+        return {connectionString:url.toString(),ssl:{rejectUnauthorized:true},enableChannelBinding:true};
     }catch{throw new Error('Invalid direct PostgreSQL configuration');}
 }

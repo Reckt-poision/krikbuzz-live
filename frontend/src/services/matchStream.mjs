@@ -4,7 +4,7 @@ export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStat
     onEvent = () => {},
     WebSocketImpl = globalThis.WebSocket, schedule = setTimeout, cancel = clearTimeout,
     random = Math.random, idleTimeoutMs=10000,watchSchedule=setTimeout,watchCancel=clearTimeout }) {
-    let lastSeq = initialSeq, socket, timer, watchdog, stopped = false, attempts = 0;
+    let lastSeq = initialSeq, socket, timer, watchdog,heartbeat, stopped = false, attempts = 0;
     function connect() {
         if (stopped) return;
         onStatus(attempts ? "reconnecting" : "connecting");
@@ -21,13 +21,18 @@ export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStat
         const current = socket;
         const abandon=reason=>{
             if(stopped||current!==socket)return;
-            watchCancel(watchdog);current.onclose=null;current.onmessage=null;current.onerror=null;current.onopen=null;
+            watchCancel(watchdog);clearTimeout(heartbeat);current.onclose=null;current.onmessage=null;current.onerror=null;current.onopen=null;
             socket=null;try{current.close(4000,reason);}catch{/* A failed handshake can already be closed. */}
             retry();
         };
         const progressed=()=>{watchCancel(watchdog);if(idleTimeoutMs>0)watchdog=watchSchedule(()=>abandon('Delivery stream stalled; replay required'),idleTimeoutMs);};
+        const pulse=()=>{
+            if(stopped||current!==socket)return;
+            if(current.readyState===1)try{current.send(JSON.stringify({type:'ping'}));}catch{return abandon('Heartbeat failed');}
+            heartbeat=setTimeout(pulse,500);
+        };
         progressed();
-        current.onopen = () => { if (!stopped) onStatus("synchronizing"); };
+        current.onopen = () => { if (!stopped){onStatus("synchronizing");pulse();} };
         current.onmessage = event => {
             if (stopped || current !== socket) return;
             try {
@@ -51,7 +56,7 @@ export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStat
             } catch { abandon('Invalid stream message'); }
         };
         current.onerror = () => abandon('Connection failed');
-        current.onclose = () => {if(current!==socket||stopped)return;watchCancel(watchdog);socket=null;retry();};
+        current.onclose = () => {if(current!==socket||stopped)return;watchCancel(watchdog);clearTimeout(heartbeat);socket=null;retry();};
     }
     connect();
     return {
@@ -60,6 +65,7 @@ export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStat
             stopped = true;
             cancel(timer);
             watchCancel(watchdog);
+            clearTimeout(heartbeat);
             if (socket) { socket.onclose = null; socket.close(); }
         }
     };

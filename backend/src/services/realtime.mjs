@@ -10,7 +10,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     const instanceId=randomUUID();
     const metrics = { connections: 0, sentBalls: 0, replayedBalls: 0,
         recoveredBalls: 0, reconciliations: 0, slowDisconnects: 0, errors: 0, maxLiveCommitToSendMs: 0 };
-    let closed = false, reconciling = false;
+    let closed = false, reconciling = false,lastReconcileAt=0;
     const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 4096,
         verifyClient: ({ origin }, done) => done(!origin || allowedOrigins.includes(origin), 403, "Origin is not allowed") });
 
@@ -104,6 +104,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     async function reconcile() {
         if (closed || reconciling || !groups.size) return;
         reconciling = true;
+        lastReconcileAt=Date.now();
         try {
             const active = [...groups.values()].filter(group => group.peers.size);
             if (!active.length) return;
@@ -126,7 +127,13 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
         metrics.connections++;
         ws.on("error", () => {});
         ws.on("pong", () => { peer.alive = true; });
-        ws.on("message", () => close(peer, 1008, "Read-only connection"));
+        ws.on('message',raw=>{
+            let message;try{if(raw.length>64)throw new Error();message=JSON.parse(raw);}catch{return close(peer,1008,'Read-only connection');}
+            if(!message||message.type!=='ping'||Object.keys(message).length!==1||Date.now()-(peer.lastPingAt||0)<200)return close(peer,1008,'Read-only connection');
+            peer.lastPingAt=Date.now();peer.alive=true;
+            if(Date.now()-lastReconcileAt>=250)void reconcile();
+            if(peer.initialized&&peer.ready)void send(peer,{type:'pong',matchId:peer.group.publicId}).catch(()=>close(peer,1011,'Heartbeat failed'));
+        });
         ws.on("close", () => { peer.stopped = true; peer.group?.peers.delete(peer); });
         void (async () => {
             try {

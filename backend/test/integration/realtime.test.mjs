@@ -226,3 +226,12 @@ test("real Redis outbox fan-out and subscriber interruption/recovery", { skip: !
     assert.deepEqual(client.balls, [1, 2, 3]);
     assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL AND event_type='ball'")).rows[0].n, 0);
 });
+
+
+test('application heartbeat wakes reconciliation without accepting writes or an inbound flood',async t=>{
+    const f=await fixture(t),client=f.connect();await until(()=>client.ready,'Heartbeat fixture not ready');
+    client.ws.send(JSON.stringify({type:'ping'}));await until(()=>client.messages.some(m=>m.type==='pong'),'Application pong missing');
+    assert.equal((await f.db.query('SELECT COUNT(*)::int AS n FROM balls')).rows[0].n,0);
+    client.ws.send(JSON.stringify({type:'ping'}));await until(()=>client.code!==null,'Heartbeat flood not closed');assert.equal(client.code,1008);
+    const writer=f.connect();await until(()=>writer.ready,'Read-only fixture not ready');writer.ws.send(JSON.stringify({type:'ping',seq:999}));await until(()=>writer.code!==null,'Write payload not closed');assert.equal(writer.code,1008);
+});

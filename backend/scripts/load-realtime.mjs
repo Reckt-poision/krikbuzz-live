@@ -19,8 +19,8 @@ import { publishOutbox } from "../src/services/outbox.mjs";
 import { createRealtimeHub } from "../src/services/realtime.mjs";
 import { createDemoRouter } from "../src/routes/matchStateRoutes.mjs";
 import { createGemini } from '../src/services/gemini.mjs';
-import { runCommentaryJob } from '../src/services/commentary.mjs';
-import { commentaryChoices } from '../src/domain/grounding.mjs';
+import {runCommentaryBatch} from '../src/services/commentary.mjs';
+import {renderCommentary} from '../src/domain/commentaryText.mjs';
 import { createHttpApp, installErrorHandlers } from "../src/http.mjs";
 
 const multiHub=process.argv.includes('--multi-hub');
@@ -34,7 +34,7 @@ const report = { status: "IN PROGRESS", transport: sqlOnly ? "PostgreSQL reconci
     targetIntervalMs: 2000, sameHostClock: true, timestampBasis: "stored occurredAt near commit" };
 const clients = [], latencies = [], catchups = [], committedAt = [];
 let db, schema, owner, bus, hub, server, failed = false, publisherTimer, publisherJob;
-let aiStopping=false,aiTasks=[];const provider=withAI?createGemini():null;
+let aiStopping=false,aiTasks=[];const provider=withAI?createGemini({timeoutMs:15000,totalTimeoutMs:40000}):null;
 
 async function until(predicate, message, timeout = 10000) {
     const deadline = Date.now() + timeout;
@@ -157,8 +157,12 @@ try {
     }
     const start = performance.now();
     if(withAI){
-        report.aiRetries=0;
-        async function processAI(){while(!aiStopping){try{if(!await runCommentaryJob(db,provider))await delay(100);}catch{report.aiRetries++;await delay(500);}}}
+        report.aiRetries=0;report.aiFailureCategories={};report.aiBatches=0;report.aiClaimedBatchSizes=[];
+        async function processAI(){while(!aiStopping){try{
+            const batch=await runCommentaryBatch(db,provider);if(batch.claimed){report.aiBatches++;report.aiClaimedBatchSizes.push(batch.claimed);}
+            report.aiRetries+=batch.rejected;for(const [category,count] of Object.entries(batch.categories))report.aiFailureCategories[category]=(report.aiFailureCategories[category]||0)+count;
+            await delay(batch.claimed?10000:200);
+        }catch(error){report.aiRetries++;const category=/^AI_[A-Z0-9_]+$/.test(error.category||'')?error.category:'REDACTED';report.aiFailureCategories[category]=(report.aiFailureCategories[category]||0)+1;await delay(10000);}}}
         aiTasks=[processAI(),processAI()];
     }
     for (let seq = 1; seq <= 100; seq++) {
@@ -219,9 +223,10 @@ try {
     }
     if(withAI){
         await until(async()=>Number((await db.query('SELECT COUNT(*) AS n FROM commentary')).rows[0].n)===100,'AI_COVERAGE_INCOMPLETE',180000);
-        const lines=(await db.query('SELECT b.payload,c.text,c.source FROM balls b JOIN commentary c ON c.ball_id=b.id')).rows;
+        const lines=(await db.query('SELECT b.payload,c.text,c.source,c.template,c.generation_mode FROM balls b JOIN commentary c ON c.ball_id=b.id')).rows;
         assert.equal(lines.length,100,'AI_COVERAGE_INCOMPLETE');
-        assert.ok(lines.every(row=>row.source==='ai'&&commentaryChoices(row.payload).includes(row.text)),'AI_GROUNDING_FAILED');
+        assert.ok(lines.every(row=>row.source==='ai'&&row.generation_mode==='natural'&&renderCommentary({template:row.template},row.payload).text===row.text),'AI_GROUNDING_FAILED');
+        report.distinctModelSentences=new Set(lines.map(row=>row.template)).size;
         report.aiCommentary=100;report.aiProvider=provider.stats();
     }
     if (bus) await until(async () => {

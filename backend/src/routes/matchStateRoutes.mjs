@@ -21,7 +21,7 @@ export function createDemoRouter(db) {
         if(typeof since!=='string'||!/^\d+$/.test(since)||!Number.isSafeInteger(Number(since)))return res.status(422).json({detail:'Invalid commentary cursor',code:'INVALID_CURSOR'});
         try{
             const match=(await find(req.params.id)).rows[0];if(!match)return missing(res);
-            const rows=(await db.query(`SELECT * FROM (SELECT b.seq AS "ballSeq",c.text,c.source FROM commentary c JOIN balls b ON b.id=c.ball_id
+            const rows=(await db.query(`SELECT * FROM (SELECT b.seq AS "ballSeq",c.text,c.source,c.generation_mode AS "generationMode" FROM commentary c JOIN balls b ON b.id=c.ball_id
                 WHERE b.match_id=$1 AND b.seq>$2 ORDER BY b.seq DESC LIMIT $3) recent ORDER BY "ballSeq"`,[match.id,since,req.historyLimit])).rows;
             res.set('Cache-Control','no-store').json({commentary:rows.map(row=>({...row,ballSeq:Number(row.ballSeq)}))});
         }catch(error){next(error);}

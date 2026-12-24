@@ -19,7 +19,10 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
             (SELECT COUNT(*)::int FROM ai_jobs WHERE status!='done') AS pending_ai_jobs`)).rows[0];
         const row=(await db.query("SELECT public_id,last_seq,producer_heartbeat_at,last_ball_at,game_state FROM matches WHERE public_id='demo'")).rows[0];
         const demo=row?{public_id:row.public_id,last_seq:Number(row.last_seq),producer_heartbeat_at:row.producer_heartbeat_at,last_ball_at:row.last_ball_at,score:row.game_state?scoreSnapshot(row.game_state):null}:null;
-        const ai=(await db.query("SELECT MAX(created_at) AS last_completed_at FROM commentary")).rows[0];
+        const ai=(await db.query('SELECT GREATEST((SELECT MAX(created_at) FROM commentary),(SELECT MAX(created_at) FROM innings_summaries)) AS last_completed_at')).rows[0];
+        const heartbeat=(await db.query("SELECT last_seen_at,completed_jobs,failed_attempts,last_error_code FROM worker_heartbeats WHERE kind='ai' ORDER BY last_seen_at DESC LIMIT 1")).rows[0];
+        Object.assign(ai,{workerAlive:Boolean(heartbeat&&Date.now()-new Date(heartbeat.last_seen_at).getTime()<15000),heartbeatAt:heartbeat?.last_seen_at||null,
+            completedJobs:heartbeat?.completed_jobs||0,failedAttempts:heartbeat?.failed_attempts||0,lastErrorCode:heartbeat?.last_error_code||null});
         res.json({counts,demo,ai,database:'connected',...health(),errors:errors()});
     }));
     router.get('/records',handle(async(req,res)=>{

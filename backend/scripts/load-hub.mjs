@@ -8,6 +8,7 @@ import {createTokenService} from '../src/auth/security.mjs';
 import {createPredictionRouter} from '../src/routes/predictionRoutes.mjs';
 import {createChatRouter} from '../src/routes/chatRoutes.mjs';
 import {runCommentaryJob} from '../src/services/commentary.mjs';
+import {fakeCommentary} from '../test/fixtures/commentary.mjs';
 if(!/^load_test_[a-f0-9]{24}$/.test(process.env.LOAD_SCHEMA||''))throw new Error('Isolated load schema required');
 if((await pool.query('SELECT current_schema() AS name')).rows[0].name!==process.env.LOAD_SCHEMA)throw new Error('Isolated schema connection required');
 const bus=createRedisBus({prefix:process.env.LOAD_REDIS_PREFIX});let notifications=0;
@@ -24,7 +25,7 @@ const hub=createRealtimeHub({server,db:pool,bus:monitored});
 app.get('/api/realtime',(req,res)=>res.json({...hub.metrics(),notifications,redisReady:bus.ready(),pid:process.pid}));installErrorHandlers(app);
 server.once('listening',()=>process.send?.({port:server.address().port,pid:process.pid}));
 process.on('message',message=>{
-    if(message.command==='fake-ai-job')void runCommentaryJob(pool,{async json(_instruction,data){return {text:data.choices[0]};}})
+    if(message.command==='fake-ai-job')void runCommentaryJob(pool,{async json(_instruction,data){return fakeCommentary(data.kind);}})
         .then(processed=>process.send?.({requestId:message.requestId,processed}))
         .catch(()=>process.send?.({requestId:message.requestId,failed:true}));
 });

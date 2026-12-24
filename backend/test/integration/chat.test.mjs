@@ -18,6 +18,10 @@ import { createRealtimeHub } from '../../src/services/realtime.mjs';
 
 const config=externalTestConfig();
 test('real Redis rolling limit and real Gemini chat moderation/persistence/fan-out',{skip:!config.redisUrl||!config.apiKey||!config.model},async t=>{
+    // Isolate this six-request burst from preceding real-model acceptance
+    // calls. The application limiter and HTTP burst itself are unchanged.
+    t.diagnostic('Waiting for the previous provider quota window before the real chat burst.');
+    await delay(60000);
     const schema=`chat_test_${randomBytes(12).toString('hex')}`;
     await pool.query(`CREATE SCHEMA ${schema}`);
     const db=new pg.Pool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT)||5432,database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,options:`-c search_path=${schema}`,max:8});

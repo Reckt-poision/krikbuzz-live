@@ -21,7 +21,7 @@ export function readPublicDemo(storage=globalThis.localStorage){
   }catch{return null;}
 }
 export function saveRecentBalls(balls,storage=globalThis.localStorage){
-  const recent=balls.filter(ball=>validSeq(ball.seq)&&validScore(ball.score)).slice(-40).map(ball=>({...pick(ball,['seq','innings','over','delivery','outcome','commentary','commentarySource']),score:score(ball.score)}));
+  const recent=balls.filter(ball=>validSeq(ball.seq)&&validScore(ball.score)).slice(-40).map(ball=>({...pick(ball,['seq','innings','over','delivery','outcome','commentary','commentarySource','commentaryGeneration']),score:score(ball.score)}));
   try{storage.setItem(BALLS_KEY,JSON.stringify(recent));}catch{/* Optional public history cache. */}
 }
 export function readRecentBalls(storage=globalThis.localStorage){

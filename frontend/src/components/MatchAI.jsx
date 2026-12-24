@@ -22,7 +22,8 @@ export default function MatchAI(){
         for(const seq of lines.current.keys())if(seq<oldest.current)lines.current.delete(seq);
         return recent.map(ball=>{
           cursor.current=Math.max(cursor.current,ball.seq);
-          return lines.current.has(ball.seq)?{...ball,commentary:lines.current.get(ball.seq),commentarySource:'ai'}:ball;
+          const line=lines.current.get(ball.seq);
+          return line?{...ball,commentary:line.text,commentarySource:'ai',commentaryGeneration:line.generationMode}:ball;
         });
       });
     }
@@ -31,14 +32,14 @@ export default function MatchAI(){
       try{
         const [history,commentary]=await Promise.all([api.get(`/matches/demo/balls?since=${cursor.current}&limit=40`,{signal:controller.signal}),api.get(`/matches/demo/commentary?since=${Math.max(0,oldest.current-1)}&limit=40`,{signal:controller.signal})]);
         if(stopped)return;
-        for(const line of commentary.data.commentary)lines.current.set(line.ballSeq,line.text);
+        for(const line of commentary.data.commentary)lines.current.set(line.ballSeq,line);
         merge(history.data.balls);setLoading(false);setFeedError('');
       }catch{if(!stopped){setLoading(false);setFeedError('Commentary history unavailable. Retrying…');}}
       finally{pending=false;}
     }
     const ballEvent=event=>merge([event.detail]);
     const event=event=>{
-      if(event.detail.type==='commentary'){lines.current.set(event.detail.ballSeq,event.detail.text);merge([]);}
+      if(event.detail.type==='commentary'){lines.current.set(event.detail.ballSeq,event.detail);merge([]);}
       if(event.detail.type==='ready')void refresh();
     };
     window.addEventListener('match-ball',ballEvent);window.addEventListener('match-event',event);
@@ -57,7 +58,7 @@ export default function MatchAI(){
     <p role="alert">{feedError}</p>
     <ol className="recent-deliveries" aria-label="Recent deliveries">{balls.slice(-8).map(ball=><li key={ball.seq} title={`Delivery ${ball.seq}: ${ball.outcome}`}><span aria-label={`Delivery ${ball.seq}: ${ball.outcome}`}>{ball.outcome}</span></li>)}</ol>
     <ol aria-label="Ball commentary" style={{maxHeight:'26rem',overflowY:'auto',paddingInlineStart:'1.5rem'}}>
-      {[...balls].reverse().map(ball=><li key={ball.seq} style={{marginBottom:12}}><strong>Innings {ball.innings}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?'AI-selected grounded commentary':'Factual fallback · AI pending'}</small></li>)}
+      {[...balls].reverse().map(ball=><li key={ball.seq} style={{marginBottom:12}}><strong>Innings {ball.innings}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?(ball.commentaryGeneration==='natural'?'AI commentary · source-grounded':'Earlier AI-selected commentary'):'Factual fallback · AI pending'}</small></li>)}
     </ol>
   </div><form id="ask-panel" onSubmit={ask} aria-labelledby="ask-title"><h2 id="ask-title">Ask the match</h2>
     <p>Ask about the current innings. Answers use a stored match snapshot.</p>

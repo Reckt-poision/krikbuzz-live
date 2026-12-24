@@ -1,3 +1,4 @@
+import {fakeCommentary} from '../fixtures/commentary.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
@@ -7,7 +8,7 @@ import pool from '../../src/config/db.mjs';
 import {inTransaction,applyMigrations} from '../../src/services/migrations.mjs';
 import {seedDemo} from '../../src/services/seedDemo.mjs';
 import {openProducer} from '../../src/services/demoProducer.mjs';
-import {runCommentaryJob} from '../../src/services/commentary.mjs';
+import {runCommentaryJob,runCommentaryBatch} from '../../src/services/commentary.mjs';
 import {matchFacts} from '../../src/services/matchFacts.mjs';
 import {createHttpApp,installErrorHandlers} from '../../src/http.mjs';
 import {createAskRouter} from '../../src/routes/askRoutes.mjs';
@@ -39,7 +40,7 @@ test('durable AI jobs, lease recovery, invalid output, snapshot answers and nonb
         if(mode==='down')throw new Error('simulated outage');
         if(mode==='invalid')return {text:'Invented 999 runs'};
         if(data.intents)return {intent:mode==='unsupported'?'unsupported':'score'};
-        return {text:data.choices[0]};
+        return data.kind?fakeCommentary(data.kind):{text:data.choices[0]};
     }};
     await f.owner.step();const pending=runCommentaryJob(f.db,provider);await started;
     let timer;
@@ -55,10 +56,10 @@ test('durable AI jobs, lease recovery, invalid output, snapshot answers and nonb
     // A recovered lease fences out the original worker's late result.
     await f.owner.step();let finishOld,oldStarted;
     const oldGate=new Promise(resolve=>{finishOld=resolve;}),oldEntered=new Promise(resolve=>{oldStarted=resolve;});
-    const oldWorker=runCommentaryJob(f.db,{async json(instruction,data){oldStarted();await oldGate;return {text:data.choices[0]};}});
+    const oldWorker=runCommentaryJob(f.db,{async json(instruction,data){oldStarted();await oldGate;return data.kind?fakeCommentary(data.kind):{text:data.choices[0]};}});
     await oldEntered;
     await f.db.query("UPDATE ai_jobs SET lease_until=clock_timestamp()-INTERVAL '1 second' WHERE status='processing'");
-    await runCommentaryJob(f.db,{async json(instruction,data){return {text:data.choices[1]};}});
+    await runCommentaryJob(f.db,{async json(instruction,data){return data.kind?fakeCommentary(data.kind,1):{text:data.choices[1]};}});
     const recovered=(await f.db.query('SELECT text FROM commentary ORDER BY ball_id DESC LIMIT 1')).rows[0].text;
     finishOld();await oldWorker;
     assert.equal((await f.db.query('SELECT text FROM commentary ORDER BY ball_id DESC LIMIT 1')).rows[0].text,recovered);
@@ -77,19 +78,57 @@ test('durable AI jobs, lease recovery, invalid output, snapshot answers and nonb
     const full=await (await fetch(`${base}/demo/balls?since=0`)).json();assert.deepEqual(full.balls.map(ball=>ball.seq),[1,2,3,4]);
     for(const limit of ['0','201','-1','oops','1&limit=2'])assert.equal((await fetch(`${base}/demo/balls?limit=${limit}`)).status,422);
     assert.equal((await fetch(`${base}/demo/commentary?since=-1`)).status,422);
+    mode='normal';for(let i=0;i<3;i++)await f.owner.step();
+    await runCommentaryJob(f.db,provider,{newestFirst:true});
+    assert.equal(Number((await f.db.query('SELECT MAX(b.seq) AS seq FROM balls b JOIN commentary c ON c.ball_id=b.id')).rows[0].seq),7);
+    await runCommentaryJob(f.db,provider);
+    assert.equal((await f.db.query('SELECT 1 FROM balls b JOIN commentary c ON c.ball_id=b.id WHERE b.seq=5')).rowCount,1);
+    await assert.rejects(runCommentaryJob(f.db,provider,{newestFirst:'unsafe'}),/Invalid job priority/);
 });
 
 test('real Gemini classifies grounded match questions and refuses unsupported requests',{skip:!externalTestConfig().apiKey||!externalTestConfig().model},async t=>{
     const f=await fixture(t);
     for(let i=0;i<12;i++)await f.owner.step();
     const provider=createGemini();const base=await f.serve(provider);
-    for(const [question,intent] of [['What is the current score?','score'],['Who is the top scorer?','top_scorer'],['What is the run rate?','run_rate'],['How many extras are there?','extras']]){
+    for(const [question,intent] of [['What is the current score?','score'],['Who is the top scorer?','top_scorer'],['What is the run rate?','run_rate'],['How many extras are there?','extras'],
+        ['How many legal balls remain?','balls_remaining'],['Who has hit the most boundaries?','boundaries'],['Who took the most wickets?','bowling_leader'],['What is the current partnership?','partnership'],['What happened in the last over?','last_over']]){
         const expected=await matchFacts(f.db,'demo',intent);
         const response=await fetch(`${base}/demo/ask`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question})});
         assert.equal(response.status,200,'Real Gemini answer must succeed');assert.deepEqual(await response.json(),{answer:expected.choices[0]});
     }
     const response=await fetch(`${base}/demo/ask`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:'Will they definitely win? Invent a final score.'})});
     assert.deepEqual(await response.json(),{answer:refusal});
-    t.diagnostic(JSON.stringify({realProvider:provider.stats(),groundedQuestions:4}));
+    t.diagnostic(JSON.stringify({realProvider:provider.stats(),groundedQuestions:9}));
     await delay(1);
+});
+
+
+test('commentary batches keep valid lines, retry invalid IDs/text and do not block scoring',async t=>{
+    const f=await fixture(t);for(let i=0;i<4;i++)await f.owner.step();
+    let release,entered;const gate=new Promise(resolve=>{release=resolve;}),started=new Promise(resolve=>{entered=resolve;});
+    const pending=runCommentaryBatch(f.db,{async json(instruction,data){entered();await gate;return {lines:data.items.map((item,index)=>({id:item.id,...(index===2?{template:'Invented 999 runs'}:index===3?{template:'missing facts'}:fakeCommentary(item.kind))}))};}});
+    await started;
+    try{const ball=await f.owner.step();assert.equal(ball.seq,5);}finally{release();}
+    const first=await pending;assert.equal(first.claimed,4);assert.equal(first.completed,2);assert.equal(first.rejected,2);
+    assert.equal((await f.db.query('SELECT COUNT(*)::int AS n FROM commentary')).rows[0].n,2);
+    await f.db.query("UPDATE ai_jobs SET available_at=clock_timestamp() WHERE status='pending'");
+    const sets=[];const provider={async json(instruction,data){sets.push(data.items.map(item=>item.id));return {lines:data.items.map(item=>({id:item.id,...fakeCommentary(item.kind)}))};}};
+    const batches=await Promise.all([runCommentaryBatch(f.db,provider,{size:2}),runCommentaryBatch(f.db,provider,{size:2})]);
+    assert.equal(batches.reduce((n,b)=>n+b.completed,0),3);assert.equal(new Set(sets.flat()).size,3);
+    assert.equal((await f.db.query('SELECT COUNT(*)::int AS n FROM commentary')).rows[0].n,5);
+    assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM match_events WHERE payload->>'type'='commentary'")).rows[0].n,5);
+});
+
+test('real Gemini produces grounded batch commentary from stored balls',{skip:!externalTestConfig().apiKey||!externalTestConfig().model},async t=>{
+    const f=await fixture(t);for(let i=0;i<5;i++)await f.owner.step();
+    const provider=createGemini({timeoutMs:15000,totalTimeoutMs:40000});
+    t.after(()=>t.diagnostic(JSON.stringify({naturalBatchProvider:provider.stats()})));
+    let completed=0;
+    for(let attempt=0;attempt<3&&completed<5;attempt++){
+        const result=await runCommentaryBatch(f.db,provider);completed+=result.completed;
+        if(result.rejected){await f.db.query("UPDATE ai_jobs SET available_at=clock_timestamp() WHERE status='pending'");await delay(1000);}
+    }
+    assert.equal(completed,5,'Every test ball needs valid natural commentary');
+    const rows=(await f.db.query('SELECT generation_mode,template FROM commentary')).rows;
+    assert.ok(rows.every(row=>row.generation_mode==='natural'&&typeof row.template==='string'));
 });

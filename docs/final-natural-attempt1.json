@@ -1,0 +1,9 @@
+{
+  "status": "STOPPED for grounding correction; not acceptance",
+  "environment": "isolated local schema only",
+  "reason": "Extras preflight failed strict factual grammar; stopped to avoid further known-invalid retries",
+  "committedBalls": 82,
+  "acceptedCommentary": 32,
+  "schemaRemoved": true,
+  "finishedAt": "2026-12-24T15:29:10.165Z"
+}

@@ -91,6 +91,7 @@ export async function appendDemoBall(client, matchId) {
             VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`, [match.id, state.inningsId, delivery.id, next.seq, payload, occurredAt])).rows[0];
         await client.query("INSERT INTO outbox(event_type,match_id,ball_seq,payload) VALUES ('ball',$1,$2,$3)", [match.id, next.seq, payload]);
         await client.query("INSERT INTO ai_jobs(job_type,ball_id) VALUES ('commentary',$1)", [ball.id]);
+        if(next.finished)await client.query("INSERT INTO ai_jobs(job_type,ball_id) VALUES ('innings_summary',$1) ON CONFLICT DO NOTHING",[ball.id]);
 
         state = next;
         if (next.finished) {

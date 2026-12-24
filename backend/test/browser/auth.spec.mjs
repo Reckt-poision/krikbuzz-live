@@ -379,7 +379,7 @@ test('two authenticated fans complete predictions, live scores, real chat and gr
             await page.getByLabel('Your message').fill(text);await page.getByRole('button',{name:'Send message',exact:true}).click();
             for(const viewer of pages)await expect(viewer.getByRole('log',{name:'Match chat'})).toContainText(text,{timeout:35000});
             await page.getByLabel('Your question').fill('What is the current score?');await page.getByRole('button',{name:'Ask question',exact:true}).click();
-            await expect(page.getByRole('form',{name:'Ask the match'}).getByRole('status')).toHaveText(facts.choices[0],{timeout:35000});
+            await expect(page.getByRole('form',{name:'Ask the match'}).getByRole('status',{name:'Match answer'})).toHaveText(facts.choices[0],{timeout:35000});
             expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
         }
         expect(errors).toEqual([]);
@@ -472,5 +472,19 @@ test('voice question requires review, supports cancel and handles permission den
         await page.evaluate(()=>{window.testRecognition.onerror({error:'not-allowed'});window.testRecognition.onend();});
         await expect(page.getByText('Microphone permission denied. You can type your question instead.')).toBeVisible();
         expect(askRequests).toBe(2);
+    }finally{await context.close();}
+});
+
+test('innings highlights have loading, saved history and deduplicated live updates',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+        const page=await context.newPage();
+        await page.route('**/api/matches/demo/summaries*',route=>route.fulfill({json:{summaries:[{innings:1,displayInnings:1,cycle:1,highlights:['Stored score highlight','Stored batting highlight','Stored over highlight']}],pending:0,nextBefore:null}}));
+        await page.goto(origin);const region=page.getByRole('region',{name:'Innings highlights',exact:true});
+        await expect(region.getByRole('listitem')).toHaveCount(3);await expect(region).toContainText('Stored batting highlight');
+        await page.evaluate(()=>{for(let i=0;i<2;i++)window.dispatchEvent(new CustomEvent('match-event',{detail:{type:'innings_summary',matchId:'demo',innings:2,displayInnings:2,cycle:1,highlights:['New score highlight','New batting highlight','New over highlight']}}));});
+        await expect(region.getByRole('article')).toHaveCount(2);await expect(region.getByRole('listitem')).toHaveCount(6);
+        await expect(region.getByRole('button',{name:'Older summaries',exact:true})).toBeDisabled();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }finally{await context.close();}
 });

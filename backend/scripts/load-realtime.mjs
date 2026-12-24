@@ -2,6 +2,7 @@ import {fork} from 'node:child_process';
 import {createServer as createTcpServer,connect as tcpConnect} from 'node:net';
 import {connect as tlsConnect} from 'node:tls';
 import {fileURLToPath} from 'node:url';
+import {createTokenService} from '../src/auth/security.mjs';
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -25,6 +26,7 @@ import { createHttpApp, installErrorHandlers } from "../src/http.mjs";
 const multiHub=process.argv.includes('--multi-hub');
 const children=[],hubAddresses=[];let proxy,accepting=true;const proxyConnections=new Set();
 const redisPrefix=`krikbuzz:load:${randomBytes(12).toString('hex')}:`;
+const loadAuthSecret=randomBytes(48).toString('hex');
 const sqlOnly = process.argv.includes("--sql-only");
 const withAI=process.argv.includes('--with-ai');
 const report = { status: "IN PROGRESS", transport: sqlOnly ? "PostgreSQL reconciliation only" : "Real Redis + PostgreSQL",
@@ -74,7 +76,7 @@ try {
         });proxy.listen(0,'127.0.0.1');await new Promise(resolve=>proxy.once('listening',resolve));
         const proxied=new URL(redisUrl);proxied.protocol='redis:';proxied.hostname='127.0.0.1';proxied.port=String(proxy.address().port);
         async function startHub(index){
-            const child=fork(fileURLToPath(new URL('./load-hub.mjs',import.meta.url)),[],{windowsHide:true,stdio:['ignore','ignore','ignore','ipc'],env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,LOAD_SCHEMA:schema,LOAD_REDIS_PREFIX:redisPrefix,REDIS_URL:proxied.href}});
+            const child=fork(fileURLToPath(new URL('./load-hub.mjs',import.meta.url)),[],{windowsHide:true,stdio:['ignore','ignore','ignore','ipc'],env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,LOAD_SCHEMA:schema,LOAD_REDIS_PREFIX:redisPrefix,LOAD_AUTH_SECRET:loadAuthSecret,REDIS_URL:proxied.href}});
             children[index]=child;
             const result=await new Promise((resolve,reject)=>{child.once('message',resolve);child.once('error',()=>reject(new Error('HUB_START_FAILED')));child.once('exit',()=>reject(new Error('HUB_EXITED_BEFORE_READY')));});
             hubAddresses[index]=`127.0.0.1:${result.port}`;return result.pid;
@@ -102,17 +104,45 @@ try {
                     client.sequences.push(message.seq);
                     if (client.ready) latencies.push(Date.now() - new Date(message.occurredAt).getTime());
                 }
+                if(message.type==='chat'){
+                    if(client.chatIds.has(message.message.id))client.failed=true;
+                    client.chatIds.add(message.message.id);
+                }
             } catch { client.failed = true; }
         });
         socket.on("error", () => { client.failed = true; });
         socket.on("close", () => { if (!client.intentionalClose) client.failed = true; });
     }
     for (let index = 0; index < 50; index++) {
-        const client = { sequences: [], ready: false, failed: false, hubIndex:index<25?0:1 };
+        const client = { sequences: [],chatIds:new Set(), ready: false, failed: false, hubIndex:index<25?0:1 };
         clients.push(client); connect(client); await delay(5);
     }
     await until(() => clients.every(client => client.ready) && (!bus || bus.ready()), "SUBSCRIPTION_SETUP_FAILED");
     if(multiHub)await until(async()=>{const statuses=await Promise.all(hubAddresses.map(address=>fetch(`http://${address}/api/realtime`).then(r=>r.json())));return statuses.every(status=>status.redisReady);},'HUB_REDIS_NOT_READY');
+    const fanTokens=[];
+    async function hubRequest(index,path,body,fan=0){
+        const response=await fetch(`http://${hubAddresses[index]}/api/matches/demo/${path}`,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:`Bearer ${fanTokens[fan]}`},...(body?{body:JSON.stringify(body)}:{})});
+        return {status:response.status,body:await response.json()};
+    }
+    async function jobRequest(child){
+        const requestId=randomBytes(12).toString('hex');
+        return new Promise((resolve,reject)=>{
+            const cleanup=()=>{clearTimeout(timer);child.removeListener('message',receive);};
+            const receive=message=>{if(message.requestId!==requestId)return;cleanup();if(message.failed)reject(new Error('HUB_JOB_FAILED'));else resolve(message.processed);};
+            const timer=setTimeout(()=>{cleanup();reject(new Error('HUB_JOB_TIMEOUT'));},5000);
+            child.on('message',receive);child.send({requestId,command:'fake-ai-job'});
+        });
+    }
+    if(multiHub){
+        const tokens=createTokenService({secret:loadAuthSecret});
+        for(let i=0;i<2;i++){
+            const row=(await db.query("INSERT INTO users(username,name,email,password_hash) VALUES ($1,$1,$2,'isolated-test-unused') RETURNING id",[`G1 fan ${i}`,`g1-${i}@example.test`])).rows[0];
+            fanTokens.push(await tokens.issue(row));
+            assert.equal((await hubRequest(i,'predictions',{innings:1,over:1,bucket:i?'11+':'0-5'},i)).status,201);
+        }
+        assert.equal((await hubRequest(1,'predictions',{innings:1,over:1,bucket:'6-10'},0)).status,409);
+        report.crossHubPredictionUniqueness=true;
+    }
     // Match the real deployment: publisher retries independently of the producer.
     // A transient Redis error must not stop committed scoring or SQL recovery.
     if (bus) {
@@ -138,6 +168,21 @@ try {
         committedAt.push(new Date(ball.occurredAt).getTime());
         await until(() => clients.every(client => client.intentionalClose || client.sequences.at(-1) === seq), "CONNECTED_CLIENT_MISSING_BALL");
         assert.ok(clients.every(client => !client.failed), "CLIENT_STREAM_FAILED");
+        if(multiHub&&seq===1){
+            const jobs=await Promise.all(children.map(jobRequest));assert.equal(jobs.filter(Boolean).length,1);
+            assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM commentary')).rows[0].n,1);
+            report.crossProcessAiLeaseVerified=true;report.aiBoundary='fake provider; not real AI acceptance';
+        }
+        if(multiHub&&seq===10){
+            const ids=[];
+            for(let i=0;i<5;i++){
+                const result=await hubRequest(i%2,'chat',{text:`Isolated cross-hub message ${i}`});
+                assert.equal(result.status,201);ids.push(result.body.message.id);
+            }
+            assert.equal((await hubRequest(1,'chat',{text:'Must be rate limited across hubs'})).status,429);
+            await until(()=>clients.every(client=>ids.every(id=>client.chatIds.has(id))),'CROSS_HUB_CHAT_FANOUT_FAILED');
+            report.crossHubChatDeliveries=250;report.crossHubChatRateLimitVerified=true;
+        }
         // Ten clients miss three deliveries (~6 seconds), then replay into live.
         if (seq === 25) for (const client of clients.slice(0, multiHub?25:10)) { client.intentionalClose = true; client.ready = false; client.socket.terminate(); }
         if(multiHub&&seq===25)children[0].kill('SIGTERM');
@@ -165,7 +210,13 @@ try {
     report.reconnectedClients = multiHub ? 25 : 10; report.reconnectionSessions = multiHub ? 35 : 10; report.maxCatchupMs = Math.max(...catchups);
     report.exactClientDeliveries = clients.reduce((sum, client) => sum + client.sequences.length, 0);
     report.hub = hub?.metrics();
-    if(multiHub){report.finalHubs=await Promise.all(hubAddresses.map(address=>fetch(`http://${address}/api/realtime`).then(r=>r.json())));assert.ok(report.finalHubs.every(h=>h.notifications>0));report.redisRecovered=true;delete report.startHub;}
+    if(multiHub){
+        report.finalHubs=await Promise.all(hubAddresses.map(address=>fetch(`http://${address}/api/realtime`).then(r=>r.json())));assert.ok(report.finalHubs.every(h=>h.notifications>0));report.redisRecovered=true;delete report.startHub;
+        const boards=await Promise.all([hubRequest(0,'leaderboard'),hubRequest(1,'leaderboard')]);
+        assert.equal(boards[0].status,200);assert.equal(boards[1].status,200);assert.deepEqual(boards[0].body,boards[1].body);assert.equal(boards[0].body.entries.length,2);
+        assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM predictions WHERE status='scored'")).rows[0].n,2);
+        report.crossHubLeaderboardVerified=true;
+    }
     if(withAI){
         await until(async()=>Number((await db.query('SELECT COUNT(*) AS n FROM commentary')).rows[0].n)===100,'AI_COVERAGE_INCOMPLETE',180000);
         const lines=(await db.query('SELECT b.payload,c.text,c.source FROM balls b JOIN commentary c ON c.ball_id=b.id')).rows;

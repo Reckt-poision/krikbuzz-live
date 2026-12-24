@@ -1,5 +1,7 @@
 # Krikbuzz Live development progress
 
+Latest checkpoint: production offline reload and exact five-ball recovery passed locally, with no private cache entries and no Chromium installability errors. Full browser suite: 13 passed, 3 real-Gemini skips. Unit checks: 44 passed. See [offline checkpoint](docs/final-offline-checkpoint.md) and [report](docs/final-offline-report.json). G1 ball transport and protected admin management also have local evidence; public deployment, natural AI commentary, G2, push and device acceptance remain incomplete. Owner confirmed rotation, but the ignored configuration file still failed its rotation-flag check.
+
 ACTIVE: Owner final roadmap supplied 24 December 2026 supersedes the phase numbering below. See docs/final-roadmap.md and docs/final-audit.md. New Phase 1 audit and Phase 2 visible demo repair are in progress; the older tables are historical acceptance under the previous specification. New natural AI commentary, admin management, G1/G2 and bonuses are not marked complete. Gemini use is blocked pending owner-confirmed rotation of keys shared in chat.
 
 Updated: 24 December 2026. Stack: React/JavaScript, Express/Node, PostgreSQL, ws, Redis and Gemini. The attached roadmap is adapted to this stack.

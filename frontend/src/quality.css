@@ -45,3 +45,6 @@ dialog.match-modal { margin:auto; color:#f8fafc; width:min(600px,calc(100% - 24p
 .admin-management button:disabled { cursor: wait; opacity: .6; }
 .admin-management ul, .admin-management ol { padding-left: 20px; max-height: 32rem; overflow-y: auto; }
 .admin-management li { padding: 8px 0; }
+
+.online-actions { border: 0; padding: 0; margin: 0; min-width: 0; }
+.offline-notice { padding: 12px 5%; background: #422006; color: #fef3c7; line-height: 1.6; }

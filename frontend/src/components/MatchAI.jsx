@@ -1,9 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import api from '../services/api';
 import VoiceQuestion from './VoiceQuestion';
+import {readRecentBalls,saveRecentBalls} from '../services/publicCache.mjs';
 
 export default function MatchAI(){
-  const [balls,setBalls]=useState([]),[question,setQuestion]=useState(''),[answer,setAnswer]=useState('');
+  const [balls,setBalls]=useState(()=>readRecentBalls()),[question,setQuestion]=useState(''),[answer,setAnswer]=useState('');
+  useEffect(()=>{saveRecentBalls(balls);},[balls]);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[feedError,setFeedError]=useState('');
   const [answerSeq,setAnswerSeq]=useState(null);
   const lines=useRef(new Map()),cursor=useRef(0),oldest=useRef(0);

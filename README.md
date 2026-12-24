@@ -2,6 +2,10 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
+Production builds include offline public scorecards and recent deliveries. Serve `frontend/dist` through the backend using `FRONTEND_DIST`; Vite development intentionally does not register a service worker. Supported browsers offer installation. Cached scores are clearly labelled and network actions wait for synchronization. See [offline acceptance and limitations](docs/final-offline-checkpoint.md).
+
+Voice Ask requests microphone access after **Start microphone**. Stop or cancel, review and correct the transcript, choose **Use transcript**, then explicitly submit the question. Browsers may send audio to their recognition provider; this app does not record audio. Unsupported browsers retain text input. Real microphone/device acceptance remains pending; see [browser recognition documentation](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
+
 The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. Phase 7 responsive UI and browser acceptance also pass locally. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
 ## Native development

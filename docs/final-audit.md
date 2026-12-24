@@ -27,7 +27,7 @@ The API was deliberately restarted for native recovery testing. An initial probe
 | Vercel/Neon deployment | BLOCKED | Prepared service/daemon/direct-URL config; no confirmed Vercel/Neon account/project linkage or public URL. |
 | G1 multi-hub | PARTIAL | Two real hub processes, 25 clients each, 100 balls, 5000 exact deliveries, failover/restart and real Redis interruption passed locally. Cross-hub chat/prediction/AI and public deployment acceptance remain. |
 | G2 summaries | MISSING | No persisted three-highlight innings-summary workflow/UI. |
-| Offline PWA | MISSING | No manifest/service-worker/offline score persistence. |
+| Offline PWA | VERIFIED LOCALLY; public/device checks pending | Production shell, manifest, install affordance, original icon and bounded public score/history cache. Offline reload and exact five-ball recovery passed; Chromium installability errors empty. See final-offline-checkpoint.md. |
 | Wicket Web Push | MISSING | No subscription persistence/VAPID delivery worker or actual device delivery evidence. |
 | Voice Ask | PARTIAL | Browser recognition, permission/listening/stop/cancel, editable preview and explicit Ask submission implemented. Mocked browser interaction test passed; actual microphone/device acceptance pending. |
 | Public release/submission | BLOCKED | No public runtime or separate-mobile-network test. Repository remains private; no release/submission or publicity authorized. |

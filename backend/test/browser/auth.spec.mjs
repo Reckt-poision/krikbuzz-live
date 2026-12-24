@@ -176,7 +176,9 @@ test("two fans submit one prediction per over and see live settled leaderboard",
             await expect(board).toBeVisible();
             for(const score of scores) await expect(board.getByRole('listitem').filter({hasText:score.name})).toContainText(`${score.points} points`);
         }
-        expect(events.length).toBeGreaterThan(0);
+        // SQL polling can update the UI before the independently reconciled
+        // WebSocket frame arrives. Await the frame as its own acceptance gate.
+        await expect.poll(()=>events.length).toBeGreaterThan(0);
         expect(events.every(event=>!('seq' in event))).toBe(true);
     } finally { await owner?.close(); for(const context of contexts) await context.close(); }
 });
@@ -404,7 +406,7 @@ test('admin overview is server-protected and visible after administrator login',
     const password='Isolated administrator fixture 123!';
     const hash=await hashPassword(password);
     await db.query("INSERT INTO users(username,name,email,password_hash,role) VALUES ('Fixture Admin','Fixture Admin','admin-fixture@example.test',$1,'admin')",[hash]);
-    const context=await browser.newContext();
+    const context=await browser.newContext({viewport:{width:375,height:812}});
     try{
         const page=await context.newPage();await page.goto(origin+'/admin');
         expect((await page.request.get(origin+'/api/admin/overview')).status()).toBe(401);
@@ -424,6 +426,7 @@ test('admin overview is server-protected and visible after administrator login',
         await createTeam.getByRole('button',{name:'Create team',exact:true}).click();
         await expect(page.getByText('Administrative change saved.',{exact:true})).toBeVisible();
         await expect(page.getByText(/Fixture Admin: create_team/)).toBeVisible();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }finally{await context.close();}
 });
 

@@ -1,0 +1,19 @@
+{
+  "status": "VERIFIED native production-build offline/recovery",
+  "environment": "isolated local Chromium + PostgreSQL; not public/mobile-device acceptance",
+  "cachedSeq": 12,
+  "recoveredSequences": [
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "duplicates": 0,
+  "missing": 0,
+  "publicScorecardVisible": true,
+  "recentDeliveriesVisible": 12,
+  "privateCacheEntries": 0,
+  "installabilityErrors": [],
+  "finishedAt": "2026-12-24T14:53:56.874Z"
+}

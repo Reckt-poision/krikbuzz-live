@@ -19,6 +19,7 @@ import ChatPanel from "./components/ChatPanel";
 import MatchDialog from "./components/MatchDialog";
 import LiveSummary from "./components/LiveSummary";
 import MatchAI from './components/MatchAI';
+import InstallApp from './components/InstallApp';
 import { useDemoMatch } from "./hooks/useDemoMatch";
 
 import "./App.css";
@@ -37,13 +38,16 @@ function resultLabel(match, response) {
 
 function App() {
   const [user, setUser] = useState(null);
+  const [online,setOnline]=useState(()=>navigator.onLine);
+  useEffect(()=>{const changed=()=>setOnline(navigator.onLine);window.addEventListener('online',changed);window.addEventListener('offline',changed);return()=>{window.removeEventListener('online',changed);window.removeEventListener('offline',changed);};},[]);
   const [adminOpen,setAdminOpen]=useState(()=>window.location.pathname === "/admin");
   const [menuOpen, setMenuOpen] = useState(false);
   const [reload, setReload] = useState(0);
   const scorecardRequest = useRef(0);
   const [storedMatches, setMatches] = useState([]);
-  const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, error: demoError } = useDemoMatch();
-  const matches = demo ? [demo, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
+  const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, cached,error: demoError } = useDemoMatch();
+  const actionsUnavailable=!online||cached;
+  const matches = demo ? [{...demo,status:cached?'cached':demo.status}, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [matchResults, setMatchResults] = useState({});
@@ -139,17 +143,19 @@ function App() {
         </div>
 
         <div className="nav-actions">
-          <AuthPanel onUserChange={setUser} />{user?.role === "admin" && <button className="account-button" onClick={()=>{history.pushState(null,"","/admin");setAdminOpen(true);}}>Admin dashboard</button>}
+          <InstallApp />
+          <AuthPanel onUserChange={setUser} offline={actionsUnavailable} />{user?.role === "admin" && <button className="account-button" disabled={actionsUnavailable} onClick={()=>{history.pushState(null,"","/admin");setAdminOpen(true);}}>Admin dashboard</button>}
         </div>
 
         <button className="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="main-links" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><Menu aria-hidden="true" /></button>
       </nav>
 
-      <LiveSummary match={demo} connectionState={connectionState} producer={producer} lastUpdate={lastUpdate} error={demoError} />
+      <LiveSummary match={demo} connectionState={connectionState} producer={producer} lastUpdate={lastUpdate} error={demoError} cached={cached} />
+      {actionsUnavailable&&<p className="offline-notice" role="status">Showing the last saved public score while reconnecting. Predictions, chat and questions require a synchronized connection.</p>}
 
       {/* MAIN CONTENT */}
       <main className="container" id="main-content" tabIndex={-1}>
-        {adminOpen && <AdminDashboard user={user} />}
+        {adminOpen && <fieldset className="online-actions" disabled={actionsUnavailable}><AdminDashboard user={user} /></fieldset>}
 
         <section className="welcome">
           <div>
@@ -176,7 +182,7 @@ function App() {
 
             {liveMatch && (
               <span className="live-tag">
-                <CircleDot size={13} /> {producer?.healthy ? "LIVE" : "SIMULATOR PAUSED"}
+                <CircleDot size={13} /> {cached ? "SAVED SCORE" : producer?.healthy ? "LIVE" : "SIMULATOR PAUSED"}
               </span>
             )}
           </div>
@@ -262,9 +268,12 @@ function App() {
 
         </section>
 
+        {cached&&scorecard&&<section className="prediction-panel" aria-label="Saved public scorecard"><div><h2>Saved scorecard</h2><p>Stored public data, not a live score. Last synchronized {lastUpdate?new Date(lastUpdate).toLocaleString():'unknown'}.</p><p>{scorecard.summary.total_runs}/{scorecard.summary.wickets} in {scorecard.summary.overs} overs</p></div><ul>{scorecard.scorecard?.length?scorecard.scorecard.map(player=><li key={player.player_id}>{player.player_name}: {player.runs_scored||0} runs from {player.balls_faced||0} balls; {player.wickets_taken||0} wickets</li>):<li>No saved player figures available.</li>}</ul></section>}
+        <fieldset className="online-actions" disabled={actionsUnavailable}>
         <PredictionPanel user={user} />
         <ChatPanel user={user} />
         <MatchAI />
+        </fieldset>
         {/* QUICK STATS */}
         <section className="stats-grid">
 
@@ -313,9 +322,9 @@ function App() {
               <div className="match-card" key={match.id}>
 
                 <div className="card-top">
-                  {match.status === "live" ? (
+                  {match.status === "live"||match.id==='demo'&&cached ? (
                     <>
-                      <span>{match.id === "demo" && !producer?.healthy ? "SIMULATOR PAUSED" : "LIVE MATCH"}</span>
+                      <span>{match.id==='demo'&&cached?'SAVED SCORE':match.id === "demo" && !producer?.healthy ? "SIMULATOR PAUSED" : "LIVE MATCH"}</span>
                       <span className="live-dot"></span>
                     </>
                   ) : match.status === "completed" ? (

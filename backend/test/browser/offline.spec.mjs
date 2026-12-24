@@ -1,0 +1,88 @@
+import {test,expect} from '@playwright/test';
+import {randomBytes} from 'node:crypto';
+import {spawn,spawnSync} from 'node:child_process';
+import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
+import {writeFile,mkdir} from 'node:fs/promises';
+import {setTimeout as delay} from 'node:timers/promises';
+import pg from 'pg';
+import '../../src/config/db.mjs';
+import {databaseOptions} from '../../src/config/databaseOptions.mjs';
+import {inTransaction,applyMigrations} from '../../src/services/migrations.mjs';
+import {seedDemo} from '../../src/services/seedDemo.mjs';
+import {openProducer} from '../../src/services/demoProducer.mjs';
+import {hashPassword} from '../../src/auth/security.mjs';
+
+let schema,db,owner,server;
+// Playwright may reuse a worker across files whose afterAll closes its pool.
+// This fixture owns its connection pool independently of other browser suites.
+const pool=new pg.Pool(databaseOptions(process.env));
+const port=16600,origin=`http://127.0.0.1:${port}`;
+test.beforeAll(async()=>{
+    const build=spawnSync(process.execPath,[fileURLToPath(new URL('../../../frontend/node_modules/vite/bin/vite.js',import.meta.url)),'build'],{cwd:fileURLToPath(new URL('../../../frontend/',import.meta.url)),windowsHide:true,stdio:'ignore'});
+    expect(build.status,'Production PWA build must succeed').toBe(0);
+    const {createServer}=await import('node:net');const probe=createServer();probe.listen(port,'127.0.0.1');await once(probe,'listening');await new Promise(resolve=>probe.close(resolve));
+    schema=`offline_test_${randomBytes(12).toString('hex')}`;await pool.query(`CREATE SCHEMA ${schema}`);
+    db=new pg.Pool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT)||5432,database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,options:`-c search_path=${schema}`});
+    await inTransaction(db,applyMigrations);
+    await db.query("SELECT setval(pg_get_serial_sequence('matches','id'),$1,false)",[500000000+Math.floor(Math.random()*100000000)]);
+    await inTransaction(db,seedDemo);owner=await openProducer(db);expect(Boolean(owner)).toBe(true);
+    for(let i=0;i<12;i++)await owner.step();
+    await db.query("INSERT INTO users(username,name,email,password_hash) VALUES ('Offline fan','Offline fan','offline-fan@example.test',$1)",[await hashPassword('Offline fixture password 123!')]);
+    server=spawn(process.execPath,[fileURLToPath(new URL('../../src/server.mjs',import.meta.url))],{windowsHide:true,stdio:'ignore',env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,PORT:String(port),ALLOWED_ORIGINS:origin,JWT_SECRET:randomBytes(48).toString('hex'),FRONTEND_DIST:fileURLToPath(new URL('../../../frontend/dist/',import.meta.url))}});
+    for(let i=0;i<100;i++){try{if((await fetch(`${origin}/api/health`)).ok)return;}catch{/* Starting. */}await delay(100);}
+    throw new Error('Isolated production API did not start');
+});
+test.afterAll(async()=>{
+    if(server?.exitCode===null&&server.signalCode===null){const exited=once(server,'exit');server.kill();await exited;}
+    await owner?.close();await db?.end();if(schema)await pool.query(`DROP SCHEMA ${schema} CASCADE`);await pool.end();
+});
+
+test('production PWA reloads saved public scorecard offline and replays every missed delivery',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+        const page=await context.newPage();
+        await context.addInitScript(()=>{window.offlineAccepted=[];window.addEventListener('match-ball',event=>window.offlineAccepted.push(event.detail.seq));});
+        await page.goto(origin);
+        await expect(page.getByText('WebSocket LIVE',{exact:true})).toBeVisible();
+        await page.waitForFunction(()=>navigator.serviceWorker.controller&&JSON.parse(localStorage.getItem('krikbuzz.public.demo.v1'))?.scorecard?.scorecard?.length>0);
+        const initial=await page.evaluate(()=>JSON.parse(localStorage.getItem('krikbuzz.public.demo.v1')));
+        expect(initial.match.last_seq).toBe(12);
+        const login=page.waitForResponse(response=>response.url().endsWith('/auth/login')&&response.status()===200);
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('offline-fan@example.test');await page.getByLabel('Password',{exact:true}).fill('Offline fixture password 123!');
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();const token=(await (await login).json()).token;
+        await expect(page.getByRole('button',{name:'Sign out',exact:true})).toBeVisible();
+        const privacy=await page.evaluate(async token=>{
+            const keys=[];let privateContent=false;
+            for(const name of await caches.keys())for(const request of await (await caches.open(name)).keys()){
+                keys.push(new URL(request.url).pathname);const response=await (await caches.open(name)).match(request);const text=await response.text();if(text.includes(token)||text.includes('offline-fan@example.test'))privateContent=true;
+            }
+            const localValues=Object.values(localStorage).join(' ');return {keys,privateContent,localPrivate:localValues.includes(token)||localValues.includes('offline-fan@example.test')};
+        },token);
+        expect(privacy.keys.some(key=>key.startsWith('/api/'))).toBe(false);expect(privacy.privateContent).toBe(false);expect(privacy.localPrivate).toBe(false);
+        const session=await context.newCDPSession(page);const installability=await session.send('Page.getInstallabilityErrors');
+        await context.setOffline(true);
+        await expect(page.getByText('Saved score · Not live',{exact:true})).toBeVisible();
+        for(let i=0;i<5;i++)await owner.step();
+        await page.reload();
+        const savedCard=page.getByRole('region',{name:'Saved public scorecard',exact:true});await expect(savedCard).toBeVisible();
+        await expect(savedCard).toContainText(`${initial.scorecard.summary.total_runs}/${initial.scorecard.summary.wickets}`);
+        await expect(page.getByText('Saved score · Not live',{exact:true})).toBeVisible();
+        await expect(page.getByLabel('Your question',{exact:true})).toBeDisabled();
+        await expect(page.getByRole('button',{name:'Ask question',exact:true})).toBeDisabled();
+        await expect(page.getByRole('list',{name:'Ball commentary'}).getByRole('listitem')).toHaveCount(12);
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        await context.setOffline(false);
+        await expect(page.getByText('WebSocket LIVE',{exact:true})).toBeVisible({timeout:10000});
+        await expect.poll(()=>page.evaluate(()=>window.offlineAccepted.length)).toBe(5);
+        expect(await page.evaluate(()=>window.offlineAccepted)).toEqual([13,14,15,16,17]);
+        await expect(page.getByRole('region',{name:'Saved public scorecard',exact:true})).toHaveCount(0);
+        await page.waitForFunction(()=>JSON.parse(localStorage.getItem('krikbuzz.public.demo.v1'))?.match?.last_seq===17);
+        const final=await page.evaluate(()=>JSON.parse(localStorage.getItem('krikbuzz.public.demo.v1')));
+        const stored=(await db.query("SELECT game_state FROM matches WHERE public_id='demo'")).rows[0].game_state;
+        expect(final.match.score.runs).toBe(stored.runs);expect(final.match.score.wickets).toBe(stored.wickets);
+        const report={status:'VERIFIED native production-build offline/recovery',environment:'isolated local Chromium + PostgreSQL; not public/mobile-device acceptance',cachedSeq:12,recoveredSequences:[13,14,15,16,17],duplicates:0,missing:0,publicScorecardVisible:true,recentDeliveriesVisible:12,privateCacheEntries:0,installabilityErrors:installability.installabilityErrors,finishedAt:new Date().toISOString()};
+        await mkdir(new URL('../../load-results/',import.meta.url),{recursive:true});await writeFile(new URL('../../load-results/offline-pwa.json',import.meta.url),JSON.stringify(report,null,2));
+    }finally{await context.close();}
+});

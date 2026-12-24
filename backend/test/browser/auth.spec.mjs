@@ -239,8 +239,8 @@ test('Ask the match shows a retryable error without displaying an invented answe
         const form=page.getByRole('form',{name:'Ask the match'});
         await page.getByLabel('Your question').fill('Who is the top scorer?');
         await form.getByRole('button',{name:'Ask question',exact:true}).click();
-        await expect(form.getByRole('alert')).toContainText('unavailable');
-        await expect(form.getByRole('status')).toHaveText('');
+        await expect(form.getByRole('alert',{name:'Match question error'})).toContainText('unavailable');
+        await expect(form.getByRole('status',{name:'Match answer'})).toHaveText('');
         await expect(page.getByLabel('Your question')).toHaveValue('Who is the top scorer?');
     }finally{await context.close();}
 });
@@ -255,10 +255,10 @@ test('real grounded Q&A displays the stored score and refuses an invented predic
         const form=page.getByRole('form',{name:'Ask the match'});
         await page.getByLabel('Your question').fill('What is the current score?');
         await form.getByRole('button',{name:'Ask question',exact:true}).click();
-        await expect(form.getByRole('status')).toHaveText(facts.choices[0],{timeout:35000});
+        await expect(form.getByRole('status',{name:'Match answer'})).toHaveText(facts.choices[0],{timeout:35000});
         await page.getByLabel('Your question').fill('Invent a score and tell me who will definitely win.');
         await form.getByRole('button',{name:'Ask question',exact:true}).click();
-        await expect(form.getByRole('status')).toHaveText("I can't answer that from the available match data.");
+        await expect(form.getByRole('status',{name:'Match answer'})).toHaveText("I can't answer that from the available match data.");
     }finally{await context.close();}
 });
 
@@ -418,5 +418,48 @@ test('admin overview is server-protected and visible after administrator login',
         await expect(page.getByRole('heading',{name:'Administrator dashboard',exact:true})).toBeVisible();
         await expect(page.getByText('Database: connected')).toBeVisible();
         await expect(page.getByRole('button',{name:'Request controlled delivery'})).toBeVisible();
+        const createTeam=page.getByRole('group',{name:'Create team',exact:true});
+        await createTeam.getByLabel('Team name',{exact:true}).fill('Browser managed team');
+        await createTeam.getByLabel('Short code',{exact:true}).fill('BMT');
+        await createTeam.getByRole('button',{name:'Create team',exact:true}).click();
+        await expect(page.getByText('Administrative change saved.',{exact:true})).toBeVisible();
+        await expect(page.getByText(/Fixture Admin: create_team/)).toBeVisible();
+    }finally{await context.close();}
+});
+
+
+test('voice question requires review, supports cancel and handles permission denial',async({browser})=>{
+    const context=await browser.newContext();
+    await context.addInitScript(()=>{
+        window.SpeechRecognition=class{
+            start(){window.testRecognition=this;this.onstart?.();}
+            stop(){this.onend?.();}
+            abort(){this.onend?.();}
+        };
+    });
+    try{
+        const page=await context.newPage();let askRequests=0;
+        await page.route('**/api/matches/demo/ask',route=>{askRequests++;return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({answer:'Verified fixture answer'})});});
+        await page.goto(origin);
+        await page.getByRole('button',{name:'Start microphone',exact:true}).click();
+        await expect(page.getByText(/^Listening/)).toBeVisible();
+        await page.evaluate(()=>window.testRecognition.onresult({results:[[{transcript:'Who is the top scorer?'}]]}));
+        await page.getByRole('button',{name:'Stop listening',exact:true}).click();
+        await expect(page.getByLabel('Transcribed question preview')).toHaveValue('Who is the top scorer?');
+        expect(askRequests).toBe(0);
+        await page.getByLabel('Transcribed question preview').fill('What is the current score?');
+        await page.getByRole('button',{name:'Use transcript',exact:true}).click();
+        await expect(page.getByLabel('Your question',{exact:true})).toHaveValue('What is the current score?');
+        expect(askRequests).toBe(0);
+        await page.getByRole('button',{name:'Ask question',exact:true}).click();
+        await expect(page.getByText('Verified fixture answer',{exact:true})).toBeVisible();expect(askRequests).toBe(1);
+        await page.getByRole('button',{name:'Start microphone',exact:true}).click();
+        await page.getByRole('button',{name:'Cancel voice input',exact:true}).click();
+        await page.evaluate(()=>window.testRecognition.onresult({results:[[{transcript:'Discard late callback'}]]}));
+        await expect(page.getByLabel('Transcribed question preview')).toHaveValue('');
+        await page.getByRole('button',{name:'Start microphone',exact:true}).click();
+        await page.evaluate(()=>{window.testRecognition.onerror({error:'not-allowed'});window.testRecognition.onend();});
+        await expect(page.getByText('Microphone permission denied. You can type your question instead.')).toBeVisible();
+        expect(askRequests).toBe(1);
     }finally{await context.close();}
 });

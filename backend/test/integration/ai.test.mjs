@@ -72,6 +72,10 @@ test('durable AI jobs, lease recovery, invalid output, snapshot answers and nonb
     mode='down';assert.equal((await ask('What is the score?')).status,503);
     assert.equal((await ask('')).status,422);
     const history=await (await fetch(`${base}/demo/commentary?since=1`)).json();assert.deepEqual(history.commentary.map(line=>line.ballSeq),[2,3,4]);
+    const bounded=await (await fetch(`${base}/demo/commentary?since=0&limit=2`)).json();assert.deepEqual(bounded.commentary.map(line=>line.ballSeq),[3,4]);
+    const balls=await (await fetch(`${base}/demo/balls?since=0&limit=2`)).json();assert.deepEqual(balls.balls.map(ball=>ball.seq),[3,4]);
+    const full=await (await fetch(`${base}/demo/balls?since=0`)).json();assert.deepEqual(full.balls.map(ball=>ball.seq),[1,2,3,4]);
+    for(const limit of ['0','201','-1','oops','1&limit=2'])assert.equal((await fetch(`${base}/demo/balls?limit=${limit}`)).status,422);
     assert.equal((await fetch(`${base}/demo/commentary?since=-1`)).status,422);
 });
 

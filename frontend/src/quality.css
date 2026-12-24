@@ -36,3 +36,12 @@ dialog.match-modal { margin:auto; color:#f8fafc; width:min(600px,calc(100% - 24p
 }
 
 .prediction-panel :is(input,textarea):focus-visible { outline:3px solid #146dcb; outline-offset:3px; }
+
+.admin-management { overflow-wrap: anywhere; }
+.admin-management fieldset { min-width: 0; margin: 16px 0; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.admin-management label { display: block; margin: 8px 0; }
+.admin-management input, .admin-management select { display: block; max-width: 100%; width: 100%; padding: 8px; font: inherit; }
+.admin-management button { margin: 6px 4px 6px 0; padding: 8px 12px; font: inherit; cursor: pointer; }
+.admin-management button:disabled { cursor: wait; opacity: .6; }
+.admin-management ul, .admin-management ol { padding-left: 20px; max-height: 32rem; overflow-y: auto; }
+.admin-management li { padding: 8px 0; }

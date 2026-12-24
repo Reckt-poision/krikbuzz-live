@@ -1,3 +1,4 @@
+import {createAdminRouter} from './routes/adminRoutes.mjs';
 import pool from "./config/db.mjs";
 import { createHttpApp, installErrorHandlers } from "./http.mjs";
 import { createRealtimeHub } from "./services/realtime.mjs";
@@ -27,7 +28,13 @@ dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173")
     .split(",").map(origin => origin.trim()).filter(Boolean);
-const app = createHttpApp({ allowedOrigins, logger: entry => console.log(JSON.stringify(entry)) });
+const recentErrors=[];
+function operationalLog(entry){
+    const category=['redis_retry','redis_subscribe_retry','realtime_reconcile_retry'].includes(entry.event)?entry.event:entry.status>=500?'http_server_error':null;
+    if(category){recentErrors.push({category,at:new Date().toISOString()});if(recentErrors.length>20)recentErrors.shift();}
+    console.log(JSON.stringify(entry));
+}
+const app = createHttpApp({ allowedOrigins, logger: operationalLog });
 const auth = createAuth({ db: pool, tokens: createTokenService({
     secret: process.env.JWT_SECRET,
     issuer: process.env.JWT_ISSUER || "krikbuzz-live",
@@ -39,16 +46,7 @@ let bus;
 const aiProvider=createGemini();
 app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));
 app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
-app.get('/api/admin/overview',auth.authenticate,auth.requireAdmin,async(req,res,next)=>{
-    try{
-        const counts=(await pool.query(`SELECT (SELECT COUNT(*)::int FROM users WHERE role='fan') AS fans,
-            (SELECT COUNT(*)::int FROM balls) AS deliveries,(SELECT COUNT(*)::int FROM predictions) AS predictions,
-            (SELECT COUNT(*)::int FROM chat_messages) AS approved_messages,
-            (SELECT COUNT(*)::int FROM ai_jobs WHERE status!='done') AS pending_ai_jobs`)).rows[0];
-        const demo=(await pool.query("SELECT public_id,last_seq,producer_heartbeat_at,last_ball_at FROM matches WHERE public_id='demo'")).rows[0]||null;
-        res.set('Cache-Control','no-store').json({counts,demo,database:'connected',redisReady:bus.ready(),connections:hub.metrics().activeConnections});
-    }catch(error){next(error);}
-});
+app.use('/api/admin',createAdminRouter(pool,auth,{health:()=>({redisReady:bus.ready(),connections:hub.metrics().activeConnections}),errors:()=>recentErrors}));
 app.use("/api", auth.guardWrites);
 app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);
@@ -64,9 +62,9 @@ const server = app.listen(port, () => {
     console.log(`Server running on port ${port}`);
 });
 
-bus = createRedisBus({ logger: entry => console.error(JSON.stringify(entry)) });
+bus = createRedisBus({ logger: operationalLog });
 const hub = createRealtimeHub({ server, db: pool, bus, allowedOrigins,
-    logger: entry => console.error(JSON.stringify(entry)) });
+    logger: operationalLog });
 app.get("/api/realtime", (req, res) => res.json({ ...hub.metrics(), redisReady: bus.ready() }));
 
 let lastBall = undefined;

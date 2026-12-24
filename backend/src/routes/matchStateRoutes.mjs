@@ -3,17 +3,26 @@ import { publicMatch } from "../services/publicMatch.mjs";
 
 export function createDemoRouter(db) {
     const router = Router();
+    // Optional bounded UI history; omitted limit preserves complete cursor replay.
+    const historyLimit = (req, res, next) => {
+        const limit = req.query.limit;
+        if (limit !== undefined && (typeof limit !== 'string' || !/^\d+$/.test(limit) || Number(limit)<1 || Number(limit)>200)) {
+            return res.status(422).json({detail:'limit must be between 1 and 200',code:'INVALID_LIMIT'});
+        }
+        req.historyLimit = limit === undefined ? null : Number(limit);
+        next();
+    };
     const find = id => db.query(`SELECT m.*, t1.name AS team1_name, t2.name AS team2_name
         FROM matches m JOIN teams t1 ON t1.id=m.team1_id JOIN teams t2 ON t2.id=m.team2_id
         WHERE m.public_id=$1 OR m.id::text=$1`, [id]);
     const missing = res => res.status(404).json({ detail: "Match not found", code: "MATCH_NOT_FOUND" });
-    router.get('/:id/commentary',async(req,res,next)=>{
+    router.get('/:id/commentary',historyLimit,async(req,res,next)=>{
         const since=req.query.since??'0';
         if(typeof since!=='string'||!/^\d+$/.test(since)||!Number.isSafeInteger(Number(since)))return res.status(422).json({detail:'Invalid commentary cursor',code:'INVALID_CURSOR'});
         try{
             const match=(await find(req.params.id)).rows[0];if(!match)return missing(res);
-            const rows=(await db.query(`SELECT b.seq AS "ballSeq",c.text,c.source FROM commentary c JOIN balls b ON b.id=c.ball_id
-                WHERE b.match_id=$1 AND b.seq>$2 ORDER BY b.seq`,[match.id,since])).rows;
+            const rows=(await db.query(`SELECT * FROM (SELECT b.seq AS "ballSeq",c.text,c.source FROM commentary c JOIN balls b ON b.id=c.ball_id
+                WHERE b.match_id=$1 AND b.seq>$2 ORDER BY b.seq DESC LIMIT $3) recent ORDER BY "ballSeq"`,[match.id,since,req.historyLimit])).rows;
             res.set('Cache-Control','no-store').json({commentary:rows.map(row=>({...row,ballSeq:Number(row.ballSeq)}))});
         }catch(error){next(error);}
     });
@@ -25,7 +34,7 @@ export function createDemoRouter(db) {
             res.set('Cache-Control','no-store').json({jobs:rows});
         }catch(error){next(error);}
     });
-    router.get("/:id/balls", async (req, res, next) => {
+    router.get("/:id/balls", historyLimit,async (req, res, next) => {
         const since = req.query.since ?? "0";
         if (typeof since !== "string" || !/^\d+$/.test(since) || !Number.isSafeInteger(Number(since))) {
             return res.status(422).json({ detail: "since must be a nonnegative safe integer", code: "INVALID_CURSOR" });
@@ -33,7 +42,7 @@ export function createDemoRouter(db) {
         try {
             const match = (await find(req.params.id)).rows[0];
             if (!match) return missing(res);
-            const result = await db.query("SELECT payload FROM balls WHERE match_id=$1 AND seq>$2 ORDER BY seq", [match.id, since]);
+            const result = await db.query("SELECT payload FROM (SELECT seq,payload FROM balls WHERE match_id=$1 AND seq>$2 ORDER BY seq DESC LIMIT $3) recent ORDER BY seq", [match.id, since,req.historyLimit]);
             res.set("Cache-Control", "no-store").json({ balls: result.rows.map(row => row.payload) });
         } catch (error) { next(error); }
     });

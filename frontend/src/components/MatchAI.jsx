@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import api from '../services/api';
+import VoiceQuestion from './VoiceQuestion';
 
 export default function MatchAI(){
   const [balls,setBalls]=useState([]),[question,setQuestion]=useState(''),[answer,setAnswer]=useState('');
@@ -25,7 +26,7 @@ export default function MatchAI(){
     async function refresh(){
       if(stopped||pending)return;pending=true;
       try{
-        const [history,commentary]=await Promise.all([api.get(`/matches/demo/balls?since=${cursor.current}`,{signal:controller.signal}),api.get(`/matches/demo/commentary?since=${Math.max(0,oldest.current-1)}`,{signal:controller.signal})]);
+        const [history,commentary]=await Promise.all([api.get(`/matches/demo/balls?since=${cursor.current}&limit=40`,{signal:controller.signal}),api.get(`/matches/demo/commentary?since=${Math.max(0,oldest.current-1)}&limit=40`,{signal:controller.signal})]);
         if(stopped)return;
         for(const line of commentary.data.commentary)lines.current.set(line.ballSeq,line.text);
         merge(history.data.balls);setLoading(false);setFeedError('');
@@ -57,9 +58,10 @@ export default function MatchAI(){
     </ol>
   </div><form id="ask-panel" onSubmit={ask} aria-labelledby="ask-title"><h2 id="ask-title">Ask the match</h2>
     <p>Ask about the current innings: score, top scorer, run rate, extras or target.</p>
+    <VoiceQuestion onTranscript={setQuestion} disabled={busy} />
     <label htmlFor="match-question">Your question</label>
     <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} style={{display:'block',width:'100%',padding:12,margin:'12px 0',font:'inherit'}} />
     <button className="account-button" type="submit" disabled={busy||!question.trim()}>{busy?'Checking match facts…':'Ask question'}</button>
-    <p role="status" aria-live="polite">{answer}</p>{answerSeq!==null&&<small>Snapshot at delivery {answerSeq}</small>}<p role="alert">{error}</p>
+    <p role="status" aria-label="Match answer" aria-live="polite">{answer}</p>{answerSeq!==null&&<small>Snapshot at delivery {answerSeq}</small>}<p role="alert" aria-label="Match question error">{error}</p>
   </form></section>;
 }

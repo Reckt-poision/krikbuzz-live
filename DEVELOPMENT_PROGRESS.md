@@ -197,3 +197,13 @@ Added npm run dev supervision for API/frontend/simulator/publisher, port checks 
 Validation so far: 43 regular tests, lint/build and targeted admin browser acceptance passed. No previously exposed or newly pasted key was used; provider calls now require AI_KEY_ROTATION_CONFIRMED=true in ignored backend/.env. No owner admin credential was invented or committed. Local/CI evidence remains distinct from public results. Next independent work: complete admin management and final runtime acceptance, then G1, summaries and bonuses, with real AI acceptance gated on key rotation and public acceptance gated on account/project linkage.
 
 Native restart acceptance passed after correcting a failed supervisor assumption: 6.5 seconds of API downtime, sequence 285 to 290, producer continuity and browser recovery. Source: docs/final-restart-report.json. Phase 1/2 checkpoint: 35b6f77; admin remains limited/partial, and all public/cloud/AI-rotation gates remain open.
+
+
+## Final roadmap checkpoint - 24 December 2026, continued
+
+- G1 ball transport verified locally with two independent hubs, real Upstash Redis, 25 initial clients per hub, 100 committed balls and 5000 exact deliveries. Maximum live sample 505 ms. Hub failover/restart and a three-ball Redis connectivity interruption passed. See docs/final-multi-hub-report.json. Cross-feature/public acceptance remains pending.
+- Admin dashboard expanded with audited operations, unused teams/players, non-demo fixtures, score/innings inspection, redacted operational errors and chat restrictions fenced against pending moderation. Isolated PostgreSQL integration and administrator browser checks passed. No owner records were modified by acceptance fixtures.
+- Bounded initial commentary history implemented; full cursor replay remains available without a limit.
+- Voice permission/listening/stop/cancel/edit/review/explicit-submit flows implemented and browser-tested with a fake recognizer. Real microphone/device acceptance is pending; no completion claim.
+- Local lint/build and all 43 unit checks passed. PostgreSQL/Redis integration: 8 passed, 2 real-Gemini cases skipped. The initial run's migration-count expectation was updated for additive migration 008, then the whole integration suite passed. Browser suite initially had one ambiguous selector after voice addition (11 passed, 3 provider-dependent skipped); named status/error regions fixed it, and all 3 affected admin/voice/Ask checks subsequently passed.
+- Gemini remains disabled until owner confirms a fresh, unshared key was placed directly in ignored backend/.env. Latest chat-pasted key was neither copied nor invoked. Public Vercel/Neon linkage and provider/device gates remain genuine blockers, not passes.

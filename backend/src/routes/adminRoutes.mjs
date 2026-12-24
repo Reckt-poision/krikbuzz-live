@@ -1,0 +1,100 @@
+import {Router} from 'express';
+import {inTransaction} from '../services/migrations.mjs';
+import {scoreSnapshot} from '../domain/scoring.mjs';
+
+export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
+    const router=Router();
+    router.use(auth.authenticate,auth.requireAdmin,(req,res,next)=>{res.set('Cache-Control','no-store');next();});
+    const invalid=res=>res.status(422).json({detail:'Invalid administrative fields',code:'INVALID_ADMIN_FIELDS'});
+    const conflict=res=>res.status(409).json({detail:'Only unused teams and scheduled non-demo fixtures can be changed.',code:'PROTECTED_RECORD'});
+    const text=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.trim().length<=max;
+    const fields=(body,keys)=>body&&typeof body==='object'&&Object.keys(body).every(key=>keys.includes(key));
+    const id=value=>/^[1-9]\d*$/.test(String(value))&&Number.isInteger(Number(value))&&Number(value)<=2147483647;
+    const audit=(client,req,action,target)=>client.query('INSERT INTO admin_actions(actor_id,action,target_id) VALUES ($1,$2,$3)',[req.user.id,action,target]);
+    const handle=action=>async(req,res,next)=>{try{await action(req,res);}catch(error){if(['23503','23505'].includes(error.code))return res.status(409).json({detail:'A related record is missing or already exists.',code:'ADMIN_CONFLICT'});next(error);}};
+    router.get('/overview',handle(async(req,res)=>{
+        const counts=(await db.query(`SELECT (SELECT COUNT(*)::int FROM users WHERE role='fan') AS fans,
+            (SELECT COUNT(*)::int FROM balls) AS deliveries,(SELECT COUNT(*)::int FROM predictions) AS predictions,
+            (SELECT COUNT(*)::int FROM chat_messages) AS approved_messages,
+            (SELECT COUNT(*)::int FROM ai_jobs WHERE status!='done') AS pending_ai_jobs`)).rows[0];
+        const row=(await db.query("SELECT public_id,last_seq,producer_heartbeat_at,last_ball_at,game_state FROM matches WHERE public_id='demo'")).rows[0];
+        const demo=row?{public_id:row.public_id,last_seq:Number(row.last_seq),producer_heartbeat_at:row.producer_heartbeat_at,last_ball_at:row.last_ball_at,score:row.game_state?scoreSnapshot(row.game_state):null}:null;
+        const ai=(await db.query("SELECT MAX(created_at) AS last_completed_at FROM commentary")).rows[0];
+        res.json({counts,demo,ai,database:'connected',...health(),errors:errors()});
+    }));
+    router.get('/records',handle(async(req,res)=>{
+        const [teams,players,matches,actions]=await Promise.all([
+            db.query('SELECT id,name,short_name FROM teams ORDER BY id'),
+            db.query('SELECT id,name,team_id,role FROM players ORDER BY id'),
+            db.query('SELECT id,public_id,team1_id,team2_id,status,venue,is_test FROM matches ORDER BY id DESC LIMIT 100'),
+            db.query('SELECT a.id,a.action,a.target_id,a.created_at,u.name AS actor FROM admin_actions a JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 50')]);
+        res.json({teams:teams.rows,players:players.rows,matches:matches.rows,actions:actions.rows});
+    }));
+    router.post('/teams',handle(async(req,res)=>{
+        const b=req.body;
+        if(!fields(b,['name','short_name'])||!text(b.name,100)||typeof b.short_name!=='string'||! /^[A-Za-z0-9]{2,10}$/.test(b.short_name))return invalid(res);
+        const team=await inTransaction(db,async client=>{
+            const row=(await client.query('INSERT INTO teams(name,short_name) VALUES ($1,$2) RETURNING id,name,short_name',[b.name.trim(),b.short_name.toUpperCase()])).rows[0];
+            await audit(client,req,'create_team',row.id);return row;
+        });res.status(201).json({team});
+    }));
+    router.patch('/teams/:id',handle(async(req,res)=>{
+        const b=req.body;
+        if(!id(req.params.id)||!fields(b,['name'])||!text(b.name,100))return invalid(res);
+        const team=await inTransaction(db,async client=>{
+            await client.query('SELECT id FROM teams WHERE id=$1 FOR UPDATE',[req.params.id]);
+            if((await client.query('SELECT id FROM matches WHERE team1_id=$1 OR team2_id=$1 LIMIT 1',[req.params.id])).rowCount)return null;
+            const row=(await client.query('UPDATE teams SET name=$1 WHERE id=$2 RETURNING id,name,short_name',[b.name.trim(),req.params.id])).rows[0];
+            if(row)await audit(client,req,'rename_unused_team',row.id);return row;
+        });if(!team)return conflict(res);res.json({team});
+    }));
+    router.post('/players',handle(async(req,res)=>{
+        const b=req.body;
+        if(!fields(b,['name','team_id','role'])||!text(b.name,100)||!id(b.team_id)||!['batter','bowler','all-rounder','wicketkeeper'].includes(b.role))return invalid(res);
+        const player=await inTransaction(db,async client=>{
+            await client.query('SELECT id FROM teams WHERE id=$1 FOR UPDATE',[b.team_id]);
+            if((await client.query('SELECT id FROM matches WHERE team1_id=$1 OR team2_id=$1 LIMIT 1',[b.team_id])).rowCount)return null;
+            const row=(await client.query('INSERT INTO players(name,team_id,role) VALUES ($1,$2,$3) RETURNING id,name,team_id,role',[b.name.trim(),b.team_id,b.role])).rows[0];
+            await audit(client,req,'create_player',row.id);return row;
+        });if(!player)return conflict(res);res.status(201).json({player});
+    }));
+    router.post('/fixtures',handle(async(req,res)=>{
+        const b=req.body;
+        if(!fields(b,['team1_id','team2_id','venue'])||!id(b.team1_id)||!id(b.team2_id)||Number(b.team1_id)===Number(b.team2_id)||!text(b.venue,255))return invalid(res);
+        const match=await inTransaction(db,async client=>{
+            await client.query('SELECT id FROM teams WHERE id=ANY($1::int[]) ORDER BY id FOR UPDATE',[[Number(b.team1_id),Number(b.team2_id)]]);
+            const row=(await client.query("INSERT INTO matches(team1_id,team2_id,venue,status) VALUES ($1,$2,$3,'scheduled') RETURNING id,status,venue",[b.team1_id,b.team2_id,b.venue.trim()])).rows[0];
+            await audit(client,req,'create_fixture',row.id);return row;
+        });res.status(201).json({match});
+    }));
+    router.patch('/fixtures/:id',handle(async(req,res)=>{
+        const b=req.body;if(!id(req.params.id)||!fields(b,['venue'])||!text(b.venue,255))return invalid(res);
+        const match=await inTransaction(db,async client=>{
+            const row=(await client.query("UPDATE matches SET venue=$1 WHERE id=$2 AND status='scheduled' AND public_id IS DISTINCT FROM 'demo' AND NOT EXISTS(SELECT 1 FROM innings WHERE match_id=matches.id) RETURNING id,status,venue",[b.venue.trim(),req.params.id])).rows[0];
+            if(row)await audit(client,req,'update_fixture',row.id);return row;
+        });if(!match)return conflict(res);res.json({match});
+    }));
+    router.post('/demo/delivery',handle(async(req,res)=>{
+        await inTransaction(db,async client=>{
+            const row=(await client.query("UPDATE matches SET tick_requested=TRUE WHERE public_id='demo' RETURNING id")).rows[0];
+            if(!row)throw new Error('Demo unavailable');await audit(client,req,'request_demo_delivery',row.id);
+        });res.status(202).json({requested:true});
+    }));
+    router.get('/chat',handle(async(req,res)=>{
+        const messages=(await db.query(`SELECT c.id,c.user_id,c.match_id,c.text,c.created_at,u.name,
+            r.user_id IS NOT NULL AS restricted FROM chat_messages c JOIN users u ON u.id=c.user_id
+            LEFT JOIN chat_restrictions r ON r.user_id=c.user_id ORDER BY c.id DESC LIMIT 100`)).rows;
+        res.json({messages});
+    }));
+    router.put('/fans/:id/chat-restriction',handle(async(req,res)=>{
+        const b=req.body;if(!id(req.params.id)||!fields(b,['restricted','reason'])||typeof b.restricted!=='boolean'||!text(b.reason,200))return invalid(res);
+        const found=await inTransaction(db,async client=>{
+            const user=(await client.query("SELECT id FROM users WHERE id=$1 AND role='fan' FOR UPDATE",[req.params.id])).rows[0];
+            if(!user)return false;
+            if(b.restricted)await client.query('INSERT INTO chat_restrictions(user_id,actor_id,reason) VALUES ($1,$2,$3) ON CONFLICT(user_id) DO UPDATE SET actor_id=EXCLUDED.actor_id,reason=EXCLUDED.reason,created_at=clock_timestamp()',[user.id,req.user.id,b.reason.trim()]);
+            else await client.query('DELETE FROM chat_restrictions WHERE user_id=$1',[user.id]);
+            await audit(client,req,b.restricted?'restrict_chat':'restore_chat',user.id);return true;
+        });if(!found)return res.status(404).json({detail:'Fan not found',code:'FAN_NOT_FOUND'});res.json({restricted:b.restricted});
+    }));
+    return router;
+}

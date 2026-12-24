@@ -1,9 +1,10 @@
 {
-  "ciRun": "https://github.com/Reckt-poision/krikbuzz-live/actions/runs/51580701782",
-  "commit": "2ad659184d0833d0c2303fd61b22f7c41e477376",
+  "ciRun": "https://github.com/Reckt-poision/krikbuzz-live/actions/runs/51581371820",
+  "commit": "64c965e20430e6536640704a80e2522691b2490c",
   "runner": "GitHub ubuntu-latest",
-  "redis": "GitHub service container; not Upstash",
+  "publicDeployment": false,
   "realGemini": false,
+  "redis": "GitHub service container; not Upstash",
   "measurement": {
     "status": "VERIFIED local real Redis load",
     "transport": "Real Redis + PostgreSQL",
@@ -17,14 +18,14 @@
     "publishRetries": 0,
     "latencyMs": {
       "samples": 4970,
-      "p50": 65,
-      "p95": 117,
-      "p99": 139,
-      "max": 172
+      "p50": 59,
+      "p95": 109,
+      "p99": 114,
+      "max": 155
     },
-    "maxInterBallGapMs": 2006,
+    "maxInterBallGapMs": 2004,
     "reconnectedClients": 10,
-    "maxCatchupMs": 15,
+    "maxCatchupMs": 10,
     "exactClientDeliveries": 5000,
     "hub": {
       "connections": 60,
@@ -34,11 +35,11 @@
       "reconciliations": 396,
       "slowDisconnects": 0,
       "errors": 0,
-      "maxLiveCommitToSendMs": 172,
+      "maxLiveCommitToSendMs": 153,
       "activeConnections": 50,
       "subscribedMatches": 1
     },
     "publishedBalls": 100,
-    "finishedAt": "2026-12-24T12:07:03.908Z"
+    "finishedAt": "2026-12-24T12:11:19.614Z"
   }
 }

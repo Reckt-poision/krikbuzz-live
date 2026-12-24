@@ -14,8 +14,8 @@ Current audited phase/acceptance status, external blockers and verification upda
 - [x] Prepare Compose, Dockerfiles, environment templates and an empty database baseline.
 - [x] Create isolated project Git repository; save the foundation checkpoint.
 - [x] Record local test, lint, build and baseline integration results in `test-report.md`.
-- [ ] Verify `docker compose config` and a fresh `docker compose up --build`.
-- [ ] Observe successful remote CI after a remote is configured.
+- [x] Verify Compose configuration and fresh production-image Compose startup on the GitHub runner with the isolated CI overlay.
+- [x] Observe successful hosted core and production-container CI after configuring the private origin.
 
 Docker was not found in this environment. Prepared configuration is not a measured container startup. Native PostgreSQL match records are preserved.
 
@@ -101,3 +101,8 @@ Real Upstash/Gemini coverage passed for 100 balls and 50 fans: all 100 AI lines 
 ## Phase 7 - locally verified
 
 Sticky score/global-innings scope, functional desktop/mobile navigation, recent deliveries, keyboard/dialog focus handling, reduced motion and loading/empty/error/retry/expiry states are implemented. Chat recovery and countdown preserve drafts. Refresh recovers the stored last ball/bowler; late historical scorecard responses are fenced. Thirteen browser cases pass, including all four widths and two fans completing predictions, real chat and grounded questions without page/console errors. Lint/build pass. See phase7-ui.md and screenshots/. Phase 8 is blocked on the absent Git origin/Railway project and container/hosted/public runtime; no public SLA is claimed.
+
+
+## Phase 8 - hosted core and containers verified; public deployment pending
+
+Private origin/main is uploaded. GitHub run 51581371820 passed core checks and fresh production-image container startup/restart replay on code commit 64c965e. The full 50-client/100-ball runner-local Redis load passed with 5000 exact deliveries and maximum connected latency 155 ms. Provider cases without CI keys are explicitly skipped; local real Gemini/Upstash evidence remains separate. Reports: phase8-ci.md and its two JSON artifacts. A new Krikbuzz Live Railway project is authorized; Railway is not yet connected, so no project/public domain or release exists.

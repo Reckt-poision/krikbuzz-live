@@ -2,11 +2,11 @@
 
 Updated: 24 December 2026. Stack: React/JavaScript, Express/Node, PostgreSQL, ws, Redis and Gemini. The attached roadmap is adapted to this stack.
 
-Current phase: **Phases 1-7 VERIFIED locally; Phase 8 deployment is BLOCKED on environment setup**. M1-M7 have local evidence. Container startup, hosted CI, Railway deployment and the public latency gate remain unresolved external gates. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
+Current phase: **Phases 0-7 verified locally or on CI; Phase 8 is waiting for Railway connection and public-runtime verification**. M1-M7 have local evidence. Hosted core checks and production-image container startup/restart replay pass. Railway deployment and the public latency gate remain unresolved. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
 
 | Phase | Status | Actual implementation and remaining acceptance |
 |---|---|---|
-| 0 Foundation | BLOCKED | Native health, syntax, lint, build and CI definition exist and pass locally. Docker is absent; fresh Compose startup and hosted CI cannot be claimed. Private GitHub upload succeeded; hosted checks and container smoke verification are in progress. |
+| 0 Foundation | VERIFIED on CI | Private origin/main uploaded; native foundation checks, hosted core CI and fresh production-image Compose startup/restart replay pass. |
 | 1 Authentication/roles | VERIFIED | Real Argon2id/JWT, fan signup, admin enforcement, PostgreSQL concurrency/rate-limit tests and two-context desktop/mobile browser auth pass. |
 | 2 Persistent simulator | VERIFIED | Local reducer, 1000 durable deliveries, ownership/rollback/restart, innings/target/results, sequence and native worker cadence pass. Deployment uptime remains Phase 8 verification. |
 | 3 Realtime/replay | VERIFIED | Local real Upstash interruption/recovery, 50-client/100-new-ball load, exact reconnect replay and browser innings-transition recovery pass. Public measurements remain Phase 8. |
@@ -14,7 +14,7 @@ Current phase: **Phases 1-7 VERIFIED locally; Phase 8 deployment is BLOCKED on e
 | 5 Chat/moderation | VERIFIED | Real Gemini moderation, atomic Redis rolling limit, approved-only durable fan-out/history and two-fan browser chat pass locally. |
 | 6 Commentary/Q&A | VERIFIED locally | Durable leased worker, 100 real AI-selected grounded lines, stored-data Q&A/refusal and browser acceptance pass. Provider quota retries remain an operational consideration. |
 | 7 Responsive frontend | VERIFIED locally | Sticky score, meaningful navigation, recent deliveries, accessible dialogs, recovery/empty/loading/expiry states and full two-fan flow pass at required mobile/desktop widths. |
-| 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. Railway blueprint prepared and real providers verified locally; private GitHub upload succeeded; hosted CI is in progress; no linked Railway project, public URL or release. |
+| 8 Reliability/deployment | BLOCKED | GitHub upload, hosted checks and production container smoke pass. New Railway project is authorized; Railway account connection and public HTTPS/WSS/load verification are pending. |
 | 9 G1/G2/bonuses | PENDING | Gated on mandatory acceptance; no two-hub proof, AI highlights, PWA/push/voice. |
 
 ## Evaluation readiness
@@ -148,3 +148,16 @@ Verified the GitHub CLI account is Reckt-poision and the workflow scope is now a
 Added a separate Docker CI job after the core checks. It builds the production Dockerfile, starts a new uniquely named Compose project with synthetic credentials and no provider keys, verifies built assets and API/Vite WebSockets, observes scoring without viewers, stops only the API while the simulator continues, then verifies exact persisted reconnect replay after API restart. CI removes only that isolated project's test containers/volumes. compose.ci.yaml reuses the production image for API/simulator/publisher/AI. This is pending execution, not a successful Docker/runtime claim. Real AI acceptance remains the earlier local Gemini/Upstash evidence; provider tests without configured keys are skipped rather than counted as passes.
 
 Railway connection was offered through its dedicated plugin; it is not yet confirmed connected. Railway project/public URL and public HTTPS/WSS/load verification remain open.
+
+
+## Phase 8 hosted CI and container acceptance - 24 December 2026
+
+Full hosted run https://github.com/Reckt-poision/krikbuzz-live/actions/runs/51581371820 passed on code commit 64c965e20430e6536640704a80e2522691b2490c. Both check (5m30s) and containers (1m45s) jobs succeeded. The earlier baseline run 51580701782 also passed; its max connected load latency was 172 ms. No failed hosted run was counted as a pass. GitHub workflow authorization and the initial upload blocker are resolved.
+
+Latest core evidence: 40 regular tests, HTTP contracts, ten browser tests, seven integration cases, lint/build, migration/seed, native API/Vite/WebSocket smoke and Compose validation passed. Three real-Gemini browser cases and two provider integration cases were explicitly skipped because CI has no Gemini key. This does not replace the earlier local real Gemini/Upstash acceptance. Latest GitHub-service Redis load: 50 clients, 100 new balls, exactly 5000 deliveries, 133 published events, zero publisher retries/hub errors, max connected latency 155 ms (p50/p95/p99 59/109/114), max ball gap 2004 ms, ten exact reconnects with max catch-up 10 ms. Redacted report: docs/phase8-ci-load-report.json. This is runner-local Redis/PostgreSQL, not Upstash or a public latency SLA.
+
+The fresh production-image Compose overlay passed with all seven services running and two built frontend assets served by Express. Both direct production and Vite-proxied WebSockets connected. Three deliveries committed without any fan connection; two live balls were observed; three balls committed while only the API was stopped. After restart, four balls replayed exactly against stored history (the extra delivery committed during recovery). Isolated containers and volumes were removed successfully. Redacted report: docs/phase8-ci-container-report.json. Provider keys were deliberately absent and no AI coverage is claimed from this container sample. Docker remains unavailable on this Windows host; execution was verified on the GitHub runner.
+
+The user selected a new Krikbuzz Live Railway project. Creation is authorized, but Railway is not yet connected (latest confirmed plugin state: not connected); no project, service, domain, hosted PostgreSQL or release tag has been created. Connect Railway to proceed with the authorized project and deployment preparation. Public HTTPS/WSS, persistent hosted workers/database, combined provider quota and the actual public 50-client gate remain pending. Documentation-only evidence updates do not change the tested application code.
+
+A repository sync added merge 3ae03bb while verification was running. Comparing its tree to tested commit 64c965e showed only the earlier load-report file differed; application and CI code remain identical. The evidence update preserves that merge history.

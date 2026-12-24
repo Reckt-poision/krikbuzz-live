@@ -23,7 +23,7 @@ async function work(newestFirst){while(!stopping){try{
 }catch(error){failed++;lastError=/^AI_[A-Z0-9_]+$/.test(error.category||'')?error.category:'COMMENTARY_RETRY';console.error(JSON.stringify({event:'commentary_retry',category:lastError}));}
     await delay(10000);
 }}
-async function summaries(){while(!stopping){try{if(await runInningsSummaryJob(pool,provider))completed++;}
+async function summaries(){while(!stopping){try{await enqueueCompletedSummaries(pool);if(await runInningsSummaryJob(pool,provider))completed++;}
     catch(error){failed++;lastError=/^(?:AI|SUMMARY)_[A-Z0-9_]+$/.test(error.category||'')?error.category:'SUMMARY_RETRY';console.error(JSON.stringify({event:'summary_retry',category:lastError}));}
     await delay(15000);
 }}

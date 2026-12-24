@@ -29,7 +29,7 @@ test("PostgreSQL migrations, seeding, auth races, roles and shared throttling", 
         await pool.query(`DROP SCHEMA ${schema} CASCADE`);
         await pool.end();
     });
-    assert.equal((await inTransaction(db, applyMigrations)).length, 10);
+    assert.equal((await inTransaction(db, applyMigrations)).length, 12);
     assert.deepEqual(await inTransaction(db, applyMigrations), []);
     const demo = await inTransaction(db, seedDemo);
     const repeat = await inTransaction(db, seedDemo);

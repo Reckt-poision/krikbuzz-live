@@ -15,6 +15,7 @@ try{
     if(redis.protocol!=='rediss:'||!redis.hostname||!redis.password)throw new Error();
     const privateValues={AI_KEY_ROTATION_CONFIRMED:'true',LLM_API_KEY:values.LLM_API_KEY,LLM_MODEL:values.LLM_MODEL};
     if(values.REDIS_TEST_URL)privateValues.REDIS_TEST_URL=values.REDIS_TEST_URL;
+    for(const key of ['VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT'])if(values[key])privateValues[key]=values[key];
     const entries=[['KRIKBUZZ_PRIVATE_CONFIG_B64',Buffer.from(JSON.stringify(privateValues)).toString('base64')],['REDIS_URL',values.REDIS_URL]];
     for(const [name,value] of entries){
         stage=`upload-${name}`;

@@ -32,6 +32,7 @@ export default function PredictionPanel({ user }) {
   }, [user, revision]);
   const eligible = view.window;
   const selected = view.predictions.find(p => p.innings === eligible?.innings && p.over === eligible?.over);
+  const personal = view.entries.find(entry=>entry.user_id===user?.id);
   async function submit(bucket) {
     setBusy(true);
     try {
@@ -60,6 +61,9 @@ export default function PredictionPanel({ user }) {
       </ul></details>}
     </div>
     <div><h2>Live leaderboard</h2>
+      {user?.role==='fan'&&<p role="status" aria-label="Your prediction rank">{personal?`Your rank: #${personal.rank} ? ${personal.points} points`:'Your rank appears after your first prediction.'}</p>}
+      {view.entries.length>0&&<><h3>Top three fans</h3><ol className="leaderboard" aria-label="Top three fans">{view.entries.slice(0,3).map(entry=><li key={entry.user_id}><span>#{entry.rank} {entry.name}</span><strong>{entry.points} points</strong></li>)}</ol></>}
+
       {view.entries.length ? <ol className="leaderboard" aria-label="Live leaderboard">
         {view.entries.map(entry => <li key={entry.user_id}><span>#{entry.rank} {entry.name}</span><strong>{entry.points} points</strong></li>)}
       </ol> : <p>No predictions yet. Be the first to join.</p>}

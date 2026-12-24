@@ -1,5 +1,6 @@
 import {createAdminRouter} from './routes/adminRoutes.mjs';
 import {createSummaryRouter} from './routes/summaryRoutes.mjs';
+import {createPushRouter} from './routes/pushRoutes.mjs';
 import pool from "./config/db.mjs";
 import { createHttpApp, installErrorHandlers } from "./http.mjs";
 import { createRealtimeHub } from "./services/realtime.mjs";
@@ -44,6 +45,7 @@ const auth = createAuth({ db: pool, tokens: createTokenService({
 app.use("/api/auth", auth.router);
 app.use("/api/matches", createPredictionRouter(pool, auth));
 app.use('/api/matches',createSummaryRouter(pool));
+app.use('/api/matches',createPushRouter(pool,auth));
 let bus;
 const aiProvider=createGemini();
 app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));

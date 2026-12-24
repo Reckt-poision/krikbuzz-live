@@ -375,6 +375,8 @@ test('two authenticated fans complete predictions, live scores, real chat and gr
             await expect(page.getByRole('complementary',{name:'Current demo score'})).toContainText(`${ball.score.runs}/${ball.score.wickets}`);
             const mine=(await db.query('SELECT p.points FROM predictions p JOIN users u ON u.id=p.user_id WHERE u.email=$1 AND p.innings=$2 AND p.over_no=1',[`browser${index}@example.test`,state.innings])).rows[0];
             await expect(page.getByRole('list',{name:'Live leaderboard'}).getByRole('listitem').filter({hasText:`Browser Fan ${index}`})).toContainText(`${mine.points} points`);
+            await expect(page.getByRole('status',{name:'Your prediction rank'})).toContainText(`${mine.points} points`);
+            await expect(page.getByRole('list',{name:'Top three fans'})).toBeVisible();
             const text=`Enjoying this cricket over, fan ${index}!`;
             await page.getByLabel('Your message').fill(text);await page.getByRole('button',{name:'Send message',exact:true}).click();
             for(const viewer of pages)await expect(viewer.getByRole('log',{name:'Match chat'})).toContainText(text,{timeout:35000});
@@ -485,6 +487,37 @@ test('innings highlights have loading, saved history and deduplicated live updat
         await page.evaluate(()=>{for(let i=0;i<2;i++)window.dispatchEvent(new CustomEvent('match-event',{detail:{type:'innings_summary',matchId:'demo',innings:2,displayInnings:2,cycle:1,highlights:['New score highlight','New batting highlight','New over highlight']}}));});
         await expect(region.getByRole('article')).toHaveCount(2);await expect(region.getByRole('listitem')).toHaveCount(6);
         await expect(region.getByRole('button',{name:'Older summaries',exact:true})).toBeDisabled();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }finally{await context.close();}
+});
+
+
+test('wicket notification permission requires explicit opt-in and disable removes the browser subscription',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:320,height:812}});
+    try{
+        await context.addInitScript(()=>{
+            window.pushPermissionCalls=0;window.pushSubscribeCalls=0;let subscription=null;
+            Object.defineProperty(Notification,'requestPermission',{value:async()=>{window.pushPermissionCalls++;return 'granted';}});
+            const manager={getSubscription:async()=>subscription,subscribe:async()=>{window.pushSubscribeCalls++;subscription={toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/browser-fixture',keys:{auth:'fixture',p256dh:'fixture'}}),unsubscribe:async()=>{subscription=null;return true;}};return subscription;}};
+            Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({pushManager:manager})});
+        });
+        const page=await context.newPage();let removed=false;
+        await page.route('**/api/matches/demo/push/config',route=>route.fulfill({json:{enabled:true,publicKey:Buffer.alloc(65,4).toString('base64url')}}));
+        await page.route('**/api/matches/demo/push/subscriptions**',route=>{
+            if(route.request().method()==='DELETE'){removed=true;return route.fulfill({status:204});}
+            return route.fulfill({status:201,json:{id:'00000000-0000-4000-a000-000000000001'}});
+        });
+        await page.goto(origin);const region=page.getByRole('region',{name:'Wicket notifications',exact:true});
+        await expect(region.getByRole('button',{name:'Enable wicket notifications'})).toBeDisabled();
+        expect(await page.evaluate(()=>window.pushPermissionCalls)).toBe(0);
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+        await expect(region.getByRole('button',{name:'Enable wicket notifications'})).toBeEnabled();
+        expect(await page.evaluate(()=>window.pushPermissionCalls)).toBe(0);
+        await region.getByRole('button',{name:'Enable wicket notifications'}).click();
+        await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('This browser is subscribed.');
+        expect(await page.evaluate(()=>({permissions:window.pushPermissionCalls,subscriptions:window.pushSubscribeCalls}))).toEqual({permissions:1,subscriptions:1});
+        await region.getByRole('button',{name:'Disable wicket notifications'}).click();
+        await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('Notifications are off.');expect(removed).toBe(true);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }finally{await context.close();}
 });

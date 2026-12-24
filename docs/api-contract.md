@@ -47,3 +47,16 @@ Chat request/response and 401/404/422/429/503 behavior: [Phase 5 chat](phase5-ch
 
 
 Phase 6: public `POST /api/matches/:id/ask` accepts `{question}` and returns `{answer}`. Questions are limited to 1-500 characters and Redis rate-limited by observed client IP; safe errors use 422/404/429/503. Supported answers include an `X-Match-Seq` snapshot cursor (CORS-exposed); unsupported requests return a factual-data refusal. `GET /api/matches/:id/commentary?since=0` returns ascending `{commentary:[{ballSeq,text,source}]}` with a nonnegative safe-integer cursor. This is a ball cursor, so refresh from the oldest displayed ball to recover late commentary. `GET /api/matches/:id/ai` returns aggregate `{jobs:[{status,count}]}`. Commentary WebSocket events carry `ballSeq` and `eventId`; prerequisite balls are sent first and commentary does not consume ball sequences. Grounding and worker details: [Phase 6](phase6-ai.md).
+
+
+## Additive final-roadmap endpoints
+
+Existing mandatory endpoints/payloads are preserved.
+
+- `GET /api/matches/:id/commentary?since=0&limit=40`: ascending saved commentary, including `generationMode` (`natural` or legacy `selection`). Limit is optional, 1-200; omitted limit retains full cursor replay.
+- `GET /api/matches/:id/summaries?before=<innings>`: latest ten summaries, each exactly three `highlights`; `pending` and `nextBefore` support preparation feedback and older history. Missing match 404, malformed cursor 422.
+- `GET /api/matches/:id/push/config`: enabled flag and public VAPID key only; no-store.
+- `POST /api/matches/:id/push/subscriptions`: authenticated fan, standard browser subscription JSON (`endpoint`, `keys`, optional `expirationTime`); 201 `{id}` or idempotent 200. Invalid subscription 422, role 403, conflicting browser ownership 409, unconfigured service 503.
+- `DELETE /api/matches/:id/push/subscriptions/:subscriptionId`: authenticated owner-only removal, idempotent 204; no endpoint/key disclosure.
+
+Push is generated only from committed future wickets after the opt-in snapshot. Pending deliveries use leases/retries, stale wickets expire, 404/410 removes expired devices, and the service worker deduplicates event IDs. An `innings_summary` WebSocket event updates the saved history; it has its own match-event cursor and does not replace the delivery sequence.

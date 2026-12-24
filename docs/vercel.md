@@ -38,3 +38,6 @@ The current local result is 43 regular tests plus lint; configuration instance v
 
 
 The Neon connection adapter preserves non-TLS driver query options, enables pg channel binding and enforces `sslmode=verify-full`; malformed or pooled direct settings fail with a redacted configuration error. Tests verify native connection precedence, verified TLS, preserved channel-binding options, pooled rejection and no credential-bearing parse error. These are functional configuration tests, not a live Neon connection test. Neon and Vercel account connections/project linkage remain required before accessing or migrating the chosen hosted database.
+
+
+Private runtime configuration now also permits VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT. Generate once in ignored backend/.env using `npm --prefix backend run configure:push`; the guarded sync helper includes configured values. Notification delivery shares the publisher Daemon and never blocks its outbox loop. See [current deployment gates](deployment.md) and [security details](security.md).

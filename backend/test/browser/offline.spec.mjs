@@ -86,3 +86,37 @@ test('production PWA reloads saved public scorecard offline and replays every mi
         await mkdir(new URL('../../load-results/',import.meta.url),{recursive:true});await writeFile(new URL('../../load-results/offline-pwa.json',import.meta.url),JSON.stringify(report,null,2));
     }finally{await context.close();}
 });
+
+
+test('production service worker deduplicates wicket push receipts and opens the live match',async({browser})=>{
+    const context=await browser.newContext({permissions:['notifications']});
+    try{
+        const page=await context.newPage();await page.goto(origin);
+        await page.waitForFunction(()=>navigator.serviceWorker.controller);
+        const worker=context.serviceWorkers()[0];expect(Boolean(worker)).toBe(true);
+        const accepted=await worker.evaluate(async()=>{
+            const shown=[];let opened=0;const original=self.registration.showNotification.bind(self.registration);
+            self.registration.showNotification=async(title,options)=>{shown.push({title,...options});};
+            self.clients.matchAll=async()=>[];self.clients.openWindow=async url=>{if(url==='/')opened++;};
+            // Deliver real PushEvent objects through the installed worker handler.
+            async function push(eventId){
+                const e=new PushEvent('push',{data:JSON.stringify({eventId,body:'Stored batter is out. Score 12/1 after 1.0 overs.'})});
+                let done;Object.defineProperty(e,'waitUntil',{value:p=>{done=p;}});self.dispatchEvent(e);await done;
+            }
+            await push('wicket-8-20');await push('wicket-8-20');await push('wicket-8-19');
+            const click=new Event('notificationclick');Object.defineProperty(click,'notification',{value:{close(){},data:{url:'https://untrusted.example'}}});
+            let clicked;Object.defineProperty(click,'waitUntil',{value:p=>{clicked=p;}});self.dispatchEvent(click);await clicked;
+            self.registration.showNotification=original;
+            return {shown,opened};
+        });
+        expect(accepted.shown).toHaveLength(2);
+        expect(accepted.shown.map(n=>n.tag)).toEqual(['wicket-8-20','wicket-8-19']);
+        expect(accepted.shown.every(n=>n.silent&&n.data.url==='/')).toBe(true);expect(accepted.opened).toBe(1);
+        // A later delivery checks durable receipts before showing the same event.
+        const duplicate=await worker.evaluate(async()=>{
+            let count=0;self.registration.showNotification=async()=>{count++;};
+            const e=new PushEvent('push',{data:JSON.stringify({eventId:'wicket-8-20',body:'Duplicate'})});
+            let done;Object.defineProperty(e,'waitUntil',{value:p=>{done=p;}});self.dispatchEvent(e);await done;return count;
+        });expect(duplicate).toBe(0);
+    }finally{await context.close();}
+});

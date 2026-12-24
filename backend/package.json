@@ -25,7 +25,9 @@
     "start": "node src/server.mjs",
     "simulator": "node src/workers/simulator.mjs",
     "publisher": "node src/workers/publisher.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "configure:push": "node scripts/configure-push.mjs",
+    "configure:admin": "powershell -NoProfile -File scripts/configure-admin.ps1"
   },
   "dependencies": {
     "argon2": "0.45.3",
@@ -35,6 +37,7 @@
     "jose": "6.3.1",
     "pg": "^8.23.1",
     "redis": "6.4.0",
+    "web-push": "4.0.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {

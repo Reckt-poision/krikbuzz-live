@@ -7,7 +7,8 @@ import {summaryContext,renderSummary} from '../domain/summaryText.mjs';
 export async function enqueueCompletedSummaries(db){
     const result=await db.query(`INSERT INTO ai_jobs(job_type,ball_id)
         SELECT 'innings_summary',b.id FROM balls b JOIN innings i ON i.id=b.innings_id
-        WHERE i.status='completed' AND b.payload->>'inningsComplete'='true' ON CONFLICT DO NOTHING`);
+        WHERE i.status='completed' AND b.payload->>'inningsComplete'='true'
+        AND NOT EXISTS(SELECT 1 FROM ai_jobs j WHERE j.job_type='innings_summary' AND j.ball_id=b.id) ON CONFLICT DO NOTHING`);
     return result.rowCount;
 }
 export async function runInningsSummaryJob(db,provider){

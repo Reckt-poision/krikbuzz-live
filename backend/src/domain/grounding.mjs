@@ -1,0 +1,13 @@
+export const refusal = "I can't answer that from the available match data.";
+export const intents = ['score','top_scorer','run_rate','wickets','over','extras','recent','target','highest_over','result','unsupported'];
+export function commentaryChoices(ball) {
+    const score=`${ball.score.runs}/${ball.score.wickets} after ${ball.score.overs} overs`;
+    const action=ball.wicket ? `${ball.striker} is dismissed (${ball.wicketType})`
+        : ball.extraType ? `${ball.striker}'s delivery adds ${ball.runs} runs including ${ball.extras} ${ball.extraType} extras`
+        : `${ball.striker} scores ${ball.batterRuns} runs`;
+    return [`${action}; the score is ${score}.`,`${action}, taking the score to ${score}.`];
+}
+export function validateChoice(result, choices) {
+    if (!result || typeof result.text!=='string' || !choices.includes(result.text)) throw new Error('AI_UNGROUNDED_OUTPUT');
+    return result.text;
+}

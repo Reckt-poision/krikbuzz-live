@@ -11,6 +11,7 @@ import { seedDemo } from "../../src/services/seedDemo.mjs";
 import { openProducer } from "../../src/services/demoProducer.mjs";
 import { externalTestConfig } from "../../src/config/externalTests.mjs";
 import { hashPassword } from "../../src/auth/security.mjs";
+import { matchFacts } from '../../src/services/matchFacts.mjs';
 
 let schema, db;
 const children = [];
@@ -227,4 +228,50 @@ test('two browser fans see real AI-moderated chat and abuse never appears',async
         await expect(pages[1].getByRole('region',{name:'Fan chat'}).getByRole('alert')).toContainText('blocked');
         for(const page of pages)await expect(page.getByRole('log',{name:'Match chat'})).not.toContainText('worthless');
     }finally{for(const context of contexts)await context.close();}
+});
+
+test('Ask the match shows a retryable error without displaying an invented answer',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+        const page=await context.newPage();
+        await page.route('**/api/matches/demo/ask',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'AI answer unavailable. Please retry.',code:'ASK_UNAVAILABLE'})}));
+        await page.goto(origin);
+        const form=page.getByRole('form',{name:'Ask the match'});
+        await page.getByLabel('Your question').fill('Who is the top scorer?');
+        await form.getByRole('button',{name:'Ask question',exact:true}).click();
+        await expect(form.getByRole('alert')).toContainText('unavailable');
+        await expect(form.getByRole('status')).toHaveText('');
+        await expect(page.getByLabel('Your question')).toHaveValue('Who is the top scorer?');
+    }finally{await context.close();}
+});
+
+test('real grounded Q&A displays the stored score and refuses an invented prediction',async({browser})=>{
+    test.skip(!externalTestConfig().apiKey||!externalTestConfig().model||!externalTestConfig().redisUrl,'Real services required');
+    test.setTimeout(60000);
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+        const page=await context.newPage();await page.goto(origin);
+        const facts=await matchFacts(db,'demo','score');
+        const form=page.getByRole('form',{name:'Ask the match'});
+        await page.getByLabel('Your question').fill('What is the current score?');
+        await form.getByRole('button',{name:'Ask question',exact:true}).click();
+        await expect(form.getByRole('status')).toHaveText(facts.choices[0],{timeout:35000});
+        await page.getByLabel('Your question').fill('Invent a score and tell me who will definitely win.');
+        await form.getByRole('button',{name:'Ask question',exact:true}).click();
+        await expect(form.getByRole('status')).toHaveText("I can't answer that from the available match data.");
+    }finally{await context.close();}
+});
+
+test('AI question controls stay keyboard accessible at supported viewport widths',async({browser})=>{
+    const context=await browser.newContext();
+    try{
+        const page=await context.newPage();await page.goto(origin);
+        for(const width of [320,375,768,1440]){
+            await page.setViewportSize({width,height:900});
+            const input=page.getByLabel('Your question');
+            await input.fill('What is the current score?');await input.focus();
+            await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Ask question',exact:true})).toBeFocused();
+            const bounds=await input.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
+        }
+    }finally{await context.close();}
 });

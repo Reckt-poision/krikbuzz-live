@@ -7,6 +7,24 @@ export function createDemoRouter(db) {
         FROM matches m JOIN teams t1 ON t1.id=m.team1_id JOIN teams t2 ON t2.id=m.team2_id
         WHERE m.public_id=$1 OR m.id::text=$1`, [id]);
     const missing = res => res.status(404).json({ detail: "Match not found", code: "MATCH_NOT_FOUND" });
+    router.get('/:id/commentary',async(req,res,next)=>{
+        const since=req.query.since??'0';
+        if(typeof since!=='string'||!/^\d+$/.test(since)||!Number.isSafeInteger(Number(since)))return res.status(422).json({detail:'Invalid commentary cursor',code:'INVALID_CURSOR'});
+        try{
+            const match=(await find(req.params.id)).rows[0];if(!match)return missing(res);
+            const rows=(await db.query(`SELECT b.seq AS "ballSeq",c.text,c.source FROM commentary c JOIN balls b ON b.id=c.ball_id
+                WHERE b.match_id=$1 AND b.seq>$2 ORDER BY b.seq`,[match.id,since])).rows;
+            res.set('Cache-Control','no-store').json({commentary:rows.map(row=>({...row,ballSeq:Number(row.ballSeq)}))});
+        }catch(error){next(error);}
+    });
+    router.get('/:id/ai',async(req,res,next)=>{
+        try{
+            const match=(await find(req.params.id)).rows[0];if(!match)return missing(res);
+            const rows=(await db.query(`SELECT j.status,COUNT(*)::int AS count FROM ai_jobs j JOIN balls b ON b.id=j.ball_id
+                WHERE b.match_id=$1 GROUP BY j.status`,[match.id])).rows;
+            res.set('Cache-Control','no-store').json({jobs:rows});
+        }catch(error){next(error);}
+    });
     router.get("/:id/balls", async (req, res, next) => {
         const since = req.query.since ?? "0";
         if (typeof since !== "string" || !/^\d+$/.test(since) || !Number.isSafeInteger(Number(since))) {

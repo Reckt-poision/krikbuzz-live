@@ -1,0 +1,64 @@
+import {useEffect,useRef,useState} from 'react';
+import api from '../services/api';
+
+export default function MatchAI(){
+  const [balls,setBalls]=useState([]),[question,setQuestion]=useState(''),[answer,setAnswer]=useState('');
+  const [error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[feedError,setFeedError]=useState('');
+  const [answerSeq,setAnswerSeq]=useState(null);
+  const lines=useRef(new Map()),cursor=useRef(0),oldest=useRef(0);
+  useEffect(()=>{
+    let stopped=false,pending=false;
+    const controller=new AbortController();
+    function merge(incoming){
+      setBalls(current=>{
+        const all=new Map(current.map(ball=>[ball.seq,ball]));
+        for(const ball of incoming)all.set(ball.seq,{...ball,...(all.get(ball.seq)||{})});
+        const recent=[...all.values()].sort((a,b)=>a.seq-b.seq).slice(-40);
+        oldest.current=recent[0]?.seq||0;
+        for(const seq of lines.current.keys())if(seq<oldest.current)lines.current.delete(seq);
+        return recent.map(ball=>{
+          cursor.current=Math.max(cursor.current,ball.seq);
+          return lines.current.has(ball.seq)?{...ball,commentary:lines.current.get(ball.seq),commentarySource:'ai'}:ball;
+        });
+      });
+    }
+    async function refresh(){
+      if(stopped||pending)return;pending=true;
+      try{
+        const [history,commentary]=await Promise.all([api.get(`/matches/demo/balls?since=${cursor.current}`,{signal:controller.signal}),api.get(`/matches/demo/commentary?since=${Math.max(0,oldest.current-1)}`,{signal:controller.signal})]);
+        if(stopped)return;
+        for(const line of commentary.data.commentary)lines.current.set(line.ballSeq,line.text);
+        merge(history.data.balls);setLoading(false);setFeedError('');
+      }catch{if(!stopped){setLoading(false);setFeedError('Commentary history unavailable. Retrying…');}}
+      finally{pending=false;}
+    }
+    const ballEvent=event=>merge([event.detail]);
+    const event=event=>{
+      if(event.detail.type==='commentary'){lines.current.set(event.detail.ballSeq,event.detail.text);merge([]);}
+      if(event.detail.type==='ready')void refresh();
+    };
+    window.addEventListener('match-ball',ballEvent);window.addEventListener('match-event',event);
+    void refresh();const timer=setInterval(()=>void refresh(),5000);
+    return()=>{stopped=true;controller.abort();clearInterval(timer);window.removeEventListener('match-ball',ballEvent);window.removeEventListener('match-event',event);};
+  },[]);
+  async function ask(event){
+    event.preventDefault();setBusy(true);setError('');setAnswer('');setAnswerSeq(null);
+    try{const response=await api.post('/matches/demo/ask',{question});setAnswer(response.data.answer);setAnswerSeq(response.headers['x-match-seq']??null);}
+    catch(failure){setError(failure.response?.data?.detail||'Unable to answer. Please retry.');}
+    finally{setBusy(false);}
+  }
+  return <section className="prediction-panel" aria-labelledby="match-ai-title"><div>
+    <h2 id="match-ai-title">Ball-by-ball commentary</h2><p>Latest 40 deliveries. Factual fallback stays visible while AI is pending.</p>
+    {loading?<p>Loading deliveries…</p>:!balls.length?<p>No deliveries yet.</p>:null}
+    <p role="alert">{feedError}</p>
+    <ol aria-label="Ball commentary" style={{maxHeight:'26rem',overflowY:'auto',paddingInlineStart:'1.5rem'}}>
+      {[...balls].reverse().map(ball=><li key={ball.seq} style={{marginBottom:12}}><strong>Innings {ball.innings}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?'AI-selected grounded commentary':'Factual fallback · AI pending'}</small></li>)}
+    </ol>
+  </div><form onSubmit={ask} aria-labelledby="ask-title"><h2 id="ask-title">Ask the match</h2>
+    <p>Ask about the current innings: score, top scorer, run rate, extras or target.</p>
+    <label htmlFor="match-question">Your question</label>
+    <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} style={{display:'block',width:'100%',padding:12,margin:'12px 0',font:'inherit'}} />
+    <button className="account-button" type="submit" disabled={busy||!question.trim()}>{busy?'Checking match facts…':'Ask question'}</button>
+    <p role="status" aria-live="polite">{answer}</p>{answerSeq!==null&&<small>Snapshot at delivery {answerSeq}</small>}<p role="alert">{error}</p>
+  </form></section>;
+}

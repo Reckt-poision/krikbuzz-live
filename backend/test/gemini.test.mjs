@@ -40,3 +40,11 @@ test('moderation concurrency is bounded and queued requests resume without leaki
     assert.ok((await Promise.all(jobs)).every(result=>result.allowed));
     assert.equal(provider.stats().active,0);assert.equal(provider.stats().queued,0);
 });
+
+test('Retry-After longer than the request budget is propagated without an early retry',async()=>{
+    let calls=0;
+    const provider=createGemini({config:{apiKey:'unit-test-only',model:'unit-test-only'},delay:async()=>{assert.fail('Must not retry before Retry-After');},
+        fetchImpl:async()=>{calls++;return {ok:false,status:429,headers:{get:()=> '60'}};}});
+    await assert.rejects(provider.moderate('test'),error=>error.message==='AI_HTTP_429'&&error.retryAfterMs===60000);
+    assert.equal(calls,1);
+});

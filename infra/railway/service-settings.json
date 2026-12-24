@@ -14,6 +14,12 @@
       "publicDomain": false,
       "replicas": 1
     },
+    "ai": {
+      "startCommand": "node src/workers/ai.mjs",
+      "publicDomain": false,
+      "replicas": 1,
+      "requiresPrivateCredentialsFile": "/app/.env"
+    },
     "publisher": {
       "startCommand": "node src/workers/publisher.mjs",
       "publicDomain": false,

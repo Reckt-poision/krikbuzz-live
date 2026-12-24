@@ -17,6 +17,7 @@ import api from "./services/api";
 import AuthPanel from "./components/AuthPanel";
 import PredictionPanel from "./components/PredictionPanel";
 import ChatPanel from "./components/ChatPanel";
+import MatchAI from './components/MatchAI';
 import { useDemoMatch } from "./hooks/useDemoMatch";
 
 import "./App.css";
@@ -254,6 +255,7 @@ function App() {
 
         <PredictionPanel user={user} />
         <ChatPanel user={user} />
+        <MatchAI />
         {/* QUICK STATS */}
         <section className="stats-grid">
 

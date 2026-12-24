@@ -1,0 +1,41 @@
+import {refusal} from '../domain/grounding.mjs';
+
+// A coherent, read-only snapshot. Models never produce SQL or choose table names.
+export async function matchFacts(db, id, intent) {
+    const client=await db.connect();
+    try{
+        await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+        const match=(await client.query('SELECT * FROM matches WHERE public_id=$1 OR id::text=$1',[id])).rows[0];
+        if(!match){await client.query('COMMIT');return null;}
+        const innings=(await client.query('SELECT * FROM innings WHERE match_id=$1 ORDER BY innings_number DESC LIMIT 1',[match.id])).rows[0];
+        const seq=Number(match.last_seq),scope=`Current innings ${innings?.innings_number||1}`;
+        let text=refusal;
+        if(innings){
+            const balls=Number(innings.legal_balls),runs=Number(innings.total_runs),wickets=Number(innings.wickets);
+            const overs=`${Math.floor(balls/6)}.${balls%6}`;
+            if(intent==='score')text=`${scope}: ${runs}/${wickets} after ${overs} overs.`;
+            if(intent==='run_rate')text=`${scope}: run rate ${(balls?runs*6/balls:0).toFixed(2)}.`;
+            if(intent==='wickets')text=`${scope}: ${wickets} wickets lost.`;
+            if(intent==='over')text=`${scope}: ${overs} legal overs completed.`;
+            if(intent==='top_scorer'){
+                const leaders=(await client.query(`SELECT p.name,s.runs_scored FROM scorecards s JOIN players p ON p.id=s.player_id
+                    WHERE s.innings_id=$1 AND p.team_id=$2 AND (s.balls_faced>0 OR s.runs_scored>0)
+                    ORDER BY s.runs_scored DESC,p.id`,[innings.id,innings.batting_team_id])).rows;
+                if(leaders.length){const top=leaders.filter(p=>p.runs_scored===leaders[0].runs_scored);text=`${scope}: ${top.map(p=>p.name).join(', ')} ${top.length>1?'are joint top scorers':'is the top scorer'} with ${leaders[0].runs_scored} runs.`;}
+            }
+            if(intent==='extras'){const row=(await client.query('SELECT COALESCE(SUM(extras),0)::int AS n FROM deliveries WHERE innings_id=$1',[innings.id])).rows[0];text=`${scope}: ${row.n} extras.`;}
+            if(intent==='recent'){const recent=(await client.query('SELECT payload FROM balls WHERE innings_id=$1 ORDER BY seq DESC LIMIT 6',[innings.id])).rows.reverse();if(recent.length)text=`${scope}, recent deliveries: ${recent.map(r=>r.payload.outcome).join(', ')}.`;}
+            if(intent==='target'&&innings.target!==null)text=`${scope}: target ${innings.target}; ${Math.max(0,innings.target-runs)} runs required from ${Math.max(0,Number(match.max_overs||0)*6-balls)} legal balls.`;
+            if(intent==='highest_over'){
+                const rows=(await client.query(`SELECT over_number,SUM(runs_scored+extras)::int AS runs FROM deliveries
+                    WHERE innings_id=$1 GROUP BY over_number ORDER BY runs DESC,over_number`,[innings.id])).rows;
+                if(rows.length)text=`${scope}: highest scoring over${rows.filter(r=>r.runs===rows[0].runs).length>1?'s':''} ${rows.filter(r=>r.runs===rows[0].runs).map(r=>r.over_number).join(', ')} with ${rows[0].runs} runs (including any partial current over).`;
+            }
+            if(intent==='result'){
+                const result=(await client.query('SELECT c.result,t.name,c.cycle_no FROM demo_cycles c LEFT JOIN teams t ON t.id=c.winner_team_id WHERE c.match_id=$1 ORDER BY cycle_no DESC LIMIT 1',[match.id])).rows[0];
+                if(result)text=`Last completed cycle ${result.cycle_no}: ${result.name?result.name+' — ':''}${result.result}.`;
+            }
+        }
+        await client.query('COMMIT');return {seq,choices:[text]};
+    }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
+}

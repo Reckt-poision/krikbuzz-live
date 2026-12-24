@@ -2,7 +2,7 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
-The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat is implemented; per-ball AI commentary and grounded Q&A remain Phase 6 work. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
+The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. The complete Phase 7 product-quality audit is next. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
 ## Native development
 
@@ -31,6 +31,7 @@ npm run dev:backend
 npm run dev:frontend
 npm run dev:simulator
 npm run dev:publisher
+npm run dev:ai
 ```
 
 Open http://localhost:5173. The API defaults to port 5000. Vite proxies `/api` and `/ws` to that port. For another backend port, set `API_PROXY_TARGET` in `frontend/.env.local`; see `frontend/.env.example`. `VITE_*` values are public browser configuration, so never put secrets in them.
@@ -41,7 +42,7 @@ Health: `GET http://localhost:5000/api/health` returns HTTP 200 and exactly `{"s
 
 ## Local Docker Compose
 
-Requires Docker Engine/Desktop and Compose. Copy the root `.env.example` to `.env` only if no root `.env` exists, then supply `POSTGRES_PASSWORD` and a randomly generated `JWT_SECRET` of at least 32 bytes. If the file exists, add values without overwriting existing secrets. There is no built-in signing secret or administrator password.
+Requires Docker Engine/Desktop and Compose. The ignored `backend/.env` must provide `LLM_API_KEY` and `LLM_MODEL`; API/AI services mount that file read-only, and secrets are excluded from images. Copy the root `.env.example` to `.env` only if no root `.env` exists, then supply `POSTGRES_PASSWORD` and a randomly generated `JWT_SECRET` of at least 32 bytes. If the file exists, add values without overwriting existing secrets. There is no built-in signing secret or administrator password.
 
 ```sh
 docker compose config --quiet
@@ -49,7 +50,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-Open http://localhost:5173. Services are PostgreSQL, Redis, API, independent simulator, outbox publisher and the Vite development frontend, with health-based dependencies and separate persistent volumes. PostgreSQL binds to loopback port 5433 and Redis to 6380 by default. Override `API_PORT` if a native backend already uses 5000. Native browser origins are configured in `backend/.env`; Compose derives them from `WEB_PORT`.
+Open http://localhost:5173. Services are PostgreSQL, Redis, API, independent simulator, outbox publisher, AI worker and the Vite development frontend, with health-based dependencies and separate persistent volumes. PostgreSQL binds to loopback port 5433 and Redis to 6380 by default. Override `API_PORT` if a native backend already uses 5000. Native browser origins are configured in `backend/.env`; Compose derives them from `WEB_PORT`.
 
 An empty volume initializes with the legacy baseline. The API then runs versioned migrations and the idempotent demo seed before startup. This database is separate from native PostgreSQL. `docker compose down` retains the named volumes. The publisher sends committed event notifications through Redis; durable ball history remains in PostgreSQL.
 
@@ -72,6 +73,8 @@ npm --prefix backend run test:integration
 npm --prefix backend run test:load
 # Explicitly measure SQL recovery only when Redis is unavailable (does not close the Redis gate):
 npm --prefix backend run test:load -- --sql-only
+# Real 100-ball AI coverage with 50 live clients (requires Gemini/Redis in backend/.env):
+npm --prefix backend run test:load -- --with-ai
 # Optional native stack check (starts temporary API/Vite processes):
 npm --prefix backend run test:smoke
 ```
@@ -84,7 +87,7 @@ Use **Sign in → Create an account** in the navbar. Signup always creates a fan
 
 All existing match/team/player/innings/delivery writes and simulator start/stop routes require a current administrator role. `POST /api/matches/demo/simulate` queues a delivery request for the independent producer and returns 202; it does not start a missing worker. Legacy mutations cannot change demo scores or innings. See [account setup and authentication](docs/auth.md) for restricted admin creation and API details.
 
-The producer defaults to one delivery every two seconds (`SIMULATOR_INTERVAL_MS`, 1000–3000). A dedicated PostgreSQL advisory lock permits one owner per demo; a transaction commits each delivery, scorecard, sequence, RNG state, outbox event and commentary job together. It resumes stored state after restart, switches teams for the chase, records a winner/tie and begins a new cycle. Global ball and innings sequences never reset. `GET /api/matches/demo` exposes heartbeat, current state and the last cycle result; `GET /api/matches/demo/balls?since=0` returns all recorded balls in sequence order. Commentary currently uses deterministic fallback text; AI jobs are queued for a later worker.
+The producer defaults to one delivery every two seconds (`SIMULATOR_INTERVAL_MS`, 1000–3000). A dedicated PostgreSQL advisory lock permits one owner per demo; a transaction commits each delivery, scorecard, sequence, RNG state, outbox event and commentary job together. It resumes stored state after restart, switches teams for the chase, records a winner/tie and begins a new cycle. Global ball and innings sequences never reset. `GET /api/matches/demo` exposes heartbeat, current state and the last cycle result; `GET /api/matches/demo/balls?since=0` returns all recorded balls in sequence order. The independent AI worker completes persisted commentary jobs without blocking scoring. Gemini selects a factual ball-only alternative; fallback remains visibly labelled until it arrives. Ask the match answers from a stored-data snapshot and refuses unsupported questions; see [Phase 6 grounding and verification](docs/phase6-ai.md).
 
 The dashboard subscribes to `/ws?matchId=demo&since=N`, keeps its snapshot/cursor together in memory, ignores duplicates and reconnects with exponential backoff and jitter. It displays connection state and refreshes scorecards across innings without allowing a late response to overwrite a newer delivery. The hub reads history in bounded pages, serializes each client's sender and bounds transport buffering. Slow clients close and resume from their accepted cursor. `GET /api/realtime` exposes replay/recovery counts and Redis readiness.
 
@@ -106,8 +109,8 @@ The old bare `/ws` connection now requires `matchId`; legacy simulator broadcast
 
 See [implementation status](docs/implementation-status.md), [decisions](docs/decisions.md) and [API contract](docs/api-contract.md).
 
-The current acceptance audit is in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Upstash/Gemini tests read `REDIS_TEST_URL`, `LLM_API_KEY` and `LLM_MODEL` exclusively from ignored `backend/.env`; `npm --prefix backend run test:external` prints redacted results or missing variable names. Phase 3 real Redis acceptance is now verified locally; Gemini feature acceptance remains pending. See [Railway preparation](docs/railway.md) for the production image and service settings; this repository currently has no Git origin and has not been publicly deployed.
+The current acceptance audit is in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Upstash/Gemini tests read `REDIS_TEST_URL`, `LLM_API_KEY` and `LLM_MODEL` exclusively from ignored `backend/.env`; `npm --prefix backend run test:external` prints redacted results or missing variable names. Phase 3 real Redis acceptance is now verified locally; Gemini moderation, commentary coverage and grounded Q&A pass locally. See [Railway preparation](docs/railway.md) for the production image and service settings; this repository currently has no Git origin and has not been publicly deployed.
 
 Phase 3 redacted evidence: [load report](docs/phase3-load-report.json) and [realtime verification](docs/phase3-realtime.md). The local real Upstash run delivered 5000 exact messages to 50 clients, with a maximum sampled connected latency of 158 ms and exact catch-up for ten reconnecting clients. This does not establish a public deployment SLA.
 
-[Phase 5 chat verification](docs/phase5-chat.md): real Gemini abuse rejection, Redis rolling limits and two-fan browser flow pass locally. The user-authorized Flash-Lite model setting and credentials remain in ignored backend/.env. Phase 6 commentary/Q&A and public deployment remain unfinished.
+[Phase 5 chat verification](docs/phase5-chat.md): real Gemini abuse rejection, Redis rolling limits and two-fan browser flow pass locally. The user-authorized Flash-Lite model setting and credentials remain in ignored backend/.env. Phase 6 commentary/Q&A pass locally; Phase 7 complete product quality and public deployment remain open.

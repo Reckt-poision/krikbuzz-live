@@ -1,0 +1,47 @@
+{
+  "status": "VERIFIED local real Redis load",
+  "transport": "Real Redis + PostgreSQL",
+  "environment": "local isolated schema; not public deployment",
+  "clients": 50,
+  "newBalls": 100,
+  "targetIntervalMs": 2000,
+  "sameProcessClock": true,
+  "timestampBasis": "stored occurredAt near commit",
+  "publishedEvents": 233,
+  "publishRetries": 0,
+  "aiRetries": 31,
+  "latencyMs": {
+    "samples": 4970,
+    "p50": 70,
+    "p95": 144,
+    "p99": 311,
+    "max": 315
+  },
+  "maxInterBallGapMs": 2020,
+  "reconnectedClients": 10,
+  "maxCatchupMs": 9,
+  "exactClientDeliveries": 5000,
+  "hub": {
+    "connections": 60,
+    "sentBalls": 5000,
+    "replayedBalls": 30,
+    "recoveredBalls": 750,
+    "reconciliations": 394,
+    "slowDisconnects": 0,
+    "errors": 0,
+    "maxLiveCommitToSendMs": 315,
+    "activeConnections": 50,
+    "subscribedMatches": 1
+  },
+  "aiCommentary": 100,
+  "aiProvider": {
+    "requests": 131,
+    "attempts": 207,
+    "retries": 76,
+    "failures": 31,
+    "active": 0,
+    "queued": 0
+  },
+  "publishedBalls": 100,
+  "finishedAt": "2026-12-24T03:02:53.975Z"
+}

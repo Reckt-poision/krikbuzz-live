@@ -1,8 +1,8 @@
 # Krikbuzz Live development progress
 
-Audit date: 23 December 2026. Stack: React/JavaScript, Express/Node, PostgreSQL, ws, Redis; Gemini is required for later AI phases. The attached roadmap is the acceptance plan, adapted to this stack. Existing code and uncommitted Phase 2/3 work are preserved.
+Updated: 24 December 2026. Stack: React/JavaScript, Express/Node, PostgreSQL, ws, Redis and Gemini. The attached roadmap is adapted to this stack.
 
-Current phase: **IN PROGRESS — earliest outstanding verification gates in Phases 0–3**. No later feature phase is being marked complete or bypassed.
+Current phase: **Phase 6 VERIFIED locally; Phase 7 product-quality acceptance is next**. Phases 1-6 have local evidence. Container startup, hosted CI, Railway deployment and the public latency gate remain unresolved external gates. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
 
 | Phase | Status | Actual implementation and remaining acceptance |
 |---|---|---|
@@ -12,9 +12,9 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 | 3 Realtime/replay | VERIFIED | Local real Upstash interruption/recovery, 50-client/100-new-ball load, exact reconnect replay and browser innings-transition recovery pass. Public measurements remain Phase 8. |
 | 4 Predictions/leaderboard | VERIFIED | Atomic submission/delivery locks, scoring/void rules, durable live leaderboard/window events and responsive fan panel pass local acceptance. |
 | 5 Chat/moderation | VERIFIED | Real Gemini moderation, atomic Redis rolling limit, approved-only durable fan-out/history and two-fan browser chat pass locally. |
-| 6 Commentary/Q&A | PENDING | Gemini connectivity/moderation are verified; the per-ball worker, 100-ball AI coverage and grounded Ask API remain unimplemented. |
-| 7 Responsive frontend | IN PROGRESS | Dashboard/auth/demo reconnect UI exists. Prediction/chat/Ask panels, complete loading/error UX and width/accessibility/browser acceptance remain pending. |
-| 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. No remote, public URL, hosting configuration, provider verification or release. |
+| 6 Commentary/Q&A | VERIFIED locally | Durable leased worker, 100 real AI-selected grounded lines, stored-data Q&A/refusal and browser acceptance pass. Provider quota retries remain an operational consideration. |
+| 7 Responsive frontend | IN PROGRESS | Prediction/chat/commentary/Ask panels and selected responsive/keyboard checks pass. Complete product-wide loading, empty, error, accessibility and responsive audit remains next. |
+| 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. Railway blueprint prepared and real providers verified locally; no remote, linked project, public URL or release. |
 | 9 G1/G2/bonuses | PENDING | Gated on mandatory acceptance; no two-hub proof, AI highlights, PWA/push/voice. |
 
 ## Evaluation readiness
@@ -26,8 +26,8 @@ Current phase: **IN PROGRESS — earliest outstanding verification gates in Phas
 | M3 | VERIFIED | Local real Upstash 50-client/100-new-ball acceptance passes; public deployment SLA remains unverified. |
 | M4 | VERIFIED | HTTP races/idempotence/rollback, real Redis events and two-fan browser acceptance pass. |
 | M5 | VERIFIED | Real-provider 422 abuse rejection, 429 rolling limit, approved-only fan-out and two-fan browser chat pass locally. |
-| M6 | PENDING | Real AI moderation is verified; per-ball commentary/Q&A remain unfinished. Fallback is not AI. |
-| M7 | IN PROGRESS | Partial UI, missing fan flows and browser/responsive verification. |
+| M6 | VERIFIED locally | Every ball in the 100-ball sample has real Gemini-selected commentary; grounded snapshot answers/refusals pass. Exact-choice validation prevents invented content; fallback is visibly separate. |
+| M7 | IN PROGRESS | Fan flows exist with eight browser checks; the full product-quality acceptance audit remains open. |
 | G1 / G2 / bonuses | PENDING | Mandatory gates not met. |
 
 ## Audit evidence
@@ -106,3 +106,14 @@ Added bounded retry/backoff for transient provider/transport failures, strict de
 Verification: 38 regular tests and 5 HTTP contracts pass; 7 integration cases pass including real Upstash/Gemini chat; 5 browser cases pass including approved/blocked real AI chat in two fan contexts and draft preservation on 503. Browser fixture advisory locks were isolated to avoid collisions with concurrent scoring integration; seed accounts now allow each worker to start independently. The real chat integration admitted five clean messages, rejected the sixth with 429 and blocked abuse with 422, with zero provider failures. An earlier passing run used one bounded retry. Lint/build pass. Details: docs/phase5-chat.md.
 
 Latest earlier checkpoint: c5ec73c (unfinished chat). The completion commit includes this evidence; use git log -1 for its hash. Next implementation task: Phase 6 asynchronous commentary worker and grounded Ask API. M7 full product flow, hosted CI, containers, Railway/public URL and public latency verification remain open.
+
+
+## Phase 6 verified locally - 24 December 2026
+
+Migration 007 is applied locally. Added an independent durable commentary worker with fenced leases, retry/backoff, immutable per-ball results and transactional outbox events. Real Gemini chooses a complete factual alternative generated from that ball only; the UI explicitly labels AI-selected grounded commentary. Fallback never counts as AI coverage. Ask the match classifies questions with Gemini, computes fixed SQL facts in a coherent read-only snapshot, and validates a verbatim answer. Unsupported questions are refused; unavailable/invalid provider output yields a safe retryable error.
+
+The first 100-ball sample failed its coverage deadline; 95 lines were observed before failure, and its final count was not retained. A Q&A run during that busy sample hit provider HTTP 429. These failures were not counted as passes. Retry-After handling, durable quota backoff and partial-count reporting were improved. Final real Upstash/Gemini load passed with 100/100 validated AI lines, 5000 exact deliveries across 50 clients, 233 published events, no publisher retries/hub errors, and maximum connected latency 315 ms (p95 144 ms). Ten reconnects caught up exactly within 9 ms; maximum ball gap was 2020 ms. AI processing recovered 31 failed job attempts through durable retries, with 76 provider request retries. This verifies eventual coverage within the test drain deadline, not immediate AI text or a public capacity SLA. Redacted evidence: docs/phase6-load-report.json.
+
+Eight browser tests pass, including real Q&A compared to stored score, refusal of an invented prediction, two-fan moderated chat, retryable AI errors and keyboard controls at 320/375/768/1440 px. Regular tests: 40; HTTP contracts: 5; lint/build and native API/Vite/WebSocket smoke pass. Final integration totals are recorded in docs/phase6-ai.md. Credentials remain ignored and untracked. Railway/Compose worker configuration is prepared, not deployed or container-verified.
+
+Previous completion commit: a8f4171. The Phase 6 commit includes this evidence; use git log for its hash. Next: Phase 7 complete responsive, loading/empty/error and accessibility acceptance. Git origin/Railway linkage, Docker, hosted CI and public deployment checks remain genuine external blockers.

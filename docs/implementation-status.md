@@ -89,3 +89,10 @@ Prediction API, atomic first-attempt locks, per-fan uniqueness, scoring/voids, e
 ## Phase 5 ? locally verified
 
 Real Gemini moderation now passes using the user-authorized Flash-Lite configuration. Atomic Redis five-per-ten-second limiting, blocked/unchecked-message privacy, transactional approved chat events, history, responsive UI and two-fan browser flow pass. Added bounded provider retries/concurrency and proved slow moderation does not block scoring. Seven integration cases, five browser cases, 38 regular tests and five contract tests pass. See `phase5-chat.md`; Phase 6 commentary/Q&A remain pending.
+
+
+## Phase 6 - locally verified
+
+Independent commentary worker, recoverable fenced leases, immutable AI results, transactional event publication, cursor-based history and late UI merging are implemented. Gemini selects a factual alternative verbatim; the UI labels this constraint and distinguishes pending fallback. Ask the match uses an allowlisted intent and fixed SQL snapshot, validates exact factual output, refuses unsupported requests and fails safely on provider outage.
+
+Real Upstash/Gemini coverage passed for 100 balls and 50 fans: all 100 AI lines validated, all 5000 client deliveries exact, maximum connected latency 315 ms. Provider quota errors required durable retries; the earlier failed coverage attempt remains documented. Eight browser tests and native smoke pass. See phase6-ai.md and phase6-load-report.json. Phase 7 full product-quality audit is next; no public deployment or hosted CI/container result is claimed.

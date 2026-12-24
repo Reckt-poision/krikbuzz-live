@@ -21,6 +21,7 @@ import { createDemoRouter } from "./routes/matchStateRoutes.mjs";
 import { createPredictionRouter } from "./routes/predictionRoutes.mjs";
 import { createChatRouter } from "./routes/chatRoutes.mjs";
 import { createGemini } from "./services/gemini.mjs";
+import { createAskRouter } from "./routes/askRoutes.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -35,7 +36,9 @@ const auth = createAuth({ db: pool, tokens: createTokenService({
 app.use("/api/auth", auth.router);
 app.use("/api/matches", createPredictionRouter(pool, auth));
 let bus;
-app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:createGemini()}));
+const aiProvider=createGemini();
+app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));
+app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
 app.use("/api", auth.guardWrites);
 app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);

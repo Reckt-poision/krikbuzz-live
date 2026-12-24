@@ -8,6 +8,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:simulator": "npm --prefix backend run simulator",
     "dev:publisher": "npm --prefix backend run publisher",
+    "dev:ai": "npm --prefix backend run ai",
     "test": "npm --prefix backend test",
     "lint": "npm --prefix backend run check && npm --prefix frontend run lint",
     "build": "npm --prefix frontend run build"

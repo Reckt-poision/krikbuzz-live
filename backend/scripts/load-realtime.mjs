@@ -13,14 +13,19 @@ import { createRedisBus } from "../src/services/redisBus.mjs";
 import { publishOutbox } from "../src/services/outbox.mjs";
 import { createRealtimeHub } from "../src/services/realtime.mjs";
 import { createDemoRouter } from "../src/routes/matchStateRoutes.mjs";
+import { createGemini } from '../src/services/gemini.mjs';
+import { runCommentaryJob } from '../src/services/commentary.mjs';
+import { commentaryChoices } from '../src/domain/grounding.mjs';
 import { createHttpApp, installErrorHandlers } from "../src/http.mjs";
 
 const sqlOnly = process.argv.includes("--sql-only");
+const withAI=process.argv.includes('--with-ai');
 const report = { status: "IN PROGRESS", transport: sqlOnly ? "PostgreSQL reconciliation only" : "Real Redis + PostgreSQL",
     environment: "local isolated schema; not public deployment", clients: 50, newBalls: 100,
     targetIntervalMs: 2000, sameProcessClock: true, timestampBasis: "stored occurredAt near commit" };
 const clients = [], latencies = [], catchups = [], committedAt = [];
 let db, schema, owner, bus, hub, server, failed = false, publisherTimer, publisherJob;
+let aiStopping=false,aiTasks=[];const provider=withAI?createGemini():null;
 
 async function until(predicate, message, timeout = 10000) {
     const deadline = Date.now() + timeout;
@@ -28,7 +33,8 @@ async function until(predicate, message, timeout = 10000) {
     throw new Error(message);
 }
 try {
-    const { redisUrl } = externalTestConfig();
+    const { redisUrl,apiKey,model } = externalTestConfig();
+    if(withAI&&(!apiKey||!model))throw new Error('MISSING_AI_CONFIGURATION');
     if (!sqlOnly && !redisUrl) throw new Error("MISSING_REDIS_TEST_URL");
     if (!sqlOnly) {
         bus = createRedisBus({ url: redisUrl, prefix: `krikbuzz:load:${randomBytes(12).toString("hex")}:` });
@@ -91,6 +97,11 @@ try {
         }, 100);
     }
     const start = performance.now();
+    if(withAI){
+        report.aiRetries=0;
+        async function processAI(){while(!aiStopping){try{if(!await runCommentaryJob(db,provider))await delay(100);}catch{report.aiRetries++;await delay(500);}}}
+        aiTasks=[processAI(),processAI()];
+    }
     for (let seq = 1; seq <= 100; seq++) {
         await delay(Math.max(0, start + (seq - 1) * 2000 - performance.now()));
         const ball = await owner.step();
@@ -111,12 +122,6 @@ try {
     const expected = (await response.json()).balls.map(ball => ball.seq);
     assert.deepEqual(expected, Array.from({ length: 100 }, (_, i) => i + 1), "STORED_SEQUENCE_FAILED");
     for (const client of clients) assert.deepEqual(client.sequences, expected, "CLIENT_SEQUENCE_FAILED");
-    if (bus) await until(async () => {
-        const row = (await db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL")).rows[0];
-        const balls = (await db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE event_type='ball' AND published_at IS NOT NULL")).rows[0];
-        report.publishedBalls = balls.n;
-        return row.n === 0 && report.publishedBalls === 100;
-    }, "OUTBOX_NOT_DRAINED");
     const sorted = latencies.toSorted((a, b) => a - b);
     const percentile = value => sorted[Math.ceil(sorted.length * value) - 1];
     const gaps = committedAt.slice(1).map((time, i) => time - committedAt[i]);
@@ -125,6 +130,19 @@ try {
     report.reconnectedClients = 10; report.maxCatchupMs = Math.max(...catchups);
     report.exactClientDeliveries = clients.reduce((sum, client) => sum + client.sequences.length, 0);
     report.hub = hub.metrics();
+    if(withAI){
+        await until(async()=>Number((await db.query('SELECT COUNT(*) AS n FROM commentary')).rows[0].n)===100,'AI_COVERAGE_INCOMPLETE',180000);
+        const lines=(await db.query('SELECT b.payload,c.text,c.source FROM balls b JOIN commentary c ON c.ball_id=b.id')).rows;
+        assert.equal(lines.length,100,'AI_COVERAGE_INCOMPLETE');
+        assert.ok(lines.every(row=>row.source==='ai'&&commentaryChoices(row.payload).includes(row.text)),'AI_GROUNDING_FAILED');
+        report.aiCommentary=100;report.aiProvider=provider.stats();
+    }
+    if (bus) await until(async () => {
+        const row = (await db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL")).rows[0];
+        const balls = (await db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE event_type='ball' AND published_at IS NOT NULL")).rows[0];
+        report.publishedBalls = balls.n;
+        return row.n === 0 && report.publishedBalls === 100;
+    }, "OUTBOX_NOT_DRAINED");
     assert.ok(sorted.length >= 4500 && sorted[0] >= 0 && sorted.at(-1) < 1000, "LATENCY_GATE_FAILED");
     assert.ok(report.maxInterBallGapMs <= 3000, "CADENCE_GATE_FAILED");
     report.status = sqlOnly ? "VERIFIED SQL fallback; real Redis gate BLOCKED" : "VERIFIED local real Redis load";
@@ -136,6 +154,11 @@ try {
     if (/^[A-Z_]+$/.test(error.code || "")) report.failureCode = error.code;
     process.exitCode = 1;
 } finally {
+    aiStopping=true;await Promise.all(aiTasks);
+    if(withAI&&db){try{
+        report.aiCommentary=Number((await db.query('SELECT COUNT(*) AS n FROM commentary')).rows[0].n);
+        report.aiProvider=provider.stats();
+    }catch{/* Preserve the original setup failure category. */}}
     clearInterval(publisherTimer);
     await publisherJob;
     for (const client of clients) { client.intentionalClose = true; client.socket?.terminate(); }
@@ -146,7 +169,7 @@ try {
     await pool.end();
     report.finishedAt = new Date().toISOString();
     await mkdir(new URL("../load-results/", import.meta.url), { recursive: true });
-    await writeFile(new URL(`../load-results/load-${sqlOnly ? "sql" : "redis"}.json`, import.meta.url), JSON.stringify(report, null, 2));
+    await writeFile(new URL(`../load-results/load-${withAI ? "ai" : sqlOnly ? "sql" : "redis"}.json`, import.meta.url), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
     if (failed) console.error("Load gate not passed; only redacted results recorded.");
 }

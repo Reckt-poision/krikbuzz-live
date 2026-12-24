@@ -50,6 +50,7 @@ export function useDemoMatch() {
           onStatus: status,
           onEvent: message => window.dispatchEvent(new CustomEvent("match-event", { detail: message })),
           onBall: ball => {
+            window.dispatchEvent(new CustomEvent('match-ball',{detail:ball}));
             latestBall = ball; version++;
             setState(current => ({ ...current,
               match: { ...current.match, status: "live", last_seq: ball.seq, score: ball.score,

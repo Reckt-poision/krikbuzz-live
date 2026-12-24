@@ -35,7 +35,7 @@ export function createMatchStream({ url, matchId, initialSeq = 0, onBall, onStat
                     if (message.seq !== lastSeq + 1) return current.close(4000, "Replay required");
                     onBall(message);
                     lastSeq = message.seq;
-                } else if (message.matchId === matchId && ["leaderboard", "prediction_window", "chat"].includes(message.type)) {
+                } else if (message.matchId === matchId && ["leaderboard", "prediction_window", "chat", "commentary"].includes(message.type)) {
                     onEvent(message);
                 }
             } catch { current.close(4000, "Invalid stream message"); }

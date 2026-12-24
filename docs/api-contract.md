@@ -20,7 +20,7 @@ Team, player, match, match status/result, innings, delivery, scorecard and simul
 | 3 | `/ws?matchId=demo&since=0`, ordered replay before live | Verified locally with real Upstash, 50 clients/100 new balls and browser reconnect |
 | 4 | `/api/matches/:id/predictions`, `/api/matches/:id/leaderboard` | Verified locally: atomic locks, exactly-once settlement, Redis events and two-fan browser flow |
 | 5 | `/api/matches/:id/chat`, moderation and shared rolling rate limit | Verified locally with real Gemini/Redis and two browser fans |
-| 6 | `/api/matches/:id/ask`, asynchronous grounded commentary | Pending |
+| 6 | `/api/matches/:id/ask`, asynchronous grounded commentary | Verified locally with real Gemini, 100-ball coverage and browser Q&A/refusal |
 | 1–2 | `/api/matches/:id/simulate`, admin only | Implemented; 202 queues a controlled producer tick |
 
 Public `GET /api/matches/:id` returns `{match,innings,last_result,producer}`. Public IDs and numeric database IDs are accepted. `match.id` is the public ID (or a numeric string for legacy fixtures); `database_id` preserves numeric access to legacy innings/result routes. `last_seq`, score, cycle, global innings number, display innings 1/2 and target describe current state. `producer` includes `healthy`, `heartbeatAt`, `lastBallAt` and `maxBallGapMs`; heartbeat health expires after six seconds. Completed historical winners are recalculated from two valid innings rather than trusted from stored data.
@@ -44,3 +44,6 @@ A public deployment and measured realtime compliance remain later gates.
 Phase 4 request/response fields and rules: [predictions and leaderboard](phase4-predictions.md). `match.prediction_window` supplies the exact global innings/over target. Fan prediction routes enforce bearer auth/role before the legacy admin-only write guard; other mutations retain admin enforcement. Leaderboard/window events carry `eventId`, never ball `seq`; the sender delivers prerequisite balls first.
 
 Chat request/response and 401/404/422/429/503 behavior: [Phase 5 chat](phase5-chat.md). Only approved text is public. Both fans/admins may chat; strict moderation is external to delivery transactions. No provider failure is converted into an unmoderated success.
+
+
+Phase 6: public `POST /api/matches/:id/ask` accepts `{question}` and returns `{answer}`. Questions are limited to 1-500 characters and Redis rate-limited by observed client IP; safe errors use 422/404/429/503. Supported answers include an `X-Match-Seq` snapshot cursor (CORS-exposed); unsupported requests return a factual-data refusal. `GET /api/matches/:id/commentary?since=0` returns ascending `{commentary:[{ballSeq,text,source}]}` with a nonnegative safe-integer cursor. This is a ball cursor, so refresh from the oldest displayed ball to recover late commentary. `GET /api/matches/:id/ai` returns aggregate `{jobs:[{status,count}]}`. Commentary WebSocket events carry `ballSeq` and `eventId`; prerequisite balls are sent first and commentary does not consume ball sequences. Grounding and worker details: [Phase 6](phase6-ai.md).

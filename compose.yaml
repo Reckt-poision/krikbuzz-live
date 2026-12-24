@@ -32,6 +32,8 @@ services:
     restart: unless-stopped
   api:
     build: ./backend
+    volumes:
+      - ./backend/.env:/app/.env:ro
     environment:
       PORT: 5000
       DB_HOST: db
@@ -85,6 +87,21 @@ services:
       api:
         condition: service_healthy
       redis:
+        condition: service_healthy
+    restart: unless-stopped
+  ai:
+    build: ./backend
+    command: ["node", "src/workers/ai.mjs"]
+    volumes:
+      - ./backend/.env:/app/.env:ro
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:-krikbuzz}
+      DB_USER: ${POSTGRES_USER:-krikbuzz}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env}
+    depends_on:
+      api:
         condition: service_healthy
     restart: unless-stopped
   frontend:

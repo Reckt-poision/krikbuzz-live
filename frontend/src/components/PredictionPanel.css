@@ -9,4 +9,7 @@
 .leaderboard { padding:0; list-style:none; }
 .leaderboard li { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:12px 0; border-bottom:1px solid #dce3e8; }
 .prediction-panel [role="alert"] { color:#a21d26; }
+.prediction-panel > * { min-width:0; }
+.prediction-panel p, .prediction-panel li { overflow-wrap:anywhere; }
+.prediction-panel input, .prediction-panel textarea { box-sizing:border-box; max-width:100%; }
 @media(max-width:700px) { .prediction-panel { grid-template-columns:1fr; padding:16px; } }

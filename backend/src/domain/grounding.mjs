@@ -1,5 +1,6 @@
 export const refusal = "I can't answer that from the available match data.";
-export const intents = ['score','top_scorer','run_rate','wickets','over','extras','recent','target','highest_over','result','unsupported'];
+export const intents = ['score','top_scorer','run_rate','wickets','over','extras','recent','target','balls_remaining','boundaries','bowling_leader','partnership','last_over','highest_over','result','unsupported'];
+export const intentHelp={balls_remaining:'Legal balls remaining in the current innings format.',boundaries:'Current innings boundary totals and batters with the most fours plus sixes.',bowling_leader:'Bowlers with the most credited wickets in the current innings.',partnership:'Current batting partnership since the last wicket, including extras.',last_over:'The last fully completed over in the current innings, not the last six attempted deliveries.'};
 export function commentaryChoices(ball) {
     const score=`${ball.score.runs}/${ball.score.wickets} after ${ball.score.overs} overs`;
     const action=ball.wicket ? `${ball.striker} is dismissed (${ball.wicketType})`

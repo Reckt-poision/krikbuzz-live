@@ -8,6 +8,7 @@ export default function MatchAI(){
   useEffect(()=>{saveRecentBalls(balls);},[balls]);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[feedError,setFeedError]=useState('');
   const [answerSeq,setAnswerSeq]=useState(null);
+  const [conversation,setConversation]=useState([]);
   const lines=useRef(new Map()),cursor=useRef(0),oldest=useRef(0);
   useEffect(()=>{
     let stopped=false,pending=false;
@@ -46,7 +47,7 @@ export default function MatchAI(){
   },[]);
   async function ask(event){
     event.preventDefault();setBusy(true);setError('');setAnswer('');setAnswerSeq(null);
-    try{const response=await api.post('/matches/demo/ask',{question});setAnswer(response.data.answer);setAnswerSeq(response.headers['x-match-seq']??null);}
+    try{const response=await api.post('/matches/demo/ask',{question});setAnswer(response.data.answer);setAnswerSeq(response.headers['x-match-seq']??null);setConversation(current=>[...current,{question,answer:response.data.answer,seq:response.headers['x-match-seq']??null}].slice(-5));}
     catch(failure){setError(failure.response?.data?.detail||'Unable to answer. Please retry.');}
     finally{setBusy(false);}
   }
@@ -59,11 +60,13 @@ export default function MatchAI(){
       {[...balls].reverse().map(ball=><li key={ball.seq} style={{marginBottom:12}}><strong>Innings {ball.innings}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?'AI-selected grounded commentary':'Factual fallback · AI pending'}</small></li>)}
     </ol>
   </div><form id="ask-panel" onSubmit={ask} aria-labelledby="ask-title"><h2 id="ask-title">Ask the match</h2>
-    <p>Ask about the current innings: score, top scorer, run rate, extras or target.</p>
+    <p>Ask about the current innings. Answers use a stored match snapshot.</p>
+    <div role="group" aria-label="Suggested match questions">{['Who is the top scorer?','How many legal balls remain?','Who has hit the most boundaries?','Who took the most wickets?','What is the current partnership?','What happened in the last over?'].map(suggestion=><button type="button" key={suggestion} disabled={busy} onClick={()=>setQuestion(suggestion)} style={{margin:'4px',padding:'8px',maxWidth:'100%',whiteSpace:'normal'}}>{suggestion}</button>)}</div>
     <VoiceQuestion onTranscript={setQuestion} disabled={busy} />
     <label htmlFor="match-question">Your question</label>
     <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} style={{display:'block',width:'100%',padding:12,margin:'12px 0',font:'inherit'}} />
     <button className="account-button" type="submit" disabled={busy||!question.trim()}>{busy?'Checking match facts…':'Ask question'}</button>
     <p role="status" aria-label="Match answer" aria-live="polite">{answer}</p>{answerSeq!==null&&<small>Snapshot at delivery {answerSeq}</small>}<p role="alert" aria-label="Match question error">{error}</p>
+    {conversation.length>1&&<details><summary>Previous questions in this session</summary><ol>{conversation.slice(0,-1).map((entry,index)=><li key={index}><strong>{entry.question}</strong><p>{entry.answer}</p>{entry.seq!==null&&<small>Snapshot at delivery {entry.seq}</small>}</li>)}</ol></details>}
   </form></section>;
 }

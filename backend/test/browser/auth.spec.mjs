@@ -426,7 +426,10 @@ test('admin overview is server-protected and visible after administrator login',
         await createTeam.getByRole('button',{name:'Create team',exact:true}).click();
         await expect(page.getByText('Administrative change saved.',{exact:true})).toBeVisible();
         await expect(page.getByText(/Fixture Admin: create_team/)).toBeVisible();
-        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        for(const width of [320,375,390,430,768,1024,1440]){
+            await page.setViewportSize({width,height:1000});
+            expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Admin viewport ${width}`).toBe(true);
+        }
     }finally{await context.close();}
 });
 
@@ -456,6 +459,11 @@ test('voice question requires review, supports cancel and handles permission den
         expect(askRequests).toBe(0);
         await page.getByRole('button',{name:'Ask question',exact:true}).click();
         await expect(page.getByText('Verified fixture answer',{exact:true})).toBeVisible();expect(askRequests).toBe(1);
+        await page.getByRole('button',{name:'What is the current partnership?',exact:true}).click();
+        await expect(page.getByLabel('Your question',{exact:true})).toHaveValue('What is the current partnership?');expect(askRequests).toBe(1);
+        await page.getByRole('button',{name:'Ask question',exact:true}).click();
+        await expect(page.getByRole('form',{name:'Ask the match'}).getByRole('status',{name:'Match answer'})).toHaveText('Verified fixture answer');expect(askRequests).toBe(2);
+        await expect(page.getByText('Previous questions in this session',{exact:true})).toBeVisible();
         await page.getByRole('button',{name:'Start microphone',exact:true}).click();
         await page.getByRole('button',{name:'Cancel voice input',exact:true}).click();
         await page.evaluate(()=>window.testRecognition.onresult({results:[[{transcript:'Discard late callback'}]]}));
@@ -463,6 +471,6 @@ test('voice question requires review, supports cancel and handles permission den
         await page.getByRole('button',{name:'Start microphone',exact:true}).click();
         await page.evaluate(()=>{window.testRecognition.onerror({error:'not-allowed'});window.testRecognition.onend();});
         await expect(page.getByText('Microphone permission denied. You can type your question instead.')).toBeVisible();
-        expect(askRequests).toBe(1);
+        expect(askRequests).toBe(2);
     }finally{await context.close();}
 });

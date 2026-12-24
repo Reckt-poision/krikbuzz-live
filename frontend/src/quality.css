@@ -48,7 +48,7 @@ dialog.match-modal { margin:auto; color:#f8fafc; width:min(600px,calc(100% - 24p
 
 .online-actions { border: 0; padding: 0; margin: 0; min-width: 0; }
 .offline-notice { padding: 12px 5%; background: #422006; color: #fef3c7; line-height: 1.6; }
-@media(max-width:600px) {
+@media(max-width:1100px) {
   .navbar { flex-wrap:wrap; height:auto; min-height:76px; padding:12px 4%; gap:10px; }
   .navbar .brand { flex:1; min-width:0; }
   .navbar .mobile-menu { order:2; flex:none; }

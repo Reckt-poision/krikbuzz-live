@@ -1,4 +1,5 @@
 import { WebSocketServer, WebSocket } from "ws";
+import {randomUUID} from 'node:crypto';
 
 // Notifications are wake-ups, never the source of truth. Each connection has one
 // serialized sender; its bounded queue is a high-water cursor into durable SQL.
@@ -6,6 +7,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     reconcileMs = 500, pageSize = 200, maxBufferedBytes = 1024 * 1024,
     sendTimeoutMs = 5000, heartbeatMs = 30000, logger = () => {} }) {
     const groups = new Map();
+    const instanceId=randomUUID();
     const metrics = { connections: 0, sentBalls: 0, replayedBalls: 0,
         recoveredBalls: 0, reconciliations: 0, slowDisconnects: 0, errors: 0, maxLiveCommitToSendMs: 0 };
     let closed = false, reconciling = false;
@@ -69,7 +71,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
                 }
             }
             if (!peer.ready && !peer.stopped) {
-                await send(peer, { type: "ready", matchId: peer.group.publicId, lastSeq: peer.cursor });
+                await send(peer, { type: "ready", matchId: peer.group.publicId, lastSeq: peer.cursor,hubInstanceId:instanceId });
                 peer.ready = true;
             }
         } catch (error) {
@@ -181,7 +183,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     timer.unref(); heartbeat.unref();
     return {
         wss, reconcile,
-        metrics: () => ({ ...metrics, activeConnections: wss.clients.size, subscribedMatches: groups.size }),
+        metrics: () => ({ ...metrics, instanceId,activeConnections: wss.clients.size, subscribedMatches: groups.size }),
         async close() {
             closed = true;
             clearInterval(timer); clearInterval(heartbeat);

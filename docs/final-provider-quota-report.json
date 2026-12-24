@@ -1,0 +1,13 @@
+{
+  "environment": "public Vercel AI worker",
+  "status": "BLOCKED",
+  "httpStatus": 429,
+  "metric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+  "quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+  "quotaValue": 500,
+  "retryAfterMs": 60000,
+  "publicChatResponse": {"status": 503,"code": "MODERATION_UNAVAILABLE"},
+  "publicAskResponse": {"status": 503,"code": "ASK_UNAVAILABLE"},
+  "credentialsRedacted": true,
+  "observedAt": "2026-12-24T20:02:38Z"
+}

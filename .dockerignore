@@ -4,6 +4,8 @@
 **/dist
 **/test-results
 **/playwright-report
+**/load-results
+.vercel
 .git
 .codex
 .agents

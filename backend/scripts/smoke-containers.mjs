@@ -9,7 +9,9 @@ const project=process.env.CONTAINER_TEST_PROJECT;
 assert.match(project||'',/^krikbuzz-ci-[0-9]+$/,'Use a dedicated CI Compose project');
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const command=promisify(execFile);
-const composeArgs=['compose','--project-name',project,'-f','compose.yaml','-f','compose.ci.yaml'];
+const overlay=process.env.CONTAINER_TEST_OVERLAY||'compose.ci.yaml';
+assert.ok(['compose.ci.yaml','compose.vercel-ci.yaml'].includes(overlay));
+const composeArgs=['compose','--project-name',project,'-f','compose.yaml','-f',overlay];
 const api=`http://127.0.0.1:${process.env.API_PORT||5000}`;
 const web=`http://127.0.0.1:${process.env.WEB_PORT||5173}`;
 const sockets=[];
@@ -71,5 +73,5 @@ try{
   assert.deepEqual(recovered.balls.filter(seq=>seq<=recovered.readySeq),stored,'Container reconnect must exactly match persisted history');
   const services=(await compose('ps','--services','--status','running')).trim().split(/\r?\n/).sort();
   assert.deepEqual(services,['ai','api','db','frontend','publisher','redis','simulator']);
-  console.log(JSON.stringify({status:'VERIFIED_CONTAINER_SMOKE',environment:'isolated GitHub runner; not public deployment',services:services.length,productionAssets:assets.length,viewerIndependentBalls:3,liveBalls:original.balls.length,apiOfflineBalls:offlineSeq-cursor,replayedBalls:stored.length,realAI:false}));
+  console.log(JSON.stringify({status:'VERIFIED_CONTAINER_SMOKE',environment:'isolated GitHub runner; not public deployment',overlay,services:services.length,productionAssets:assets.length,viewerIndependentBalls:3,liveBalls:original.balls.length,apiOfflineBalls:offlineSeq-cursor,replayedBalls:stored.length,realAI:false}));
 }finally{for(const socket of sockets)socket.terminate();}

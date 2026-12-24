@@ -69,8 +69,13 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        overlay: [compose.ci.yaml, compose.vercel-ci.yaml]
     env:
       CONTAINER_TEST_PROJECT: krikbuzz-ci-${{ github.run_id }}
+      CONTAINER_TEST_OVERLAY: ${{ matrix.overlay }}
       POSTGRES_PASSWORD: ci-container-fixture-only
       JWT_SECRET: ci-container-fixture-only-never-a-production-secret
     steps:
@@ -82,12 +87,12 @@ jobs:
       - name: Prepare ignored test configuration without provider secrets
         run: node -e "require('fs').writeFileSync('backend/.env', 'REDIS_TEST_URL=redis://redis:6379/0\n')"
       - name: Build and start a fresh production-image stack
-        run: docker compose --project-name "$CONTAINER_TEST_PROJECT" -f compose.yaml -f compose.ci.yaml up --build --detach --wait --wait-timeout 180
+        run: docker compose --project-name "$CONTAINER_TEST_PROJECT" -f compose.yaml -f "$CONTAINER_TEST_OVERLAY" up --build --detach --wait --wait-timeout 180
       - name: Verify production assets, independent workers and restart replay
         run: node backend/scripts/smoke-containers.mjs
       - name: Report container status on failure
         if: failure()
-        run: docker compose --project-name "$CONTAINER_TEST_PROJECT" -f compose.yaml -f compose.ci.yaml ps --all
+        run: docker compose --project-name "$CONTAINER_TEST_PROJECT" -f compose.yaml -f "$CONTAINER_TEST_OVERLAY" ps --all
       - name: Remove isolated test containers and volumes
         if: always()
-        run: docker compose --project-name "$CONTAINER_TEST_PROJECT" -f compose.yaml -f compose.ci.yaml down --volumes --remove-orphans
+        run: docker compose --project-name "$CONTAINER_TEST_PROJECT" -f compose.yaml -f "$CONTAINER_TEST_OVERLAY" down --volumes --remove-orphans

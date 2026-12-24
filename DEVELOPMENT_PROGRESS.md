@@ -2,7 +2,7 @@
 
 Updated: 24 December 2026. Stack: React/JavaScript, Express/Node, PostgreSQL, ws, Redis and Gemini. The attached roadmap is adapted to this stack.
 
-Current phase: **Phases 0-7 verified locally or on CI; Phase 8 is waiting for Railway connection and public-runtime verification**. M1-M7 have local evidence. Hosted core checks and production-image container startup/restart replay pass. Railway deployment and the public latency gate remain unresolved. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
+Current phase: **Phases 0-7 verified locally or on CI; Phase 8 target is Vercel, pending account/database linkage and public verification**. M1-M7 have local evidence. Hosted core checks and production-image container startup/restart replay pass. Vercel deployment and the public latency gate remain unresolved. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
 
 | Phase | Status | Actual implementation and remaining acceptance |
 |---|---|---|
@@ -14,7 +14,7 @@ Current phase: **Phases 0-7 verified locally or on CI; Phase 8 is waiting for Ra
 | 5 Chat/moderation | VERIFIED | Real Gemini moderation, atomic Redis rolling limit, approved-only durable fan-out/history and two-fan browser chat pass locally. |
 | 6 Commentary/Q&A | VERIFIED locally | Durable leased worker, 100 real AI-selected grounded lines, stored-data Q&A/refusal and browser acceptance pass. Provider quota retries remain an operational consideration. |
 | 7 Responsive frontend | VERIFIED locally | Sticky score, meaningful navigation, recent deliveries, accessible dialogs, recovery/empty/loading/expiry states and full two-fan flow pass at required mobile/desktop widths. |
-| 8 Reliability/deployment | BLOCKED | GitHub upload, hosted checks and production container smoke pass. New Railway project is authorized; Railway account connection and public HTTPS/WSS/load verification are pending. |
+| 8 Reliability/deployment | IN PROGRESS | User selected Vercel with an existing hosted PostgreSQL database. Container service/three daemon configuration is prepared; Vercel account and actual hosted database connection remain unlinked. Public gates are pending. |
 | 9 G1/G2/bonuses | PENDING | Gated on mandatory acceptance; no two-hub proof, AI highlights, PWA/push/voice. |
 
 ## Evaluation readiness
@@ -161,3 +161,14 @@ The fresh production-image Compose overlay passed with all seven services runnin
 The user selected a new Krikbuzz Live Railway project. Creation is authorized, but Railway is not yet connected (latest confirmed plugin state: not connected); no project, service, domain, hosted PostgreSQL or release tag has been created. Connect Railway to proceed with the authorized project and deployment preparation. Public HTTPS/WSS, persistent hosted workers/database, combined provider quota and the actual public 50-client gate remain pending. Documentation-only evidence updates do not change the tested application code.
 
 A repository sync added merge 3ae03bb while verification was running. Comparing its tree to tested commit 64c965e showed only the earlier load-report file differed; application and CI code remain identical. The evidence update preserves that merge history.
+
+
+## Phase 8 target changed to Vercel - 24 December 2026
+
+The user explicitly replaced Railway with Vercel and chose an existing hosted PostgreSQL database. Earlier Railway project authorization is superseded; no Railway project was created and none should be created. The native ignored backend/.env still points to local PostgreSQL; it has not been overwritten or treated as a hosted connection. No hosted provider/project or production DB credentials were supplied in chat.
+
+Prepared vercel.json with one container-backed web service (built React assets, Express API and WebSocket endpoint) plus separate simulator, publisher and AI Daemons. This uses the current Vercel Services/Container/Daemons support rather than request-triggering the simulator. Workers keep their advisory locks, durable jobs/outbox and leases. Dockerfile.vercel uses a role bootstrap with serialized migrations/idempotent seeding and signal forwarding. API/WebSocket instances may recycle; durable shared SQL replay remains authoritative. See docs/vercel.md for official references, runtime requirements and source links.
+
+Gemini/test keys continue to be read from the backend .env file. The image contains only an empty private-file placeholder; a sensitive platform variable can provision a 0600 runtime copy. The sync helper reads the original ignored backend/.env and sends only selected values through CLI stdin, suppressing credential output. No provider reads ambient LLM credentials directly. Existing local configuration is unchanged. Hosted PostgreSQL can enable DB_SSL=true for certificate-verified TLS; a direct session-capable connection is required by producer advisory locks.
+
+41 regular tests and lint passed locally. Runtime private-file tests cover valid round-tripping, mode on Linux, rejection of malformed/unknown/newline values and keeping the existing file intact. vercel.json instance validation passed against the current published Vercel schema interpreted as draft-07 (the published document declares draft-04 but uses newer numeric exclusiveMinimum). No configuration constraints were removed. CI is expanded to build/smoke both the original production image and Vercel image; results are pending at this checkpoint. Vercel CLI 69.10.0 reports signed out, and the Vercel connection is not confirmed. No Vercel project, deployment, public URL or live hosted-database connectivity is claimed.

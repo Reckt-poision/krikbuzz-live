@@ -1,4 +1,6 @@
-# Railway preparation
+# Railway preparation (superseded)
+
+The user changed the deployment target to Vercel on 24 December 2026. Do not create a Railway project. This page preserves the earlier proposal; the active plan is [Vercel deployment](vercel.md).
 
 This is a reviewable deployment blueprint, not an executed deployment or an automatically applied Railway IaC file. The private GitHub origin is https://github.com/Reckt-poision/krikbuzz-live. The initial workflow-scope rejection was resolved through user authorization; main is uploaded. Hosted Core checks and a fresh production-image Compose smoke test passed on GitHub; see phase8-ci.md. A new Krikbuzz Live project is authorized, but Railway is not connected yet. No Railway project, deployment or public URL is claimed.
 

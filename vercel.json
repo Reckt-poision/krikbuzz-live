@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "web": {
+      "root": ".",
+      "runtime": "container",
+      "entrypoint": "Dockerfile.vercel"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ],
+  "daemons": {
+    "simulator": {
+      "root": ".",
+      "entrypoint": "Dockerfile.vercel",
+      "command": ["node", "scripts/vercel-entrypoint.mjs", "simulator"],
+      "instances": { "iad1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } },
+      "terminationGracePeriodSeconds": 60
+    },
+    "publisher": {
+      "root": ".",
+      "entrypoint": "Dockerfile.vercel",
+      "command": ["node", "scripts/vercel-entrypoint.mjs", "publisher"],
+      "instances": { "iad1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } },
+      "terminationGracePeriodSeconds": 60
+    },
+    "ai": {
+      "root": ".",
+      "entrypoint": "Dockerfile.vercel",
+      "command": ["node", "scripts/vercel-entrypoint.mjs", "ai"],
+      "instances": { "iad1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } },
+      "terminationGracePeriodSeconds": 60
+    }
+  }
+}

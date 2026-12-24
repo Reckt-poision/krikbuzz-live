@@ -1,5 +1,5 @@
 {
-  "status": "PREPARED_NOT_DEPLOYED",
+  "status": "SUPERSEDED_BY_VERCEL_NOT_DEPLOYED",
   "build": { "context": ".", "dockerfile": "Dockerfile" },
   "services": {
     "web": {

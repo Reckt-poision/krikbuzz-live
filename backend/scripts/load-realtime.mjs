@@ -1,3 +1,7 @@
+import {fork} from 'node:child_process';
+import {createServer as createTcpServer,connect as tcpConnect} from 'node:net';
+import {connect as tlsConnect} from 'node:tls';
+import {fileURLToPath} from 'node:url';
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -18,11 +22,14 @@ import { runCommentaryJob } from '../src/services/commentary.mjs';
 import { commentaryChoices } from '../src/domain/grounding.mjs';
 import { createHttpApp, installErrorHandlers } from "../src/http.mjs";
 
+const multiHub=process.argv.includes('--multi-hub');
+const children=[],hubAddresses=[];let proxy,accepting=true;const proxyConnections=new Set();
+const redisPrefix=`krikbuzz:load:${randomBytes(12).toString('hex')}:`;
 const sqlOnly = process.argv.includes("--sql-only");
 const withAI=process.argv.includes('--with-ai');
 const report = { status: "IN PROGRESS", transport: sqlOnly ? "PostgreSQL reconciliation only" : "Real Redis + PostgreSQL",
     environment: "local isolated schema; not public deployment", clients: 50, newBalls: 100,
-    targetIntervalMs: 2000, sameProcessClock: true, timestampBasis: "stored occurredAt near commit" };
+    targetIntervalMs: 2000, sameHostClock: true, timestampBasis: "stored occurredAt near commit" };
 const clients = [], latencies = [], catchups = [], committedAt = [];
 let db, schema, owner, bus, hub, server, failed = false, publisherTimer, publisherJob;
 let aiStopping=false,aiTasks=[];const provider=withAI?createGemini():null;
@@ -34,10 +41,11 @@ async function until(predicate, message, timeout = 10000) {
 }
 try {
     const { redisUrl,apiKey,model } = externalTestConfig();
+    if(multiHub&&(withAI||sqlOnly))throw new Error('MULTI_HUB_REQUIRES_REAL_REDIS');
     if(withAI&&(!apiKey||!model))throw new Error('MISSING_AI_CONFIGURATION');
     if (!sqlOnly && !redisUrl) throw new Error("MISSING_REDIS_TEST_URL");
     if (!sqlOnly) {
-        bus = createRedisBus({ url: redisUrl, prefix: `krikbuzz:load:${randomBytes(12).toString("hex")}:` });
+        bus = createRedisBus({ url: redisUrl, prefix: redisPrefix });
         await until(() => bus.ready(), "REDIS_UNAVAILABLE");
     }
     schema = `load_test_${randomBytes(12).toString("hex")}`;
@@ -54,11 +62,31 @@ try {
     app.use("/api/matches", createDemoRouter(db)); installErrorHandlers(app);
     server = app.listen(0, "127.0.0.1");
     await new Promise(resolve => server.once("listening", resolve));
-    hub = createRealtimeHub({ server, db, bus });
+    if(!multiHub)hub = createRealtimeHub({ server, db, bus });
+    if(multiHub){
+        const target=new URL(redisUrl);
+        proxy=createTcpServer(socket=>{
+            if(!accepting){socket.destroy();return;}
+            const options={host:target.hostname,port:Number(target.port)||6379};
+            const upstream=target.protocol==='rediss:'?tlsConnect({...options,servername:target.hostname}):tcpConnect(options);
+            for(const peer of [socket,upstream]){proxyConnections.add(peer);peer.on('error',()=>{});peer.on('close',()=>{proxyConnections.delete(peer);socket.destroy();upstream.destroy();});}
+            socket.pipe(upstream).pipe(socket);
+        });proxy.listen(0,'127.0.0.1');await new Promise(resolve=>proxy.once('listening',resolve));
+        const proxied=new URL(redisUrl);proxied.protocol='redis:';proxied.hostname='127.0.0.1';proxied.port=String(proxy.address().port);
+        async function startHub(index){
+            const child=fork(fileURLToPath(new URL('./load-hub.mjs',import.meta.url)),[],{windowsHide:true,stdio:['ignore','ignore','ignore','ipc'],env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,LOAD_SCHEMA:schema,LOAD_REDIS_PREFIX:redisPrefix,REDIS_URL:proxied.href}});
+            children[index]=child;
+            const result=await new Promise((resolve,reject)=>{child.once('message',resolve);child.once('error',()=>reject(new Error('HUB_START_FAILED')));child.once('exit',()=>reject(new Error('HUB_EXITED_BEFORE_READY')));});
+            hubAddresses[index]=`127.0.0.1:${result.port}`;return result.pid;
+        }
+        report.hubProcessIds=[await startHub(0),await startHub(1)];assert.notEqual(...report.hubProcessIds);report.initialClientsPerHub=[25,25];
+        report.startHub=startHub;
+        assert.equal(await openProducer(db),null,'A second producer must not acquire ownership');report.singleProducerVerified=true;
+    }
     const address = `127.0.0.1:${server.address().port}`;
     function connect(client) {
         const since = client.sequences.at(-1) || 0;
-        const socket = new WebSocket(`ws://${address}/ws?matchId=demo&since=${since}`);
+        const socket = new WebSocket(`ws://${multiHub?hubAddresses[client.hubIndex]:address}/ws?matchId=demo&since=${since}`);
         client.socket = socket; client.ready = false; client.intentionalClose = false;
         const started = Date.now();
         socket.on("message", data => {
@@ -80,10 +108,11 @@ try {
         socket.on("close", () => { if (!client.intentionalClose) client.failed = true; });
     }
     for (let index = 0; index < 50; index++) {
-        const client = { sequences: [], ready: false, failed: false };
+        const client = { sequences: [], ready: false, failed: false, hubIndex:index<25?0:1 };
         clients.push(client); connect(client); await delay(5);
     }
     await until(() => clients.every(client => client.ready) && (!bus || bus.ready()), "SUBSCRIPTION_SETUP_FAILED");
+    if(multiHub)await until(async()=>{const statuses=await Promise.all(hubAddresses.map(address=>fetch(`http://${address}/api/realtime`).then(r=>r.json())));return statuses.every(status=>status.redisReady);},'HUB_REDIS_NOT_READY');
     // Match the real deployment: publisher retries independently of the producer.
     // A transient Redis error must not stop committed scoring or SQL recovery.
     if (bus) {
@@ -110,9 +139,15 @@ try {
         await until(() => clients.every(client => client.intentionalClose || client.sequences.at(-1) === seq), "CONNECTED_CLIENT_MISSING_BALL");
         assert.ok(clients.every(client => !client.failed), "CLIENT_STREAM_FAILED");
         // Ten clients miss three deliveries (~6 seconds), then replay into live.
-        if (seq === 25) for (const client of clients.slice(0, 10)) { client.intentionalClose = true; client.ready = false; client.socket.terminate(); }
+        if (seq === 25) for (const client of clients.slice(0, multiHub?25:10)) { client.intentionalClose = true; client.ready = false; client.socket.terminate(); }
+        if(multiHub&&seq===25)children[0].kill('SIGTERM');
+        if(multiHub&&seq===45){accepting=false;for(const socket of proxyConnections)socket.destroy();report.redisInterruption=true;await until(async()=>!(await fetch(`http://${hubAddresses[1]}/api/realtime`).then(r=>r.json())).redisReady,'REDIS_INTERRUPTION_NOT_OBSERVED');report.redisInterruptedAtSeq=seq;}
+        if(multiHub&&seq===48){accepting=true;await until(async()=>(await fetch(`http://${hubAddresses[1]}/api/realtime`).then(r=>r.json())).redisReady,'REDIS_RECOVERY_FAILED');report.redisRestoredAtSeq=seq;report.deliveriesDuringRedisInterruption=3;}
+        if(multiHub&&seq===60){report.restartedHubProcessId=await report.startHub(0);}
+        if(multiHub&&seq===62)for(const client of clients.slice(0,10)){client.intentionalClose=true;client.socket.terminate();}
+        if(multiHub&&seq===65){for(const client of clients.slice(0,10)){client.hubIndex=0;connect(client);}await until(()=>clients.every(c=>c.ready&&c.sequences.at(-1)===seq),'RESTARTED_HUB_REPLAY_FAILED');}
         if (seq === 28) {
-            for (const client of clients.slice(0, 10)) connect(client);
+            for (const client of clients.slice(0, multiHub?25:10)){if(multiHub)client.hubIndex=1;connect(client);}
             await until(() => clients.every(client => client.ready && client.sequences.at(-1) === seq), "RECONNECT_REPLAY_FAILED");
         }
         if (seq % 10 === 0) console.log(JSON.stringify({ event: "load_progress", committed: seq, clients: 50, transport: report.transport }));
@@ -127,9 +162,10 @@ try {
     const gaps = committedAt.slice(1).map((time, i) => time - committedAt[i]);
     report.latencyMs = { samples: sorted.length, p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99), max: sorted.at(-1) };
     report.maxInterBallGapMs = Math.max(...gaps);
-    report.reconnectedClients = 10; report.maxCatchupMs = Math.max(...catchups);
+    report.reconnectedClients = multiHub ? 25 : 10; report.reconnectionSessions = multiHub ? 35 : 10; report.maxCatchupMs = Math.max(...catchups);
     report.exactClientDeliveries = clients.reduce((sum, client) => sum + client.sequences.length, 0);
-    report.hub = hub.metrics();
+    report.hub = hub?.metrics();
+    if(multiHub){report.finalHubs=await Promise.all(hubAddresses.map(address=>fetch(`http://${address}/api/realtime`).then(r=>r.json())));assert.ok(report.finalHubs.every(h=>h.notifications>0));report.redisRecovered=true;delete report.startHub;}
     if(withAI){
         await until(async()=>Number((await db.query('SELECT COUNT(*) AS n FROM commentary')).rows[0].n)===100,'AI_COVERAGE_INCOMPLETE',180000);
         const lines=(await db.query('SELECT b.payload,c.text,c.source FROM balls b JOIN commentary c ON c.ball_id=b.id')).rows;
@@ -164,12 +200,15 @@ try {
     for (const client of clients) { client.intentionalClose = true; client.socket?.terminate(); }
     await hub?.close();
     if (server) await new Promise(resolve => server.close(resolve));
+    for(const child of children)if(child?.exitCode===null&&child.signalCode===null){const exited=new Promise(resolve=>child.once('exit',resolve));child.kill('SIGTERM');await exited;}
+    for(const socket of proxyConnections)socket.destroy();if(proxy)await new Promise(resolve=>proxy.close(resolve));
+    delete report.startHub;
     await bus?.close(); await owner?.close(); await db?.end();
     if (schema && /^load_test_[a-f0-9]{24}$/.test(schema)) await pool.query(`DROP SCHEMA ${schema} CASCADE`);
     await pool.end();
     report.finishedAt = new Date().toISOString();
     await mkdir(new URL("../load-results/", import.meta.url), { recursive: true });
-    await writeFile(new URL(`../load-results/load-${withAI ? "ai" : sqlOnly ? "sql" : "redis"}.json`, import.meta.url), JSON.stringify(report, null, 2));
+    await writeFile(new URL(`../load-results/load-${multiHub ? "multi-hub" : withAI ? "ai" : sqlOnly ? "sql" : "redis"}.json`, import.meta.url), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
     if (failed) console.error("Load gate not passed; only redacted results recorded.");
 }

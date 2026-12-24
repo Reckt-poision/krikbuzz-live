@@ -2,7 +2,7 @@
 
 Updated: 24 December 2026. Stack: React/JavaScript, Express/Node, PostgreSQL, ws, Redis and Gemini. The attached roadmap is adapted to this stack.
 
-Current phase: **Phase 6 VERIFIED locally; Phase 7 product-quality acceptance is next**. Phases 1-6 have local evidence. Container startup, hosted CI, Railway deployment and the public latency gate remain unresolved external gates. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
+Current phase: **Phases 1-7 VERIFIED locally; Phase 8 deployment is BLOCKED on environment setup**. M1-M7 have local evidence. Container startup, hosted CI, Railway deployment and the public latency gate remain unresolved external gates. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
 
 | Phase | Status | Actual implementation and remaining acceptance |
 |---|---|---|
@@ -13,7 +13,7 @@ Current phase: **Phase 6 VERIFIED locally; Phase 7 product-quality acceptance is
 | 4 Predictions/leaderboard | VERIFIED | Atomic submission/delivery locks, scoring/void rules, durable live leaderboard/window events and responsive fan panel pass local acceptance. |
 | 5 Chat/moderation | VERIFIED | Real Gemini moderation, atomic Redis rolling limit, approved-only durable fan-out/history and two-fan browser chat pass locally. |
 | 6 Commentary/Q&A | VERIFIED locally | Durable leased worker, 100 real AI-selected grounded lines, stored-data Q&A/refusal and browser acceptance pass. Provider quota retries remain an operational consideration. |
-| 7 Responsive frontend | IN PROGRESS | Prediction/chat/commentary/Ask panels and selected responsive/keyboard checks pass. Complete product-wide loading, empty, error, accessibility and responsive audit remains next. |
+| 7 Responsive frontend | VERIFIED locally | Sticky score, meaningful navigation, recent deliveries, accessible dialogs, recovery/empty/loading/expiry states and full two-fan flow pass at required mobile/desktop widths. |
 | 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. Railway blueprint prepared and real providers verified locally; no remote, linked project, public URL or release. |
 | 9 G1/G2/bonuses | PENDING | Gated on mandatory acceptance; no two-hub proof, AI highlights, PWA/push/voice. |
 
@@ -27,7 +27,7 @@ Current phase: **Phase 6 VERIFIED locally; Phase 7 product-quality acceptance is
 | M4 | VERIFIED | HTTP races/idempotence/rollback, real Redis events and two-fan browser acceptance pass. |
 | M5 | VERIFIED | Real-provider 422 abuse rejection, 429 rolling limit, approved-only fan-out and two-fan browser chat pass locally. |
 | M6 | VERIFIED locally | Every ball in the 100-ball sample has real Gemini-selected commentary; grounded snapshot answers/refusals pass. Exact-choice validation prevents invented content; fallback is visibly separate. |
-| M7 | IN PROGRESS | Fan flows exist with eight browser checks; the full product-quality acceptance audit remains open. |
+| M7 | VERIFIED locally | Thirteen browser cases pass, including complete two-fan mobile/desktop flow with no page/console errors, four-width overflow checks, keyboard/focus handling, offline/replay and error recovery. |
 | G1 / G2 / bonuses | PENDING | Mandatory gates not met. |
 
 ## Audit evidence
@@ -117,3 +117,16 @@ The first 100-ball sample failed its coverage deadline; 95 lines were observed b
 Eight browser tests pass, including real Q&A compared to stored score, refusal of an invented prediction, two-fan moderated chat, retryable AI errors and keyboard controls at 320/375/768/1440 px. Regular tests: 40; HTTP contracts: 5; lint/build and native API/Vite/WebSocket smoke pass. Final integration totals are recorded in docs/phase6-ai.md. Credentials remain ignored and untracked. Railway/Compose worker configuration is prepared, not deployed or container-verified.
 
 Previous completion commit: a8f4171. The Phase 6 commit includes this evidence; use git log for its hash. Next: Phase 7 complete responsive, loading/empty/error and accessibility acceptance. Git origin/Railway linkage, Docker, hosted CI and public deployment checks remain genuine external blockers.
+
+
+## Phase 7 verified locally - 24 December 2026
+
+Added a sticky current-score summary with explicit simulated-demo/global-innings scope, meaningful desktop/mobile section navigation, a skip link, visible keyboard focus and reduced-motion styles. The score alone has a polite atomic live region; the entire commentary feed is not announced on every delivery. Recent outcomes have descriptive labels. Match details use a labelled native dialog with keyboard focus containment, Escape close and return focus. Historical scorecard requests are fenced against late responses and expose retry controls. The snapshot's last recorded ball/bowler now loads on refresh instead of showing a misleading waiting message.
+
+Loading, empty, server-error and retry states are visible. Match-list failure does not hide the independently available demo score; other fixtures never borrow the demo's score. Chat history errors clear after recovery while rejected drafts stay intact. Rate-limit countdown starts immediately, disables sending and preserves the draft until expiry. Session expiry is visible outside the closed login dialog, and fan controls become unavailable. Removed external font loading so the font stack also works offline.
+
+All 13 Playwright cases passed (48.2 s), including two authenticated fans completing prediction submission/settlement, live-score updates, real AI-moderated chat and real grounded Q&A on desktop/mobile with no page or console errors. Full-page overflow, sticky score, navigation and modal keyboard behavior pass at 320/375/768/1440 px. Loading/empty/history recovery, server retry, expired auth and countdown tests pass. Lint and production build pass. Screenshots in docs/screenshots were visually reviewed at mobile/desktop widths; they contain only isolated synthetic fixture data and visible pending fallbacks, not evidence of provider coverage.
+
+Earlier new-test failures involved assuming a fresh fixture was live, native focus cycling, an uninitialized simulator state and starting scoring before the second prediction POST finished. The final tests initialize or handle these states and await server acceptance; failed attempts were not counted as passes. Keyboard focus containment was added explicitly. These checks establish screen-reader basics in the DOM and browser keyboard behavior, not exhaustive assistive-device certification.
+
+Phase 6 is saved at 94f5c08. The Phase 7 completion commit includes this report. Phase 8 remains blocked: no Git origin, no linked Railway project, no Docker runtime, no hosted CI/public URL. Configuration, screenshots and a native demo walkthrough are prepared; no release tag/public SLA is claimed. Provider quota under the sustained combined public workload remains a deployment check.

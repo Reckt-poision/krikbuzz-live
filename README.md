@@ -2,7 +2,7 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
-The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. The complete Phase 7 product-quality audit is next. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
+The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. Phase 7 responsive UI and browser acceptance also pass locally. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
 ## Native development
 
@@ -113,4 +113,21 @@ The current acceptance audit is in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRES
 
 Phase 3 redacted evidence: [load report](docs/phase3-load-report.json) and [realtime verification](docs/phase3-realtime.md). The local real Upstash run delivered 5000 exact messages to 50 clients, with a maximum sampled connected latency of 158 ms and exact catch-up for ten reconnecting clients. This does not establish a public deployment SLA.
 
-[Phase 5 chat verification](docs/phase5-chat.md): real Gemini abuse rejection, Redis rolling limits and two-fan browser flow pass locally. The user-authorized Flash-Lite model setting and credentials remain in ignored backend/.env. Phase 6 commentary/Q&A pass locally; Phase 7 complete product quality and public deployment remain open.
+[Phase 5 chat verification](docs/phase5-chat.md): real Gemini abuse rejection, Redis rolling limits and two-fan browser flow pass locally. The user-authorized Flash-Lite model setting and credentials remain in ignored backend/.env. Phase 6 commentary/Q&A pass locally; Phase 7 product quality passes locally; Phase 8 public deployment remains blocked on the missing Git origin, Railway linkage and container/hosted CI environment.
+
+
+[Phase 7 UI acceptance](docs/phase7-ui.md) includes four-width layout checks and a full two-fan flow. Preview the [320px mobile layout](docs/screenshots/phase7-320.png) and [1440px desktop layout](docs/screenshots/phase7-1440.png); screenshots use synthetic test fixtures. Follow the [demo walkthrough](docs/demo-walkthrough.md) for the hackathon. No live public URL is available yet.
+
+```mermaid
+flowchart LR
+  Fan[React fan browser] -->|REST + WebSocket| API[Express API / shared replay hub]
+  API --> PG[(PostgreSQL: balls, scores, predictions, chat, AI jobs)]
+  Simulator[Independent simulator] -->|Atomic ball + outbox + AI job| PG
+  Publisher[Independent publisher] -->|Claim outbox| PG
+  Publisher --> Redis[(Redis / Upstash notifications)]
+  Redis -->|Wake senders| API
+  API -->|Ordered SQL replay / recovery| PG
+  AI[Independent commentary worker] -->|Claim / complete fenced jobs| PG
+  AI --> Gemini[Gemini]
+  API -->|Moderation + grounded questions| Gemini
+```

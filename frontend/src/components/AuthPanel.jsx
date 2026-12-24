@@ -6,11 +6,12 @@ export default function AuthPanel({ onUserChange }) {
   const [user, setUser] = useState(null);
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState("");
   const [error, setError] = useState("");
   const dialog = useRef(null);
   const id = useId();
   useEffect(() => {
-    const expired = () => { setUser(null); onUserChange?.(null); setError("Your session expired. Please sign in again."); };
+    const expired = () => { setUser(null); onUserChange?.(null); setSessionNotice("Your session expired. Please sign in again."); };
     window.addEventListener("auth-expired", expired);
     return () => window.removeEventListener("auth-expired", expired);
   }, [onUserChange]);
@@ -24,6 +25,7 @@ export default function AuthPanel({ onUserChange }) {
     setError("");
     try {
       const { data } = await api.post(`/auth/${signup ? "signup" : "login"}`, body);
+      setSessionNotice("");
       setAuthToken(data.token, data.expires_in);
       setUser(data.user);
       onUserChange?.(data.user);
@@ -41,6 +43,7 @@ export default function AuthPanel({ onUserChange }) {
         <span className="account-name">{user.name} · {user.role}</span>
         <button className="account-button" type="button" onClick={() => { setAuthToken(null); setUser(null); onUserChange?.(null); }}>Sign out</button>
       </> : <button className="account-button" type="button" onClick={() => { setError(""); dialog.current.showModal(); }}>Sign in</button>}
+      {sessionNotice && <span className="session-notice" role="status">{sessionNotice}</span>}
       <dialog ref={dialog} className="auth-dialog" aria-labelledby={`${id}-title`}>
         <button className="auth-close" type="button" aria-label="Close account dialog" disabled={busy} onClick={() => dialog.current.close()}>×</button>
         <h2 id={`${id}-title`}>{signup ? "Join Krikbuzz Live" : "Welcome back"}</h2>

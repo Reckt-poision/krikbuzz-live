@@ -4,23 +4,24 @@
   Home,
   CalendarDays,
   BarChart3,
-  Search,
-  Bell,
   ChevronRight,
   CircleDot,
   Clock,
   Menu
 } from "lucide-react";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "./services/api";
 import AuthPanel from "./components/AuthPanel";
 import PredictionPanel from "./components/PredictionPanel";
 import ChatPanel from "./components/ChatPanel";
+import MatchDialog from "./components/MatchDialog";
+import LiveSummary from "./components/LiveSummary";
 import MatchAI from './components/MatchAI';
 import { useDemoMatch } from "./hooks/useDemoMatch";
 
 import "./App.css";
+import "./quality.css";
 
 function resultLabel(match, response) {
   if (!response) return "Loading result...";
@@ -35,6 +36,9 @@ function resultLabel(match, response) {
 
 function App() {
   const [user, setUser] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [reload, setReload] = useState(0);
+  const scorecardRequest = useRef(0);
   const [storedMatches, setMatches] = useState([]);
   const { match: demo, scorecard, currentBall, currentBowler, connectionState } = useDemoMatch();
   const matches = demo ? [demo, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
@@ -47,10 +51,13 @@ function App() {
   const [inningsScorecard, setInningsScorecard] = useState(null);
   const [scorecardLoading, setScorecardLoading] = useState(false);
   useEffect(() => {
+    let stopped = false;
     const fetchMatches = async () => {
+      setLoading(true); setError("");
       try {
         const response = await api.get("/matches");
 
+        if (stopped) return;
         const matchList = response.data;
         setMatches(matchList);
 
@@ -61,27 +68,27 @@ function App() {
         const results = {};
 
         for (const match of completed) {
-          const resultResponse = await api.get(
-            `/matches/${match.database_id ?? match.id}/result`
-          );
-
-          results[match.id] = resultResponse.data;
+          try {
+            const resultResponse = await api.get(`/matches/${match.database_id ?? match.id}/result`);
+            results[match.id] = resultResponse.data;
+          } catch { results[match.id] = {result_available:false,message:"Result temporarily unavailable"}; }
         }
 
-        setMatchResults(results);
+        if (!stopped) setMatchResults(results);
 
-      } catch (err) {
-        console.error("Error fetching matches:", err);
-        setError("Unable to load matches.");
+      } catch {
+        if (!stopped) setError("Unable to load matches.");
       } finally {
-        setLoading(false);
+        if (!stopped) setLoading(false);
       }
     };
 
     fetchMatches();
-  }, []);
+    return () => { stopped = true; };
+  }, [reload]);
 
   const openInningsScorecard = async (innings) => {
+    const request = ++scorecardRequest.current;
     setSelectedInnings(innings);
     setScorecardLoading(true);
     setInningsScorecard(null);
@@ -91,11 +98,9 @@ function App() {
         `/scorecards/${innings.id}`
       );
 
-      setInningsScorecard(response.data);
-    } catch (err) {
-      console.error("Unable to load innings scorecard:", err);
-    } finally {
-      setScorecardLoading(false);
+      if (request === scorecardRequest.current) setInningsScorecard(response.data);
+    } catch { /* The dialog displays a retryable error. */ } finally {
+      if (request === scorecardRequest.current) setScorecardLoading(false);
     }
   };
 
@@ -112,10 +117,11 @@ function App() {
   );
 
   return (
-    <div className="app">
+    <div className="app" id="home">
+      <a className="skip-link" href="#main-content">Skip to match content</a>
 
       {/* NAVBAR */}
-      <nav className="navbar">
+      <nav className="navbar" aria-label="Main navigation">
         <div className="brand">
           <div className="brand-icon">
             <Trophy size={23} />
@@ -123,24 +129,24 @@ function App() {
           <span>KRiK<span className="brand-highlight">BUZZ</span></span>
         </div>
 
-        <div className="nav-links">
-          <a className="active"><Home size={17} /> Home</a>
-          <a><Radio size={17} /> Live Scores</a>
-          <a><CalendarDays size={17} /> Schedule</a>
-          <a><BarChart3 size={17} /> Rankings</a>
+        <div id="main-links" className={`nav-links${menuOpen ? " is-open" : ""}`} onClick={() => setMenuOpen(false)}>
+          <a href="#home"><Home size={17} aria-hidden="true" /> Home</a>
+          <a href="#live-match"><Radio size={17} aria-hidden="true" /> Live score</a>
+          <a href="#prediction-panel"><BarChart3 size={17} aria-hidden="true" /> Predictions</a>
+          <a href="#chat-panel">Fan chat</a>
         </div>
 
         <div className="nav-actions">
-          <Search size={20} />
-          <Bell size={20} />
           <AuthPanel onUserChange={setUser} />
         </div>
 
-        <Menu className="mobile-menu" />
+        <button className="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="main-links" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><Menu aria-hidden="true" /></button>
       </nav>
 
+      <LiveSummary match={demo} connectionState={connectionState} />
+
       {/* MAIN CONTENT */}
-      <main className="container">
+      <main className="container" id="main-content" tabIndex={-1}>
 
         <section className="welcome">
           <div>
@@ -157,7 +163,7 @@ function App() {
         </section>
 
         {/* FEATURED MATCH */}
-        <section className="section">
+        <section className="section" id="live-match" aria-label="Featured match">
 
           <div className="section-heading">
             <div>
@@ -172,13 +178,13 @@ function App() {
             )}
           </div>
 
-          {loading ? (
+          {loading && !demo ? (
             <div className="featured-card">
               Loading matches...
             </div>
-          ) : error ? (
+          ) : error && !demo ? (
             <div className="featured-card">
-              {error}
+              <p role="alert">{error}</p><button className="account-button" onClick={() => setReload(value => value + 1)}>Retry matches</button>
             </div>
           ) : liveMatch ? (
 
@@ -285,6 +291,7 @@ function App() {
 
         </section>
 
+        {error && demo && <p role="alert">{error} <button className="account-button" onClick={() => setReload(value => value + 1)}>Retry matches</button></p>}
         {/* MATCH CENTER */}
         <section className="section">
 
@@ -295,6 +302,7 @@ function App() {
             </div>
           </div>
 
+          {!loading && !error && !matches.length && <p>No matches scheduled yet.</p>}
           <div className="match-grid">
 
             {matches.map((match) => (
@@ -326,11 +334,11 @@ function App() {
                 {match.status === "live" ? (
                   <>
                     <div className="card-score">
-                      <strong>{scorecard ? currentScore : "--"}</strong>
+                      <strong>{match.id === demo?.id && scorecard ? currentScore : "--"}</strong>
                     </div>
 
                     <p className="muted">
-                      {scorecard
+                      {match.id === demo?.id && scorecard
                         ? `${currentOvers} Overs • RR ${currentRunRate}`
                         : "Loading score..."}
                     </p>
@@ -402,13 +410,12 @@ function App() {
 
         {/* MATCH DETAILS POPUP */}
         {selectedMatch && (
-          <div className="match-modal-overlay">
-
-            <div className="match-modal">
+          <MatchDialog onClose={() => { scorecardRequest.current++; setSelectedMatch(null); setSelectedInnings(null); setInningsScorecard(null); }}>
 
               <button
                 className="modal-close"
-                onClick={() => setSelectedMatch(null)}
+                aria-label="Close match details"
+                onClick={() => { scorecardRequest.current++; setSelectedMatch(null); setSelectedInnings(null); setInningsScorecard(null); }}
               >
                 ✕
               </button>
@@ -417,7 +424,7 @@ function App() {
                 {selectedMatch.status.toUpperCase()} MATCH
               </p>
 
-              <h2>
+              <h2 id="match-detail-title">
                 {selectedMatch.team1_name}
                 {" vs "}
                 {selectedMatch.team2_name}
@@ -466,7 +473,7 @@ function App() {
                       <button
                         className="back-button"
                         onClick={() => {
-                          setSelectedInnings(null);
+                          scorecardRequest.current++; setSelectedInnings(null);
                           setInningsScorecard(null);
                         }}
                       >
@@ -618,7 +625,7 @@ function App() {
 
                         </>
                       ) : (
-                        <p>Unable to load scorecard.</p>
+                        <p role="alert">Unable to load scorecard. <button className="account-button" onClick={() => openInningsScorecard(selectedInnings)}>Retry scorecard</button></p>
                       )}
 
                     </div>
@@ -755,6 +762,8 @@ function App() {
                 </>
               )}
 
+              {selectedMatch.status === "live" && (selectedMatch.id !== demo?.id || !scorecard) && <p role="status">Live scorecard is unavailable for this match.</p>}
+
               {selectedMatch.status === "scheduled" && (
                 <>
                   <h3>Match Information</h3>
@@ -763,8 +772,7 @@ function App() {
                 </>
               )}
 
-            </div>
-          </div>
+          </MatchDialog>
         )}
 
       </main>

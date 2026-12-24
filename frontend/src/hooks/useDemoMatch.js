@@ -35,9 +35,21 @@ export function useDemoMatch() {
         const response = await api.get("/matches/demo", { signal: abort.signal });
         if (stopped) return;
         const match = response.data.match;
+        let previous;
+        if (match.last_seq) {
+          try {
+            const history = await api.get(`/matches/demo/balls?since=${match.last_seq - 1}`, { signal: abort.signal });
+            previous = history.data.balls.find(ball => ball.seq === match.last_seq);
+          } catch { /* The snapshot score remains usable; the stream retries newer balls. */ }
+        }
+        if (stopped) return;
         const innings = response.data.innings.find(i => i.id === match.current_innings) || response.data.innings.at(-1);
         latestBall = { inningsId: innings?.id, score: match.score };
-        setState(current => ({ ...current, match, scorecard: match.score ? {
+        setState(current => ({ ...current, match,
+          currentBowler: previous?.bowlerName || previous?.bowler || "",
+          currentBall: previous ? { overNumber: previous.over, ballNumber: previous.delivery,
+            outcome: previous.outcome, runs: previous.runs, isWicket: previous.wicket } : null,
+          scorecard: match.score ? {
           innings_id: innings?.id, batting_team_id: innings?.batting_team_id,
           bowling_team_id: innings?.bowling_team_id,
           summary: { total_runs: match.score.runs, wickets: match.score.wickets,

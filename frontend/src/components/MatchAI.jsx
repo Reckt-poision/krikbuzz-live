@@ -47,14 +47,15 @@ export default function MatchAI(){
     catch(failure){setError(failure.response?.data?.detail||'Unable to answer. Please retry.');}
     finally{setBusy(false);}
   }
-  return <section className="prediction-panel" aria-labelledby="match-ai-title"><div>
+  return <section id="commentary-panel" className="prediction-panel" aria-labelledby="match-ai-title"><div>
     <h2 id="match-ai-title">Ball-by-ball commentary</h2><p>Latest 40 deliveries. Factual fallback stays visible while AI is pending.</p>
     {loading?<p>Loading deliveries…</p>:!balls.length?<p>No deliveries yet.</p>:null}
     <p role="alert">{feedError}</p>
+    <ol className="recent-deliveries" aria-label="Recent deliveries">{balls.slice(-8).map(ball=><li key={ball.seq} title={`Delivery ${ball.seq}: ${ball.outcome}`}><span aria-label={`Delivery ${ball.seq}: ${ball.outcome}`}>{ball.outcome}</span></li>)}</ol>
     <ol aria-label="Ball commentary" style={{maxHeight:'26rem',overflowY:'auto',paddingInlineStart:'1.5rem'}}>
       {[...balls].reverse().map(ball=><li key={ball.seq} style={{marginBottom:12}}><strong>Innings {ball.innings}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?'AI-selected grounded commentary':'Factual fallback · AI pending'}</small></li>)}
     </ol>
-  </div><form onSubmit={ask} aria-labelledby="ask-title"><h2 id="ask-title">Ask the match</h2>
+  </div><form id="ask-panel" onSubmit={ask} aria-labelledby="ask-title"><h2 id="ask-title">Ask the match</h2>
     <p>Ask about the current innings: score, top scorer, run rate, extras or target.</p>
     <label htmlFor="match-question">Your question</label>
     <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} style={{display:'block',width:'100%',padding:12,margin:'12px 0',font:'inherit'}} />

@@ -1,0 +1,38 @@
+:where(a,button,input,textarea,summary):focus-visible { outline:3px solid #6ee7b7; outline-offset:3px; }
+[id] { scroll-margin-top:180px; }
+.skip-link { position:fixed; top:8px; left:8px; z-index:100; padding:12px; background:#fff; color:#10234c; transform:translateY(-200%); }
+.skip-link:focus { transform:none; }
+.live-summary { position:sticky; top:0; z-index:20; display:grid; grid-template-columns:1fr 1fr 1fr; align-items:center; gap:16px; padding:12px 5%; background:#111c2c; border-bottom:1px solid #475569; font-size:13px; line-height:1.5; }
+.live-summary > * { min-width:0; overflow-wrap:anywhere; }
+.live-summary strong { color:#6ee7b7; }
+.live-summary nav { display:flex; flex-wrap:wrap; gap:14px; }
+.live-summary a { text-decoration:underline; padding:5px 0; }
+.recent-deliveries { display:flex; flex-wrap:wrap; list-style:none; gap:8px; margin:16px 0; }
+.recent-deliveries li { padding:8px; border:1px solid #475569; border-radius:8px; }
+.session-notice { position:absolute; top:76px; right:12px; z-index:30; max-width:calc(100vw - 24px); padding:8px; border:1px solid #fda4af; background:#111c2c; font-size:12px; color:#fda4af; }
+.navbar { position:relative; gap:12px; }
+.mobile-menu { background:#111c2c; color:#fff; border:1px solid #64748b; border-radius:6px; padding:8px; }
+.team,.score,.match-card { min-width:0; overflow-wrap:anywhere; }
+.match-footer { flex-wrap:wrap; gap:12px; }
+.match-modal::backdrop { background:#020617d9; }
+dialog.match-modal { margin:auto; color:#f8fafc; width:min(600px,calc(100% - 24px)); max-height:85dvh; border:1px solid #64748b; }
+@media(max-width:850px) {
+  .nav-links.is-open { display:flex; position:absolute; top:76px; left:0; right:0; z-index:30; padding:16px; background:#101827; flex-wrap:wrap; gap:20px; border:1px solid #475569; }
+  .live-summary { grid-template-columns:1fr 1fr; }
+  .live-summary > :last-child { grid-column:1/-1; display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
+}
+@media(max-width:400px) {
+  .brand { font-size:16px; gap:5px; }
+  .brand-icon { padding:5px; }
+  .navbar { padding:0 10px; }
+  .nav-actions { gap:6px; }
+  .live-summary { font-size:12px; gap:8px; padding:8px 4%; }
+  .teams { flex-wrap:wrap; }
+  .teams .score { order:3; flex-basis:100%; }
+  .teams .team { flex:1; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+}
+
+.prediction-panel :is(input,textarea):focus-visible { outline:3px solid #146dcb; outline-offset:3px; }

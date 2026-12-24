@@ -144,7 +144,7 @@ test("two fans submit one prediction per over and see live settled leaderboard",
         // Start a fresh first innings so this test settles a full over, not a chase void.
         for(let i=0;i<150;i++) {
             const state=(await db.query("SELECT game_state FROM matches WHERE public_id='demo'")).rows[0].game_state;
-            if(state.displayInnings===1 && state.legalBalls===0 && state.attemptsInOver===0) break;
+            if(state?.displayInnings===1 && state.legalBalls===0 && state.attemptsInOver===0) break;
             await owner.step();
         }
         const state=(await db.query("SELECT game_state FROM matches WHERE public_id='demo'")).rows[0].game_state;
@@ -273,5 +273,128 @@ test('AI question controls stay keyboard accessible at supported viewport widths
             await page.keyboard.press('Tab');await expect(page.getByRole('button',{name:'Ask question',exact:true})).toBeFocused();
             const bounds=await input.boundingBox();expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.x+bounds.width).toBeLessThanOrEqual(width+1);
         }
+    }finally{await context.close();}
+});
+
+test('whole-page mobile layout, sticky score, navigation and modal focus work at every required width',async({browser})=>{
+    const context=await browser.newContext({reducedMotion:'reduce'});
+    const errors=[];
+    try{
+        const page=await context.newPage();page.on('pageerror',error=>errors.push(error.message));
+        await page.goto(origin);
+        await expect(page.getByRole('complementary',{name:'Current demo score'})).toContainText('Innings');
+        for(const width of [320,375,768,1440]){
+            await page.setViewportSize({width,height:900});await page.evaluate(()=>window.scrollTo(0,0));
+            expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+            if(width<850){
+                const toggle=page.getByRole('button',{name:'Toggle navigation'});
+                await toggle.click();await expect(toggle).toHaveAttribute('aria-expanded','true');
+                await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Predictions'}).click();
+                await expect(toggle).toHaveAttribute('aria-expanded','false');
+            }
+            await page.getByRole('navigation',{name:'Match sections'}).getByRole('link',{name:'Ask',exact:true}).click();
+            expect((await page.getByRole('complementary',{name:'Current demo score'}).boundingBox()).y).toBe(0);
+            const trigger=page.locator('.match-card .view-button').first();
+            await trigger.click();const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();
+            await expect(page.getByRole('button',{name:'Close match details'})).toBeFocused();
+            const box=await dialog.boundingBox();expect(box.x).toBeGreaterThanOrEqual(0);expect(box.x+box.width).toBeLessThanOrEqual(width+1);
+            await page.keyboard.press('Shift+Tab');expect(await page.evaluate(()=>document.activeElement.closest('dialog')!==null)).toBe(true);
+            await page.keyboard.press('Escape');await expect(dialog).not.toBeVisible();await expect(trigger).toBeFocused();
+            expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+            await page.evaluate(()=>window.scrollTo(0,0));
+            await page.screenshot({path:test.info().outputPath(`layout-${width}.png`),fullPage:true});
+        }
+        expect(errors).toEqual([]);
+    }finally{await context.close();}
+});
+
+test('loading and empty feeds, retry recovery and expired sessions remain understandable',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:320,height:812}});
+    try{
+        const page=await context.newPage();let failChat=true,release;
+        const gate=new Promise(resolve=>{release=resolve;});
+        await page.route('**/api/matches/demo/balls?*',async route=>{await gate;await route.fulfill({json:{balls:[]}});});
+        await page.route('**/api/matches/demo/chat',route=>route.fulfill(failChat?{status:503,json:{detail:'Unavailable'}}:{json:{messages:[]}}));
+        await page.goto(origin,{waitUntil:'domcontentloaded'});
+        await expect(page.getByRole('region',{name:'Ball-by-ball commentary'})).toContainText('Loading deliveries');
+        release();await expect(page.getByText('No deliveries yet.')).toBeVisible();
+        const chat=page.getByRole('region',{name:'Fan chat'});
+        await expect(chat.getByRole('alert')).toContainText('history unavailable');
+        failChat=false;await expect(chat.getByRole('alert')).toHaveText('',{timeout:6000});await expect(chat).toContainText('No messages yet.');
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+        await page.evaluate(()=>window.dispatchEvent(new Event('auth-expired')));
+        await expect(page.getByText('Your session expired. Please sign in again.')).toBeVisible();await expect(page.getByLabel('Your message')).toBeDisabled();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }finally{await context.close();}
+});
+
+test('server failure has an actionable retry without hiding the independent demo score',async({browser})=>{
+    const context=await browser.newContext();
+    try{
+        const page=await context.newPage();let fail=true;
+        await page.route('**/api/matches',route=>fail?route.fulfill({status:503,json:{detail:'Unavailable'}}):route.continue());
+        await page.goto(origin);await expect(page.getByRole('button',{name:'Retry matches'})).toBeVisible();
+        await expect(page.getByRole('complementary',{name:'Current demo score'})).toContainText('Innings');
+        fail=false;await page.getByRole('button',{name:'Retry matches'}).click();await expect(page.getByRole('button',{name:'Retry matches'})).not.toBeVisible();
+    }finally{await context.close();}
+});
+
+test('two authenticated fans complete predictions, live scores, real chat and grounded questions on mobile and desktop',async({browser})=>{
+    test.skip(!externalTestConfig().apiKey||!externalTestConfig().model||!externalTestConfig().redisUrl,'Real services required');
+    test.setTimeout(120000);
+    const contexts=[await browser.newContext({viewport:{width:1440,height:1000}}),await browser.newContext({viewport:{width:375,height:812}})];
+    const owner=await openProducer(db);expect(Boolean(owner)).toBe(true);const errors=[];
+    try{
+        let state;
+        for(let i=0;i<150;i++){
+            state=(await db.query("SELECT game_state FROM matches WHERE public_id='demo'")).rows[0].game_state;
+            if(state?.displayInnings===1&&state.legalBalls===0&&state.attemptsInOver===0)break;
+            await owner.step();
+        }
+        expect(state.displayInnings).toBe(1);expect(state.attemptsInOver).toBe(0);
+        const pages=[];
+        for(const [index,context] of contexts.entries()){
+            const page=await context.newPage();pages.push(page);
+            page.on('pageerror',error=>errors.push(error.message));
+            page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+            await page.goto(origin);await page.getByRole('button',{name:'Sign in',exact:true}).click();
+            await page.getByLabel('Email',{exact:true}).fill(`browser${index}@example.test`);await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
+            await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+            const bucket=page.getByRole('button',{name:'6-10 runs',exact:true});await expect(bucket).toBeEnabled();await bucket.focus();
+            const accepted=page.waitForResponse(response=>response.url().endsWith('/demo/predictions')&&response.request().method()==='POST');
+            await page.keyboard.press('Space');expect((await accepted).status()).toBe(201);
+            await expect(page.getByText(new RegExp(`Submitted .*innings ${state.innings}, over 1`))).toBeVisible();await expect(bucket).toBeDisabled();
+        }
+        let ball;do{ball=await owner.step();}while(!ball.overComplete);
+        const facts=await matchFacts(db,'demo','score');
+        for(const [index,page] of pages.entries()){
+            await expect(page.getByRole('complementary',{name:'Current demo score'})).toContainText(`${ball.score.runs}/${ball.score.wickets}`);
+            const mine=(await db.query('SELECT p.points FROM predictions p JOIN users u ON u.id=p.user_id WHERE u.email=$1 AND p.innings=$2 AND p.over_no=1',[`browser${index}@example.test`,state.innings])).rows[0];
+            await expect(page.getByRole('list',{name:'Live leaderboard'}).getByRole('listitem').filter({hasText:`Browser Fan ${index}`})).toContainText(`${mine.points} points`);
+            const text=`Enjoying this cricket over, fan ${index}!`;
+            await page.getByLabel('Your message').fill(text);await page.getByRole('button',{name:'Send message',exact:true}).click();
+            for(const viewer of pages)await expect(viewer.getByRole('log',{name:'Match chat'})).toContainText(text,{timeout:35000});
+            await page.getByLabel('Your question').fill('What is the current score?');await page.getByRole('button',{name:'Ask question',exact:true}).click();
+            await expect(page.getByRole('form',{name:'Ask the match'}).getByRole('status')).toHaveText(facts.choices[0],{timeout:35000});
+            expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        }
+        expect(errors).toEqual([]);
+    }finally{await owner?.close();for(const context of contexts)await context.close();}
+});
+
+
+test('chat rate-limit countdown preserves the draft and re-enables sending after expiry',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:320,height:812}});
+    try{
+        const page=await context.newPage();await page.goto(origin);
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+        await page.route('**/api/matches/demo/chat',route=>route.request().method()==='POST'?route.fulfill({status:429,headers:{'Retry-After':'2'},json:{detail:'Please wait before sending again',code:'CHAT_RATE_LIMITED'}}):route.continue());
+        await page.getByLabel('Your message').fill('Keep this message until I can send it.');await page.getByRole('button',{name:'Send message',exact:true}).click();
+        await expect(page.getByRole('button',{name:/Wait [12]s/})).toBeDisabled();await expect(page.getByLabel('Your message')).toHaveValue('Keep this message until I can send it.');
+        await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeEnabled({timeout:6000});
     }finally{await context.close();}
 });

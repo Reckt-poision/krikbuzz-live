@@ -96,3 +96,8 @@ Real Gemini moderation now passes using the user-authorized Flash-Lite configura
 Independent commentary worker, recoverable fenced leases, immutable AI results, transactional event publication, cursor-based history and late UI merging are implemented. Gemini selects a factual alternative verbatim; the UI labels this constraint and distinguishes pending fallback. Ask the match uses an allowlisted intent and fixed SQL snapshot, validates exact factual output, refuses unsupported requests and fails safely on provider outage.
 
 Real Upstash/Gemini coverage passed for 100 balls and 50 fans: all 100 AI lines validated, all 5000 client deliveries exact, maximum connected latency 315 ms. Provider quota errors required durable retries; the earlier failed coverage attempt remains documented. Eight browser tests and native smoke pass. See phase6-ai.md and phase6-load-report.json. Phase 7 full product-quality audit is next; no public deployment or hosted CI/container result is claimed.
+
+
+## Phase 7 - locally verified
+
+Sticky score/global-innings scope, functional desktop/mobile navigation, recent deliveries, keyboard/dialog focus handling, reduced motion and loading/empty/error/retry/expiry states are implemented. Chat recovery and countdown preserve drafts. Refresh recovers the stored last ball/bowler; late historical scorecard responses are fenced. Thirteen browser cases pass, including all four widths and two fans completing predictions, real chat and grounded questions without page/console errors. Lint/build pass. See phase7-ui.md and screenshots/. Phase 8 is blocked on the absent Git origin/Railway project and container/hosted/public runtime; no public SLA is claimed.

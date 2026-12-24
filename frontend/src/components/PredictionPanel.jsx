@@ -41,7 +41,7 @@ export default function PredictionPanel({ user }) {
       setView(current => ({ ...current, error: error.response?.data?.detail || "Prediction could not be submitted. Please retry." }));
     } finally { setBusy(false); }
   }
-  return <section className="prediction-panel" aria-labelledby="prediction-title">
+  return <section id="prediction-panel" className="prediction-panel" aria-labelledby="prediction-title">
     <div>
       <h2 id="prediction-title">Predict the next over</h2>
       <p>Correct bucket: 10 points · Adjacent bucket: 3 points. Partial overs are void.</p>

@@ -20,7 +20,7 @@ export async function enqueueWicketPush(db){
         }await client.query('COMMIT');return count;
     }catch(error){await client.query('ROLLBACK').catch(()=>{});throw error;}finally{client.release();}
 }
-export async function deliverWicketPush(db,{configuration=pushConfig,send=webpush.sendNotification}={}){
+export async function deliverWicketPush(db,{configuration=pushConfig,send=webpush.sendNotification,logger=()=>{}}={}){
     const vapidDetails=configuration();if(!vapidDetails)return false;
     const token=randomUUID();
     const claim=(await db.query(`UPDATE push_deliveries SET status='sending',attempts=attempts+1,lease_until=clock_timestamp()+INTERVAL '30 seconds',claim_token=$1
@@ -35,9 +35,11 @@ export async function deliverWicketPush(db,{configuration=pushConfig,send=webpus
     const ball=row.payload,eventId=`wicket-${row.match_id}-${row.seq}`;
     const payload=JSON.stringify({eventId,title:'Wicket! Krikbuzz Live',body:`${ball.striker} is out. Score ${ball.score.runs}/${ball.score.wickets} after ${ball.score.overs} overs.`,url:'/',seq:Number(row.seq)});
     try{
-        await send(row.subscription,payload,{vapidDetails,timeout:8000,TTL:300,urgency:'normal',topic:eventId.slice(-32)});
+        const result=await send(row.subscription,payload,{vapidDetails,timeout:8000,TTL:300,urgency:'normal',topic:eventId.slice(-32)});
+        try{logger({event:'push_delivery_accepted',status:Number.isInteger(result?.statusCode)?result.statusCode:null});}catch{/* Diagnostics never change delivery handling. */}
         await db.query("UPDATE push_deliveries SET status='sent',lease_until=NULL WHERE subscription_id=$1 AND ball_id=$2 AND claim_token=$3",[claim.subscription_id,claim.ball_id,token]);
     }catch(error){
+        try{logger({event:'push_delivery_rejected',status:Number.isInteger(error.statusCode)?error.statusCode:null,category:/^E[A-Z0-9_]{1,40}$/.test(error.code||'')?error.code:'PUSH_PROVIDER_ERROR'});}catch{/* Never log provider bodies, endpoints or keys. */}
         if(error.statusCode===404||error.statusCode===410)await db.query('DELETE FROM push_subscriptions WHERE id=$1',[claim.subscription_id]);
         else await db.query(`UPDATE push_deliveries SET status=$4,lease_until=NULL,available_at=clock_timestamp()+INTERVAL '30 seconds' WHERE subscription_id=$1 AND ball_id=$2 AND claim_token=$3`,[claim.subscription_id,claim.ball_id,token,claim.attempts>=6?'expired':'pending']);
         // Provider response bodies/endpoints can contain credentials; never log them.

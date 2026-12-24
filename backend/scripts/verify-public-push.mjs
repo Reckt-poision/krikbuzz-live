@@ -1,8 +1,12 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {chromium,expect} from '@playwright/test';
 import {setTimeout as delay} from 'node:timers/promises';
+import {fileURLToPath} from 'node:url';
+import pg from 'pg';
+import {parse} from 'dotenv';
+import {databaseOptions} from '../src/config/databaseOptions.mjs';
 const origin='https://krikbuzz-live-plum.vercel.app',fan=JSON.parse(readFileSync(new URL('../../.vercel/public-test-fans.json',import.meta.url)))[0];
-const report={origin,mode:'actual Chromium PushManager/provider attempt; not phone acceptance',status:'RUNNING'},browser=await chromium.launch(),context=await browser.newContext({permissions:['notifications']});let device,token,worker;
+const report={origin,mode:'actual persistent Chrome PushManager/provider attempt; not phone acceptance',status:'RUNNING'},context=await chromium.launchPersistentContext(fileURLToPath(new URL('../../.vercel/push-browser-profile',import.meta.url)),{channel:'chrome',headless:true,permissions:['notifications'],ignoreDefaultArgs:['--disable-background-networking']});let device,token,worker,db;
 try{
  const page=await context.newPage();await page.goto(origin);await page.waitForFunction(()=>navigator.serviceWorker.controller);
  await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByLabel('Email',{exact:true}).fill(fan.email);await page.getByLabel('Password',{exact:true}).fill(fan.password);
@@ -14,12 +18,19 @@ try{
  }
  if(!device){report.status='BLOCKED';report.category=report.browserError||'BROWSER_PUSH_SUBSCRIBE_TIMEOUT';}
  else{
-  report.subscriptionPersisted=true;worker=context.serviceWorkers()[0];await page.close();report.pageClosed=true;
-  for(let i=0;i<60;i++){const count=await worker.evaluate(async()=> (await self.registration.getNotifications()).filter(n=>n.title==='Wicket! Krikbuzz Live').length);if(count){report.actualProviderNotification=true;break;}await delay(1000);}
+  report.subscriptionPersisted=true;worker=context.serviceWorkers()[0];
+  db=new pg.Pool({...databaseOptions(parse(readFileSync(new URL('../../.vercel/production.env',import.meta.url)))),max:1,connectionTimeoutMillis:10000});
+  const owned=(await db.query('SELECT after_seq FROM push_subscriptions WHERE id=$1',[device.id])).rows[0];if(!owned)throw new Error('Subscription not stored');report.optInSeq=Number(owned.after_seq);
+  await page.close();report.pageClosed=true;
+  for(let i=0;i<150;i++){
+   const count=await worker.evaluate(async()=> (await self.registration.getNotifications()).filter(n=>n.title==='Wicket! Krikbuzz Live').length);if(count){report.actualProviderNotification=true;break;}
+   if(i%5===0){report.committedWickets=Number((await db.query("SELECT COUNT(*)::int AS n FROM balls WHERE seq>$1 AND payload->>'wicket'='true'",[report.optInSeq])).rows[0].n);report.deliveryStates=(await db.query('SELECT status,attempts FROM push_deliveries WHERE subscription_id=$1',[device.id])).rows;}
+   await delay(1000);
+  }
   report.status=report.actualProviderNotification?'PASSED_CHROMIUM_PHONE_PENDING':'BLOCKED';if(!report.actualProviderNotification)report.category='NO_BACKGROUND_NOTIFICATION_WITHIN_DEADLINE';
  }
 }catch(error){report.status='BLOCKED';report.category=error.name;}
 finally{
  if(device&&token){try{await worker?.evaluate(async()=>{const sub=await self.registration.pushManager.getSubscription();await sub?.unsubscribe();});const r=await fetch(origin+`/api/matches/demo/push/subscriptions/${device.id}`,{method:'DELETE',headers:{Authorization:`Bearer ${token}`}});report.testSubscriptionRemoved=r.status===204;}catch{report.testSubscriptionRemoved=false;}}
- await context.close();await browser.close();report.finishedAt=new Date().toISOString();writeFileSync(new URL('../../docs/final-public-push-report.json',import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));if(!report.status.startsWith('PASSED'))process.exitCode=1;
+ await db?.end();await context.close();report.finishedAt=new Date().toISOString();writeFileSync(new URL('../../docs/final-public-push-report.json',import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));if(!report.status.startsWith('PASSED'))process.exitCode=1;
 }

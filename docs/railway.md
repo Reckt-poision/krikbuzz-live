@@ -1,6 +1,6 @@
 # Railway preparation
 
-This is a reviewable deployment blueprint, not an executed deployment or an automatically applied Railway IaC file. The private GitHub origin is https://github.com/Reckt-poision/krikbuzz-live. The first push was rejected because GitHub CLI lacks the OAuth workflow scope required by the committed CI definition. No successful upload or hosted CI run is claimed yet. Railway project linkage and deployment credentials remain absent. No public URL or successful container build is claimed.
+This is a reviewable deployment blueprint, not an executed deployment or an automatically applied Railway IaC file. The private GitHub origin is https://github.com/Reckt-poision/krikbuzz-live. The initial workflow-scope rejection was resolved through user authorization; main is uploaded. Hosted Core checks are running, and a production-image container smoke job is being added. No complete CI/container pass is claimed at this checkpoint. Railway project linkage and deployment credentials remain absent. No public URL or successful container build is claimed.
 
 The root Dockerfile builds the React/JavaScript frontend and serves its static output through the Express API. `/api` and `/ws` stay on the same public origin. Separate services use the same image for the simulator and publisher. The AI worker runs `node src/workers/ai.mjs` in a separate service using the same image. API/AI require the credentials file privately provisioned at `/app/.env`; it is excluded from the image. This deployment blueprint remains unexecuted.
 

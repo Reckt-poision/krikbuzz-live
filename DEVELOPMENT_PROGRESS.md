@@ -6,7 +6,7 @@ Current phase: **Phases 1-7 VERIFIED locally; Phase 8 deployment is BLOCKED on e
 
 | Phase | Status | Actual implementation and remaining acceptance |
 |---|---|---|
-| 0 Foundation | BLOCKED | Native health, syntax, lint, build and CI definition exist and pass locally. Docker is absent; fresh Compose startup and hosted CI cannot be claimed. No Git remote is configured. |
+| 0 Foundation | BLOCKED | Native health, syntax, lint, build and CI definition exist and pass locally. Docker is absent; fresh Compose startup and hosted CI cannot be claimed. Private GitHub origin is configured; upload is blocked by the missing OAuth workflow scope. |
 | 1 Authentication/roles | VERIFIED | Real Argon2id/JWT, fan signup, admin enforcement, PostgreSQL concurrency/rate-limit tests and two-context desktop/mobile browser auth pass. |
 | 2 Persistent simulator | VERIFIED | Local reducer, 1000 durable deliveries, ownership/rollback/restart, innings/target/results, sequence and native worker cadence pass. Deployment uptime remains Phase 8 verification. |
 | 3 Realtime/replay | VERIFIED | Local real Upstash interruption/recovery, 50-client/100-new-ball load, exact reconnect replay and browser innings-transition recovery pass. Public measurements remain Phase 8. |
@@ -14,7 +14,7 @@ Current phase: **Phases 1-7 VERIFIED locally; Phase 8 deployment is BLOCKED on e
 | 5 Chat/moderation | VERIFIED | Real Gemini moderation, atomic Redis rolling limit, approved-only durable fan-out/history and two-fan browser chat pass locally. |
 | 6 Commentary/Q&A | VERIFIED locally | Durable leased worker, 100 real AI-selected grounded lines, stored-data Q&A/refusal and browser acceptance pass. Provider quota retries remain an operational consideration. |
 | 7 Responsive frontend | VERIFIED locally | Sticky score, meaningful navigation, recent deliveries, accessible dialogs, recovery/empty/loading/expiry states and full two-fan flow pass at required mobile/desktop widths. |
-| 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. Railway blueprint prepared and real providers verified locally; no remote, linked project, public URL or release. |
+| 8 Reliability/deployment | BLOCKED | CI/Compose definitions and native smoke exist. Railway blueprint prepared and real providers verified locally; private origin configured; push needs OAuth workflow scope; no linked Railway project, public URL or release. |
 | 9 G1/G2/bonuses | PENDING | Gated on mandatory acceptance; no two-hub proof, AI highlights, PWA/push/voice. |
 
 ## Evaluation readiness
@@ -130,3 +130,12 @@ All 13 Playwright cases passed (48.2 s), including two authenticated fans comple
 Earlier new-test failures involved assuming a fresh fixture was live, native focus cycling, an uninitialized simulator state and starting scoring before the second prediction POST finished. The final tests initialize or handle these states and await server acceptance; failed attempts were not counted as passes. Keyboard focus containment was added explicitly. These checks establish screen-reader basics in the DOM and browser keyboard behavior, not exhaustive assistive-device certification.
 
 Phase 6 is saved at 94f5c08. The Phase 7 completion commit includes this report. Phase 8 remains blocked: no Git origin, no linked Railway project, no Docker runtime, no hosted CI/public URL. Configuration, screenshots and a native demo walkthrough are prepared; no release tag/public SLA is claimed. Provider quota under the sustained combined public workload remains a deployment check.
+
+
+## Phase 8 GitHub preparation - 24 December 2026
+
+GitHub CLI authentication verified as Reckt-poision; Git authentication helper configured. Created the user-authorized private repository https://github.com/Reckt-poision/krikbuzz-live and configured this checkout's origin to its HTTPS clone URL. The GitHub app connector still authenticates a different account, so this operation used the verified CLI account.
+
+Before upload, scanned all 282 unique committed blobs for configured sensitive values and selected token/private-key patterns: zero matches; zero tracked secret environment files; no oversized objects skipped. The scan produced only redacted counts. backend/.env remains ignored and untracked.
+
+The initial main push was rejected by GitHub because the OAuth credential lacks the workflow scope needed to create .github/workflows/ci.yml. Remote heads remain empty; no successful code upload, hosted CI run or deployment is claimed. Add that scope through gh auth refresh --hostname github.com --scopes workflow, authorize through GitHub, then retry the normal main push without dropping or bypassing the workflow. Railway project linkage, Docker/container execution, hosted CI, a public URL and public load/SLA verification remain open.

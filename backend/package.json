@@ -9,6 +9,7 @@
     "test:contract": "vitest run",
     "test:browser": "playwright test",
     "test:external": "node scripts/test-external.mjs",
+    "configure:ai": "powershell -NoProfile -File scripts/configure-ai.ps1",
     "test:load": "node scripts/load-realtime.mjs",
     "ai": "node src/workers/ai.mjs",
     "check": "node scripts/check-syntax.mjs",

@@ -20,12 +20,12 @@ The API was deliberately restarted for native recovery testing. An initial probe
 | M4 predictions | VERIFIED LOCALLY / CI | Atomic window locks, uniqueness and settlement tests exist; requested richer personal-rank/top-three UI is partial. |
 | M5 moderation/chat | BLOCKED for renewed provider acceptance | Prior real-provider evidence exists. New roadmap requires rotation of exposed keys before further provider use. |
 | M6 commentary | PARTIAL / BLOCKED | Existing output is model selection among factual alternatives. New requirement explicitly demands natural model-generated lines with factual validation; this needs implementation and fresh real-provider coverage. |
-| M6 Ask | PARTIAL | Existing fixed-SQL snapshot intents/refusal work; new partnership/boundary/bowling questions and conversational suggestions remain incomplete. |
+| M6 Ask | PARTIAL / PROVIDER GATE PENDING | Expanded fixed-SQL snapshots cover partnership, boundaries, credited bowling wickets, completed overs and legal balls remaining. Known-statistics PostgreSQL fixtures and responsive controls passed; renewed real-Gemini classification/answers remain blocked by file validation. |
 | M7 quality | PARTIAL | Existing mobile/keyboard/dialog tests; expanded seven-width acceptance, bounded initial history and new runtime feedback need completion. |
 | Always-live native demo | PARTIAL | Native visible cycle/reconnect and viewer-independent production passed; cloud supervisor and public availability remain blocked. |
 | Admin dashboard | PARTIAL | Protected overview, unused-team/player creation, scheduled fixture edits, chat restriction fencing and audited actions implemented and verified locally. Broader final acceptance remains pending. |
 | Vercel/Neon deployment | BLOCKED | Prepared service/daemon/direct-URL config; no confirmed Vercel/Neon account/project linkage or public URL. |
-| G1 multi-hub | PARTIAL | Two real hub processes, 25 clients each, 100 balls, 5000 exact deliveries, failover/restart and real Redis interruption passed locally. Cross-hub chat/prediction/AI and public deployment acceptance remain. |
+| G1 multi-hub | VERIFIED LOCALLY; public acceptance pending | Two hub processes, 25 clients each, 100 balls, 5000 exact deliveries, failover/restart and real Redis interruption passed. Shared prediction uniqueness/settlement/leaderboard, 250 chat deliveries, shared rate limiting and cross-process job fencing passed with explicitly fake AI boundaries. |
 | G2 summaries | MISSING | No persisted three-highlight innings-summary workflow/UI. |
 | Offline PWA | VERIFIED LOCALLY; public/device checks pending | Production shell, manifest, install affordance, original icon and bounded public score/history cache. Offline reload and exact five-ball recovery passed; Chromium installability errors empty. See final-offline-checkpoint.md. |
 | Wicket Web Push | MISSING | No subscription persistence/VAPID delivery worker or actual device delivery evidence. |

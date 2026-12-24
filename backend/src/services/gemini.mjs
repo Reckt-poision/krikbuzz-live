@@ -2,8 +2,9 @@ import { externalTestConfig } from "../config/externalTests.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
 
 export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeoutMs = 28000,
-    maxAttempts = 3, delay = sleep, random = Math.random, config = externalTestConfig() } = {}) {
-    const { apiKey, model } = config;
+    maxAttempts = 3, delay = sleep, random = Math.random, config, readConfig = externalTestConfig } = {}) {
+    const configuration=()=>config??readConfig();
+    const current=snapshot=>{const latest=configuration();return Boolean(latest.apiKey)&&latest.apiKey===snapshot.apiKey&&latest.model===snapshot.model;};
     let active = 0;
     const queue = [];
     const metrics = { requests: 0, attempts: 0, retries: 0, failures: 0 };
@@ -24,9 +25,11 @@ export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeout
         const next = queue.shift();
         if (next) next.resolve(); else active--;
     }
-    async function generate(body) {
+    async function generate(body,snapshot) {
+        const {apiKey,model}=snapshot;
         const deadline = Date.now() + totalTimeoutMs;
         for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            if(!current(snapshot))throw new Error('AI_UNAVAILABLE');
             metrics.attempts++;
             let response, failure;
             try {
@@ -57,6 +60,8 @@ export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeout
         throw new Error("AI_UNAVAILABLE");
     }
     async function json(instruction, data, schema) {
+        const snapshot=configuration();
+        const {apiKey,model}=snapshot;
         if (!apiKey || !model) throw new Error("AI_UNAVAILABLE");
         metrics.requests++;
         let acquired = false;
@@ -67,7 +72,8 @@ export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeout
                 contents: [{ parts: [{ text: JSON.stringify(data) }] }],
                 generationConfig: { thinkingConfig: { thinkingLevel: model.includes("flash-lite") ? "MINIMAL" : "LOW" },
                     maxOutputTokens: 4096, responseMimeType: "application/json", responseSchema: schema }
-            });
+            },snapshot);
+            if(!current(snapshot))throw new Error('AI_UNAVAILABLE');
             if (payload.promptFeedback?.blockReason === "SAFETY" || payload.candidates?.some(c => c.finishReason === "SAFETY")) {
                 return { allowed: false, category: "abuse" };
             }

@@ -73,9 +73,11 @@ try {
     assert.match(await page.text(), /Krikbuzz Live/);
     const socket = new WebSocket(`ws://127.0.0.1:${webPort}/ws?matchId=demo&since=0`, { origin: webOrigin });
     try {
-        await once(socket, "open", { signal: AbortSignal.timeout(5000) });
+        // Subscribe before the handshake completes: open and ready may be
+        // decoded in the same network read on a fast/empty CI fixture.
         await new Promise((resolve, reject) => {
             const timer = setTimeout(() => reject(new Error("WebSocket replay did not become ready")), 5000);
+            socket.once('error',()=>{clearTimeout(timer);reject(new Error('WebSocket connection failed'));});
             socket.on("message", data => {
                 if (JSON.parse(data).type === "ready") { clearTimeout(timer); resolve(); }
             });

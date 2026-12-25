@@ -17,8 +17,10 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
             (SELECT COUNT(*)::int FROM balls) AS deliveries,(SELECT COUNT(*)::int FROM predictions) AS predictions,
             (SELECT COUNT(*)::int FROM chat_messages) AS approved_messages,
             (SELECT COUNT(*)::int FROM ai_jobs WHERE status!='done') AS pending_ai_jobs`)).rows[0];
-        const row=(await db.query("SELECT public_id,last_seq,producer_heartbeat_at,last_ball_at,game_state FROM matches WHERE public_id='demo'")).rows[0];
-        const demo=row?{public_id:row.public_id,last_seq:Number(row.last_seq),producer_heartbeat_at:row.producer_heartbeat_at,last_ball_at:row.last_ball_at,score:row.game_state?scoreSnapshot(row.game_state):null}:null;
+        const row=(await db.query("SELECT m.public_id,m.last_seq,m.producer_heartbeat_at,m.last_ball_at,m.game_state,t1.name AS team1_name,t2.name AS team2_name FROM matches m JOIN teams t1 ON t1.id=m.team1_id JOIN teams t2 ON t2.id=m.team2_id WHERE m.public_id='demo'")).rows[0];
+        const demo=row?{public_id:row.public_id,last_seq:Number(row.last_seq),producer_heartbeat_at:row.producer_heartbeat_at,last_ball_at:row.last_ball_at,
+            producerHealthy:Boolean(row.producer_heartbeat_at&&Date.now()-new Date(row.producer_heartbeat_at).getTime()<6000),
+            team1:row.team1_name,team2:row.team2_name,innings:row.game_state?.displayInnings||1,cycle:row.game_state?.cycle||1,score:row.game_state?scoreSnapshot(row.game_state):null}:null;
         const ai=(await db.query('SELECT GREATEST((SELECT MAX(created_at) FROM commentary),(SELECT MAX(created_at) FROM innings_summaries)) AS last_completed_at')).rows[0];
         const heartbeat=(await db.query("SELECT last_seen_at,completed_jobs,failed_attempts,last_error_code FROM worker_heartbeats WHERE kind='ai' ORDER BY last_seen_at DESC LIMIT 1")).rows[0];
         Object.assign(ai,{workerAlive:Boolean(heartbeat&&Date.now()-new Date(heartbeat.last_seen_at).getTime()<15000),heartbeatAt:heartbeat?.last_seen_at||null,
@@ -78,10 +80,16 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
         });if(!match)return conflict(res);res.json({match});
     }));
     router.post('/demo/delivery',handle(async(req,res)=>{
-        await inTransaction(db,async client=>{
-            const row=(await client.query("UPDATE matches SET tick_requested=TRUE WHERE public_id='demo' RETURNING id")).rows[0];
-            if(!row)throw new Error('Demo unavailable');await audit(client,req,'request_demo_delivery',row.id);
-        });res.status(202).json({requested:true});
+        const queued=await inTransaction(db,async client=>{
+            const row=(await client.query("SELECT id,last_seq,producer_heartbeat_at,producer_heartbeat_at>clock_timestamp()-INTERVAL '6 seconds' AS healthy FROM matches WHERE public_id='demo' FOR UPDATE")).rows[0];
+            if(!row)return null;
+            if(!row.healthy)return {unavailable:true};
+            await client.query('UPDATE matches SET tick_requested=TRUE WHERE id=$1',[row.id]);
+            await audit(client,req,'request_demo_delivery',row.id);
+            return {requested:true,targetSeq:Number(row.last_seq)+1};
+        });
+        if(!queued||queued.unavailable)return res.status(503).json({detail:'The demo producer is offline. Restore the simulator before requesting a delivery.',code:'DEMO_PRODUCER_UNAVAILABLE'});
+        res.status(202).json(queued);
     }));
     router.get('/chat',handle(async(req,res)=>{
         const messages=(await db.query(`SELECT c.id,c.user_id,c.match_id,c.text,c.created_at,u.name,

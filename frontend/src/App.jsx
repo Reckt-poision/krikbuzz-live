@@ -43,6 +43,8 @@ function App() {
   const [online,setOnline]=useState(()=>navigator.onLine);
   useEffect(()=>{const changed=()=>setOnline(navigator.onLine);window.addEventListener('online',changed);window.addEventListener('offline',changed);return()=>{window.removeEventListener('online',changed);window.removeEventListener('offline',changed);};},[]);
   const [adminOpen,setAdminOpen]=useState(()=>window.location.pathname === "/admin");
+  useEffect(()=>{const syncRoute=()=>setAdminOpen(window.location.pathname==='/admin');window.addEventListener('popstate',syncRoute);return()=>window.removeEventListener('popstate',syncRoute);},[]);
+  function leaveAdmin(){history.pushState(null,'','/');setAdminOpen(false);window.scrollTo(0,0);}
   const [menuOpen, setMenuOpen] = useState(false);
   const [reload, setReload] = useState(0);
   const scorecardRequest = useRef(0);
@@ -138,10 +140,10 @@ function App() {
         </div>
 
         <div id="main-links" className={`nav-links${menuOpen ? " is-open" : ""}`} onClick={() => setMenuOpen(false)}>
-          <a href="#home"><Home size={17} aria-hidden="true" /> Home</a>
-          <a href="#live-match"><Radio size={17} aria-hidden="true" /> Live score</a>
-          <a href="#prediction-panel"><BarChart3 size={17} aria-hidden="true" /> Predictions</a>
-          <a href="#chat-panel">Fan chat</a>
+          <a href={adminOpen?'/#home':'#home'}><Home size={17} aria-hidden="true" /> Home</a>
+          <a href={adminOpen?'/#live-match':'#live-match'}><Radio size={17} aria-hidden="true" /> Live score</a>
+          <a href={adminOpen?'/#prediction-panel':'#prediction-panel'}><BarChart3 size={17} aria-hidden="true" /> Predictions</a>
+          <a href={adminOpen?'/#chat-panel':'#chat-panel'}>Fan chat</a>
         </div>
 
         <div className="nav-actions">
@@ -152,12 +154,12 @@ function App() {
         <button className="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="main-links" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><Menu aria-hidden="true" /></button>
       </nav>
 
-      <LiveSummary match={demo} connectionState={connectionState} producer={producer} lastUpdate={lastUpdate} error={demoError} cached={cached} />
+      {!adminOpen&&<LiveSummary match={demo} connectionState={connectionState} producer={producer} lastUpdate={lastUpdate} error={demoError} cached={cached} />}
       {actionsUnavailable&&<p className="offline-notice" role="status">Showing the last saved public score while reconnecting. Predictions, chat and questions require a synchronized connection.</p>}
 
       {/* MAIN CONTENT */}
       <main className="container" id="main-content" tabIndex={-1}>
-        {adminOpen && <fieldset className="online-actions" disabled={actionsUnavailable}><AdminDashboard user={user} /></fieldset>}
+        {adminOpen ? <fieldset className="online-actions" disabled={!online}><AdminDashboard user={user} onExit={leaveAdmin} /></fieldset> : <>
 
         <section className="welcome">
           <div>
@@ -791,6 +793,7 @@ function App() {
           </MatchDialog>
         )}
 
+        </>}
       </main>
 
       <footer>

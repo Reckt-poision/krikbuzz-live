@@ -409,6 +409,13 @@ test('admin overview is server-protected and visible after administrator login',
     const hash=await hashPassword(password);
     await db.query("INSERT INTO users(username,name,email,password_hash,role) VALUES ('Fixture Admin','Fixture Admin','admin-fixture@example.test',$1,'admin')",[hash]);
     const context=await browser.newContext({viewport:{width:375,height:812}});
+    const owner=await openProducer(db);expect(Boolean(owner)).toBe(true);await owner.step();
+    let ticking=false,controlled=0;
+    const producerTimer=setInterval(async()=>{
+        if(ticking)return;ticking=true;
+        try{if((await owner.client.query('SELECT tick_requested FROM matches WHERE id=$1',[owner.matchId])).rows[0].tick_requested){await owner.step();controlled++;}}
+        finally{ticking=false;}
+    },50);
     try{
         const page=await context.newPage();await page.goto(origin+'/admin');
         expect((await page.request.get(origin+'/api/admin/overview')).status()).toBe(401);
@@ -420,19 +427,44 @@ test('admin overview is server-protected and visible after administrator login',
         await page.getByLabel('Email',{exact:true}).fill('admin-fixture@example.test');await page.getByLabel('Password',{exact:true}).fill(password);
         await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
         await expect(page.getByRole('heading',{name:'Administrator dashboard',exact:true})).toBeVisible();
-        await expect(page.getByText('Database: connected')).toBeVisible();
+        await expect(page.getByText('Database',{exact:true})).toBeVisible();
         await expect(page.getByRole('button',{name:'Request controlled delivery'})).toBeVisible();
+        const deliveryResponse=page.waitForResponse(response=>response.url().endsWith('/admin/demo/delivery')&&response.status()===202);
+        await page.getByRole('button',{name:'Request controlled delivery'}).click();
+        const queued=await(await deliveryResponse).json();
+        await expect(page.getByRole('status').filter({hasText:`Delivery #${queued.targetSeq} committed.`})).toBeVisible();
+        await expect(page.getByTestId('admin-delivery-seq')).toHaveText(`#${queued.targetSeq}`);
+        expect(controlled).toBe(1);
+        await page.route('**/api/admin/demo/delivery',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({detail:'The demo producer is offline. Restore the simulator before requesting a delivery.'})}));
+        await page.getByRole('button',{name:'Request controlled delivery'}).click();
+        await expect(page.getByRole('alert').filter({hasText:'The demo producer is offline.'})).toBeVisible();
+        await page.unroute('**/api/admin/demo/delivery');
+        const recoveryResponse=page.waitForResponse(response=>response.url().endsWith('/admin/demo/delivery')&&response.status()===202);
+        await page.getByRole('button',{name:'Request controlled delivery'}).click();
+        const recovery=await(await recoveryResponse).json();
+        await expect(page.getByRole('status').filter({hasText:`Delivery #${recovery.targetSeq} committed.`})).toBeVisible();
+        expect(controlled).toBe(2);
+        await page.getByRole('button',{name:'Teams & players',exact:true}).click();
         const createTeam=page.getByRole('group',{name:'Create team',exact:true});
         await createTeam.getByLabel('Team name',{exact:true}).fill('Browser managed team');
         await createTeam.getByLabel('Short code',{exact:true}).fill('BMT');
         await createTeam.getByRole('button',{name:'Create team',exact:true}).click();
         await expect(page.getByText('Administrative change saved.',{exact:true})).toBeVisible();
+        await page.getByRole('button',{name:'Activity log',exact:true}).click();
         await expect(page.getByText(/Fixture Admin: create_team/)).toBeVisible();
+        await page.getByRole('button',{name:'Overview',exact:true}).click();
         for(const width of [320,375,390,430,768,1024,1440]){
             await page.setViewportSize({width,height:1000});
             expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Admin viewport ${width}`).toBe(true);
         }
-    }finally{await context.close();}
+        await page.screenshot({path:'load-results/admin-refined-desktop.png',fullPage:true});
+        await page.setViewportSize({width:375,height:812});
+        await page.screenshot({path:'load-results/admin-refined-mobile.png',fullPage:true});
+        await page.waitForTimeout(5500);
+        await expect(page.getByRole('status').filter({hasText:`Delivery #${recovery.targetSeq} committed.`})).toBeVisible();
+        await page.getByRole('button',{name:'Live match',exact:true}).click();
+        await expect(page.getByRole('heading',{name:'Every ball. Every moment.'})).toBeVisible();
+    }finally{clearInterval(producerTimer);while(ticking)await delay(20);await owner.close();await context.close();}
 });
 
 

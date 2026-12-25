@@ -10,6 +10,7 @@ import {createTokenService} from '../../src/auth/security.mjs';
 import {createHttpApp,installErrorHandlers} from '../../src/http.mjs';
 import {createAdminRouter} from '../../src/routes/adminRoutes.mjs';
 import {createChatRouter} from '../../src/routes/chatRoutes.mjs';
+import {openProducer} from '../../src/services/demoProducer.mjs';
 
 test.after(()=>pool.end());
 test('administrator operations are authorized, audited, protect demo and fence pending chat',async t=>{
@@ -18,7 +19,9 @@ test('administrator operations are authorized, audited, protect demo and fence p
     const db=new pg.Pool({host:process.env.DB_HOST,port:Number(process.env.DB_PORT)||5432,database:process.env.DB_NAME,user:process.env.DB_USER,password:process.env.DB_PASSWORD,options:`-c search_path=${schema}`});
     let server;
     t.after(async()=>{if(server)await new Promise(resolve=>server.close(resolve));await db.end();await pool.query(`DROP SCHEMA ${schema} CASCADE`);});
-    await inTransaction(db,applyMigrations);const demo=await inTransaction(db,seedDemo);
+    await inTransaction(db,applyMigrations);
+    await db.query("SELECT setval(pg_get_serial_sequence('matches','id'),$1,false)",[700000000+Math.floor(Math.random()*100000000)]);
+    const demo=await inTransaction(db,seedDemo);
     const tokens=createTokenService({secret:randomBytes(48).toString('hex')});
     const users={};
     for(const role of ['admin','fan']){
@@ -53,7 +56,13 @@ test('administrator operations are authorized, audited, protect demo and fence p
     assert.equal((await request('admin/teams','POST',{name:'Duplicate',short_name:'NX1'})).status,409);
     assert.equal((await request('admin/fixtures','POST',{team1_id:team1.body.team.id,team2_id:team1.body.team.id,venue:'Invalid'})).status,422);
     assert.equal((await request('admin/players','POST',{name:'Invalid',team_id:'1e1',role:'batter'})).status,422);
-    assert.equal((await request('admin/demo/delivery','POST',{})).status,202);
+    const unavailable=await request('admin/demo/delivery','POST',{});
+    assert.equal(unavailable.status,503);assert.equal(unavailable.body.code,'DEMO_PRODUCER_UNAVAILABLE');
+    assert.equal((await db.query('SELECT tick_requested FROM matches WHERE id=$1',[demo.id])).rows[0].tick_requested,false);
+    await db.query('UPDATE matches SET producer_heartbeat_at=clock_timestamp() WHERE id=$1',[demo.id]);
+    const queued=await request('admin/demo/delivery','POST',{});
+    assert.equal(queued.status,202);assert.equal(queued.body.targetSeq,Number(before.last_seq)+1);
+    assert.equal((await db.query('SELECT tick_requested FROM matches WHERE id=$1',[demo.id])).rows[0].tick_requested,true);
     const restrict=`admin/fans/${users.fan.id}/chat-restriction`;
     assert.equal((await request(restrict,'PUT',{restricted:true,reason:'Reviewed abuse'})).status,200);
     assert.equal((await request('matches/demo/chat','POST',{text:'not posted'},'fan')).status,403);assert.equal(moderationCalls,0);
@@ -69,4 +78,13 @@ test('administrator operations are authorized, audited, protect demo and fence p
     assert.ok(records.body.actions.some(action=>action.action==='request_demo_delivery'));
     assert.ok(!JSON.stringify(records.body).includes('password_hash'));assert.ok(!JSON.stringify(records.body).includes('admin@example.test'));
     const after=(await db.query('SELECT game_state,last_seq FROM matches WHERE id=$1',[demo.id])).rows[0];assert.deepEqual(after,before);
+    const owner=await openProducer(db);assert.ok(owner);
+    try{
+        const ball=await owner.step();assert.equal(ball.seq,queued.body.targetSeq);
+        const overview=(await request('admin/overview')).body;
+        assert.equal(overview.demo.last_seq,ball.seq);assert.equal(overview.demo.producerHealthy,true);
+        assert.equal((await db.query('SELECT tick_requested FROM matches WHERE id=$1',[demo.id])).rows[0].tick_requested,false);
+        const next=await request('admin/demo/delivery','POST',{});assert.equal(next.body.targetSeq,ball.seq+1);
+        assert.equal((await owner.step()).seq,next.body.targetSeq);
+    }finally{await owner.close();}
 });

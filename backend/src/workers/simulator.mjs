@@ -8,6 +8,7 @@ let stopping = false;
 process.on("SIGINT", () => { stopping = true; });
 process.on("SIGTERM", () => { stopping = true; });
 
+async function demoLoop(){
 while (!stopping) {
     let owner;
     try {
@@ -27,4 +28,26 @@ while (!stopping) {
         if (!stopping) await delay(1000);
     } finally { if (owner) await owner.close().catch(() => {}); }
 }
-await pool.end();
+}
+// Fixture owners share the daemon, while each match retains an independent SQL lock.
+async function fixturesLoop(){
+    const owners=new Map();
+    try{while(!stopping){
+        try{
+            const active=(await pool.query("SELECT id,last_ball_at,tick_requested FROM matches WHERE simulation_managed AND simulation_enabled AND status='live' ORDER BY id LIMIT 4")).rows;
+            const ids=new Set(active.map(row=>row.id));
+            for(const [id,owner] of owners)if(!ids.has(id)){await owner.close();owners.delete(id);}
+            await Promise.all(active.map(async match=>{
+                try{
+                    let owner=owners.get(match.id);
+                    if(!owner){owner=await openProducer(pool,match.id);if(!owner)return;owners.set(match.id,owner);}
+                    if(match.tick_requested||!match.last_ball_at||Date.now()-new Date(match.last_ball_at).getTime()>=interval){
+                        const ball=await owner.step();if(ball)console.log(JSON.stringify({event:'fixture_ball_committed',matchId:match.id,seq:ball.seq}));
+                    }
+                }catch{const owner=owners.get(match.id);owners.delete(match.id);await owner?.close().catch(()=>{});console.error(JSON.stringify({event:'fixture_producer_retry',matchId:match.id}));}
+            }));
+        }catch{console.error(JSON.stringify({event:'fixture_discovery_retry'}));}
+        await delay(250);
+    }}finally{await Promise.all([...owners.values()].map(owner=>owner.close().catch(()=>{})));}
+}
+try{await Promise.all([demoLoop(),fixturesLoop()]);}finally{await pool.end();}

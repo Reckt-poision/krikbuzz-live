@@ -1,6 +1,7 @@
 import {Router} from 'express';
 import {inTransaction} from '../services/migrations.mjs';
 import {scoreSnapshot} from '../domain/scoring.mjs';
+import {controlFixtureSimulation} from '../services/fixtureSimulation.mjs';
 
 export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
     const router=Router();
@@ -11,7 +12,7 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
     const fields=(body,keys)=>body&&typeof body==='object'&&Object.keys(body).every(key=>keys.includes(key));
     const id=value=>/^[1-9]\d*$/.test(String(value))&&Number.isInteger(Number(value))&&Number(value)<=2147483647;
     const audit=(client,req,action,target)=>client.query('INSERT INTO admin_actions(actor_id,action,target_id) VALUES ($1,$2,$3)',[req.user.id,action,target]);
-    const handle=action=>async(req,res,next)=>{try{await action(req,res);}catch(error){if(['23503','23505'].includes(error.code))return res.status(409).json({detail:'A related record is missing or already exists.',code:'ADMIN_CONFLICT'});next(error);}};
+    const handle=action=>async(req,res,next)=>{try{await action(req,res);}catch(error){if(error.code==='FIXTURE_SIMULATION_CONFLICT')return res.status(409).json({detail:error.message,code:error.code});if(['23503','23505'].includes(error.code))return res.status(409).json({detail:'A related record is missing or already exists.',code:'ADMIN_CONFLICT'});next(error);}};
     router.get('/overview',handle(async(req,res)=>{
         const counts=(await db.query(`SELECT (SELECT COUNT(*)::int FROM users WHERE role='fan') AS fans,
             (SELECT COUNT(*)::int FROM balls) AS deliveries,(SELECT COUNT(*)::int FROM predictions) AS predictions,
@@ -31,7 +32,9 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
         const [teams,players,matches,actions]=await Promise.all([
             db.query('SELECT id,name,short_name FROM teams ORDER BY id'),
             db.query('SELECT id,name,team_id,role FROM players ORDER BY id'),
-            db.query('SELECT id,public_id,team1_id,team2_id,status,venue,is_test FROM matches ORDER BY id DESC LIMIT 100'),
+            db.query(`SELECT id,public_id,team1_id,team2_id,status,venue,is_test,max_overs,simulation_managed,simulation_enabled,last_seq,producer_heartbeat_at,
+                (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team1_id) AS team1_players,
+                (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team2_id) AS team2_players FROM matches ORDER BY id DESC LIMIT 100`),
             db.query('SELECT a.id,a.action,a.target_id,a.created_at,u.name AS actor FROM admin_actions a JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 50')]);
         res.json({teams:teams.rows,players:players.rows,matches:matches.rows,actions:actions.rows});
     }));
@@ -58,17 +61,17 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
         if(!fields(b,['name','team_id','role'])||!text(b.name,100)||!id(b.team_id)||!['batter','bowler','all-rounder','wicketkeeper'].includes(b.role))return invalid(res);
         const player=await inTransaction(db,async client=>{
             await client.query('SELECT id FROM teams WHERE id=$1 FOR UPDATE',[b.team_id]);
-            if((await client.query('SELECT id FROM matches WHERE team1_id=$1 OR team2_id=$1 LIMIT 1',[b.team_id])).rowCount)return null;
+            if((await client.query("SELECT id FROM matches WHERE (team1_id=$1 OR team2_id=$1) AND (status!='scheduled' OR simulation_managed OR EXISTS(SELECT 1 FROM innings WHERE match_id=matches.id)) LIMIT 1",[b.team_id])).rowCount)return null;
             const row=(await client.query('INSERT INTO players(name,team_id,role) VALUES ($1,$2,$3) RETURNING id,name,team_id,role',[b.name.trim(),b.team_id,b.role])).rows[0];
             await audit(client,req,'create_player',row.id);return row;
         });if(!player)return conflict(res);res.status(201).json({player});
     }));
     router.post('/fixtures',handle(async(req,res)=>{
         const b=req.body;
-        if(!fields(b,['team1_id','team2_id','venue'])||!id(b.team1_id)||!id(b.team2_id)||Number(b.team1_id)===Number(b.team2_id)||!text(b.venue,255))return invalid(res);
+        if(!fields(b,['team1_id','team2_id','venue','max_overs'])||!id(b.team1_id)||!id(b.team2_id)||Number(b.team1_id)===Number(b.team2_id)||!text(b.venue,255)||(b.max_overs!==undefined&&(!Number.isInteger(b.max_overs)||b.max_overs<1||b.max_overs>20)))return invalid(res);
         const match=await inTransaction(db,async client=>{
             await client.query('SELECT id FROM teams WHERE id=ANY($1::int[]) ORDER BY id FOR UPDATE',[[Number(b.team1_id),Number(b.team2_id)]]);
-            const row=(await client.query("INSERT INTO matches(team1_id,team2_id,venue,status) VALUES ($1,$2,$3,'scheduled') RETURNING id,status,venue",[b.team1_id,b.team2_id,b.venue.trim()])).rows[0];
+            const row=(await client.query("INSERT INTO matches(team1_id,team2_id,venue,status,max_overs) VALUES ($1,$2,$3,'scheduled',$4) RETURNING id,status,venue,max_overs",[b.team1_id,b.team2_id,b.venue.trim(),b.max_overs??5])).rows[0];
             await audit(client,req,'create_fixture',row.id);return row;
         });res.status(201).json({match});
     }));
@@ -78,6 +81,13 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
             const row=(await client.query("UPDATE matches SET venue=$1 WHERE id=$2 AND status='scheduled' AND public_id IS DISTINCT FROM 'demo' AND NOT EXISTS(SELECT 1 FROM innings WHERE match_id=matches.id) RETURNING id,status,venue",[b.venue.trim(),req.params.id])).rows[0];
             if(row)await audit(client,req,'update_fixture',row.id);return row;
         });if(!match)return conflict(res);res.json({match});
+    }));
+    router.post('/fixtures/:id/simulation',handle(async(req,res)=>{
+        if(!id(req.params.id)||!fields(req.body,['action'])||!['start','pause','prepare'].includes(req.body?.action))return invalid(res);
+        const match=await inTransaction(db,async client=>{
+            const result=await controlFixtureSimulation(client,Number(req.params.id),req.body.action);
+            await audit(client,req,`${req.body.action}_fixture_simulation`,req.params.id);return result;
+        });res.json({match});
     }));
     router.post('/demo/delivery',handle(async(req,res)=>{
         const queued=await inTransaction(db,async client=>{

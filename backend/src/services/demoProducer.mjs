@@ -3,6 +3,11 @@ import { applyPredictionDelivery, emitMatchEvent, predictionWindow } from "./pre
 
 const lockNamespace = 836242;
 
+function bowlingSquad(players,teamId){
+    const squad=players.filter(p=>p.team_id===teamId).slice(0,11);
+    const preferred=squad.filter(p=>['bowler','all-rounder'].includes(String(p.role).toLowerCase()));
+    return [...preferred,...squad.filter(p=>!preferred.includes(p)).slice(0,Math.max(0,5-preferred.length))].map(p=>p.id);
+}
 async function newState(client, match, { innings, displayInnings, cycle, seq, target = null, firstInningsId }) {
     const firstTeam = cycle % 2 === 1 ? match.team1_id : match.team2_id;
     const otherTeam = firstTeam === match.team1_id ? match.team2_id : match.team1_id;
@@ -10,13 +15,14 @@ async function newState(client, match, { innings, displayInnings, cycle, seq, ta
     const bowlingTeamId = displayInnings === 1 ? otherTeam : firstTeam;
     const players = (await client.query("SELECT id,name,team_id,role FROM players WHERE team_id=ANY($1::int[]) ORDER BY id", [[battingTeamId, bowlingTeamId]])).rows;
     const state = initialState({
-        batters: players.filter(p => p.team_id === battingTeamId).map(p => p.id),
-        bowlers: players.filter(p => p.team_id === bowlingTeamId && ["Bowler", "All-Rounder"].includes(p.role)).map(p => p.id),
+        batters: players.filter(p => p.team_id === battingTeamId).slice(0,11).map(p => p.id),
+        bowlers: bowlingSquad(players,bowlingTeamId),
         maxOvers: match.max_overs || 5, innings, displayInnings, cycle, seq, target, battingTeamId, bowlingTeamId
     });
     let row;
     if (innings === 1) {
         row = (await client.query("SELECT * FROM innings WHERE match_id=$1 AND innings_number=1 FOR UPDATE", [match.id])).rows[0];
+        if(!row&&match.simulation_managed)row=(await client.query('INSERT INTO innings(match_id,batting_team_id,bowling_team_id,innings_number,display_innings) VALUES ($1,$2,$3,1,1) RETURNING *',[match.id,battingTeamId,bowlingTeamId])).rows[0];
         if (!row || Number(row.total_runs) !== 0 || Number(row.legal_balls) !== 0 || Number(row.wickets) !== 0) {
             throw new Error("Demo initialization requires its empty seeded innings; existing scores were preserved");
         }
@@ -35,8 +41,10 @@ export async function appendDemoBall(client, matchId) {
         const owner = await client.query(`SELECT EXISTS (SELECT 1 FROM pg_locks WHERE locktype='advisory'
             AND pid=pg_backend_pid() AND classid=$1::oid AND objid=$2::oid AND granted) AS owned`, [lockNamespace, matchId]);
         if (!owner.rows[0].owned) throw new Error("Demo producer ownership is required");
-        const match = (await client.query("SELECT * FROM matches WHERE id=$1 AND public_id='demo' FOR UPDATE", [matchId])).rows[0];
+        const match = (await client.query("SELECT * FROM matches WHERE id=$1 AND (public_id='demo' OR simulation_managed) FOR UPDATE", [matchId])).rows[0];
         if (!match) throw new Error("Seeded demo match not found");
+        if(match.public_id!=='demo'&&(!match.simulation_enabled||match.status!=='live')){await client.query('COMMIT');return null;}
+        const publicId=match.public_id||String(match.id);
         let state = match.game_state || await newState(client, match, { innings: 1, displayInnings: 1, cycle: 1, seq: Number(match.last_seq) });
         if (state.seq !== Number(match.last_seq)) throw new Error("Stored demo sequence and scoring state disagree");
         const generated = generateDelivery(match.rng_state, state);
@@ -75,7 +83,7 @@ export async function appendDemoBall(client, matchId) {
 
         const occurredAt = new Date().toISOString();
         const payload = {
-            type: "ball", matchId: "demo", seq: next.seq, innings: state.innings, inningsId: state.inningsId,
+            type: "ball", matchId: publicId, seq: next.seq, innings: state.innings, inningsId: state.inningsId,
             displayInnings: state.displayInnings, cycle: state.cycle,
             battingTeamId: state.battingTeamId, bowlingTeamId: state.bowlingTeamId,
             over: reduced.over, delivery: reduced.delivery, overNumber: reduced.over, ballNumber: reduced.delivery,
@@ -94,28 +102,31 @@ export async function appendDemoBall(client, matchId) {
         if(next.finished)await client.query("INSERT INTO ai_jobs(job_type,ball_id) VALUES ('innings_summary',$1) ON CONFLICT DO NOTHING",[ball.id]);
 
         state = next;
+        let winner=null;
+        const completed=match.public_id!=='demo'&&next.finished&&next.displayInnings===2;
         if (next.finished) {
             if (next.displayInnings === 2) {
                 const firstRuns = next.target - 1;
-                const winner = next.runs > firstRuns ? next.battingTeamId : next.runs < firstRuns ? next.bowlingTeamId : null;
+                winner = next.runs > firstRuns ? next.battingTeamId : next.runs < firstRuns ? next.bowlingTeamId : null;
                 const result = winner === null ? "Match tied" : winner === next.battingTeamId
                     ? `Won by ${10 - next.wickets} wickets` : `Won by ${firstRuns - next.runs} runs`;
                 await client.query(`INSERT INTO demo_cycles(match_id,cycle_no,first_innings,second_innings,winner_team_id,result)
                     VALUES ($1,$2,$3,$4,$5,$6)`, [match.id, next.cycle, next.firstInningsId, next.inningsId, winner, result]);
             }
-            state = await newState(client, match, {
+            if(!completed)state = await newState(client, match, {
                 innings: next.innings + 1, displayInnings: next.displayInnings === 1 ? 2 : 1,
                 cycle: next.cycle + Number(next.displayInnings === 2), seq: next.seq,
                 target: next.displayInnings === 1 ? next.runs + 1 : null, firstInningsId: next.firstInningsId
             });
         }
-        await client.query(`UPDATE matches SET status='live',winner_team_id=NULL,last_seq=$2,game_state=$3,
+        await client.query(`UPDATE matches SET status=$7,winner_team_id=$8,last_seq=$2,game_state=$3,
             rng_state=$4,current_innings=$5,producer_heartbeat_at=clock_timestamp(),tick_requested=FALSE,
+            simulation_enabled=CASE WHEN $9 THEN FALSE ELSE simulation_enabled END,
             max_ball_gap_ms=GREATEST(max_ball_gap_ms,COALESCE(EXTRACT(EPOCH FROM ($6::timestamptz-last_ball_at))*1000,0)::int),
-            last_ball_at=$6 WHERE id=$1`, [match.id, next.seq, state, generated.rngState, state.inningsId, occurredAt]);
-        const window = predictionWindow({ ...match, status: "live", game_state: state });
+            last_ball_at=$6 WHERE id=$1`, [match.id, next.seq, state, generated.rngState, state.inningsId, occurredAt,completed?'completed':'live',winner,completed]);
+        const window = predictionWindow({ ...match, status: completed?'completed':'live', game_state: state });
         if (JSON.stringify(window) !== JSON.stringify(predictionWindow(match))) {
-            await emitMatchEvent(client, match.id, next.seq, { type: "prediction_window", matchId: "demo",
+            await emitMatchEvent(client, match.id, next.seq, { type: "prediction_window", matchId: publicId,
                 ...(window || { innings: state.innings, over: null, status: "closed" }), window });
         }
         await client.query("COMMIT");
@@ -126,13 +137,13 @@ export async function appendDemoBall(client, matchId) {
     }
 }
 
-export async function openProducer(db) {
+export async function openProducer(db,matchId=null) {
     const client = await db.connect();
     let lost = null;
     const onError = error => { lost = error; };
     client.on("error", onError);
     try {
-        const match = (await client.query("SELECT id FROM matches WHERE public_id='demo'")).rows[0];
+        const match = (await client.query(matchId===null?"SELECT id FROM matches WHERE public_id='demo'":"SELECT id FROM matches WHERE id=$1 AND simulation_managed",matchId===null?[]:[matchId])).rows[0];
         if (!match) throw new Error("Run db:setup before starting the demo producer");
         const acquired = await client.query("SELECT pg_try_advisory_lock($1,$2) AS owned", [lockNamespace, match.id]);
         if (!acquired.rows[0].owned) {

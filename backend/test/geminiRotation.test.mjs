@@ -15,11 +15,15 @@ test('file-backed configuration changes stop queued retries and new calls read t
     assert.deepEqual(await provider.moderate('Fixture chat'),{allowed:true,category:'clean'});assert.equal(calls,2);
 });
 
-test('optional background pacing spaces provider attempts without delaying the caller event loop',async()=>{
+test('optional background pacing spaces provider attempts without delaying the caller event loop',async t=>{
+    t.mock.timers.enable({apis:['Date','setTimeout'],now:1000});
     const times=[];
-    const provider=createGemini({config:{apiKey:'unit-test-only',model:'unit-test-only'},minRequestIntervalMs:40,fetchImpl:async()=>{
+    const provider=createGemini({config:{apiKey:'unit-test-only',model:'unit-test-only'},minRequestIntervalMs:40,delay:ms=>new Promise(resolve=>setTimeout(resolve,ms)),fetchImpl:async()=>{
         times.push(Date.now());return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:'{"allowed":true,"category":"clean"}'}]}}]})};
     }});
-    await Promise.all([provider.moderate('one'),provider.moderate('two'),provider.moderate('three')]);
-    assert.equal(times.length,3);assert.ok(times[1]-times[0]>=30);assert.ok(times[2]-times[1]>=30);assert.equal(provider.stats().active,0);
+    const jobs=[provider.moderate('one'),provider.moderate('two'),provider.moderate('three')];
+    await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(times,[1000]);
+    t.mock.timers.tick(40);await new Promise(resolve=>setImmediate(resolve));assert.deepEqual(times,[1000,1040]);
+    t.mock.timers.tick(40);await Promise.all(jobs);
+    assert.deepEqual(times,[1000,1040,1080]);assert.equal(provider.stats().active,0);
 });

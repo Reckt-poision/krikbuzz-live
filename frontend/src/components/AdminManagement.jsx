@@ -13,7 +13,7 @@ export default function AdminManagement({section='teams'}){
   },[load]);
   async function change(method,path,data,form){
     setBusy(true);setError('');setStatus('');
-    try{await api[method](path,data);form?.reset();await load();setStatus('Administrative change saved.');}
+    try{await api[method](path,data);form?.reset();await load();window.dispatchEvent(new Event('fixtures-changed'));setStatus(path.endsWith('/simulation')?(data.action==='prepare'?'Simulation squads are ready. You can start the fixture.':data.action==='pause'?'Simulation paused. Scores are preserved.':'Simulation started. Open Live match to follow its score.'):'Administrative change saved.');}
     catch(failure){setError(failure.response?.data?.detail||'Unable to save. Try again.');}
     finally{setBusy(false);}
   }
@@ -26,17 +26,22 @@ export default function AdminManagement({section='teams'}){
       <form onSubmit={event=>submit(event,'/admin/teams')}><fieldset disabled={busy}><legend>Create team</legend>
         <label>Team name <input name="name" required maxLength={100}/></label><label>Short code <input name="short_name" required minLength={2} maxLength={10} pattern="[A-Za-z0-9]+"/></label><button type="submit">Create team</button>
       </fieldset></form>
-      <form onSubmit={event=>submit(event,'/admin/players',b=>({...b,team_id:Number(b.team_id)}))}><fieldset disabled={busy}><legend>Add player to an unused team</legend>
+      <form onSubmit={event=>submit(event,'/admin/players',b=>({...b,team_id:Number(b.team_id)}))}><fieldset disabled={busy}><legend>Add player before a match starts</legend>
         <label>Player name <input name="name" required maxLength={100}/></label><label>Player team <select name="team_id" required>{teamOptions}</select></label>
         <label>Player role <select name="role"><option value="batter">Batter</option><option value="bowler">Bowler</option><option value="all-rounder">All-rounder</option><option value="wicketkeeper">Wicketkeeper</option></select></label><button type="submit">Add player</button>
       </fieldset></form>
       <details><summary>View teams and squads</summary>{records.teams.map(team=><div key={team.id}><h3>{team.name} ({team.short_name})</h3><p>{records.players.filter(player=>player.team_id===team.id).map(player=>`${player.name} (${player.role})`).join(', ')||'No players yet.'}</p><form onSubmit={event=>{event.preventDefault();void change('patch',`/admin/teams/${team.id}`,{name:new FormData(event.currentTarget).get('name')});}}><label>New name for {team.short_name} <input name="name" required maxLength={100}/></label><button disabled={busy}>Rename unused team</button></form></div>)}</details>
     </div></section>}
-    {section==='fixtures'&&<section className="admin-card"><div><h2>Fixtures</h2><p>Demo and historical squads are protected. Only scheduled, unstarted fixtures can be edited.</p>
-      <form onSubmit={event=>submit(event,'/admin/fixtures',b=>({...b,team1_id:Number(b.team1_id),team2_id:Number(b.team2_id)}))}><fieldset disabled={busy}><legend>Create non-demo fixture</legend>
-        <label>First team <select name="team1_id" required>{teamOptions}</select></label><label>Second team <select name="team2_id" required>{teamOptions}</select></label><label>Venue <input name="venue" required maxLength={255}/></label><button type="submit">Create fixture</button>
+    {section==='fixtures'&&<section className="admin-card"><div><h2>Fixtures</h2><p>Create a fixture, prepare its squads, then start its simulation. Matches appear in the match centre automatically. Each simulation plays two innings and stops at the result.</p>
+      <form onSubmit={event=>submit(event,'/admin/fixtures',b=>({...b,team1_id:Number(b.team1_id),team2_id:Number(b.team2_id),max_overs:Number(b.max_overs)}))}><fieldset disabled={busy}><legend>Create non-demo fixture</legend>
+        <label>First team <select name="team1_id" required>{teamOptions}</select></label><label>Second team <select name="team2_id" required>{teamOptions}</select></label><label>Venue <input name="venue" required maxLength={255}/></label><label>Overs per innings <input name="max_overs" type="number" min="1" max="20" defaultValue="5" required/></label><button type="submit">Create fixture</button>
       </fieldset></form>
       <ul>{records.matches.map(match=><li key={match.id}>{teamName(match.team1_id)} v {teamName(match.team2_id)} - {match.status} {match.public_id==='demo'?'(protected demo)':''}<p>{match.venue}</p>
+        {match.public_id!=='demo'&&!match.is_test&&['scheduled','live'].includes(match.status)&&<div className="admin-fixture-controls">
+          <p>{match.max_overs||20} overs per innings · Squads: {match.team1_players}/11 and {match.team2_players}/11{match.simulation_managed?` · ${match.simulation_enabled?'Simulation running':'Simulation paused'} · Delivery #${match.last_seq}`:''}</p>
+          {!match.simulation_managed&&<><button type="button" disabled={busy} onClick={()=>void change('post',`/admin/fixtures/${match.id}/simulation`,{action:'prepare'})}>Prepare simulation squads</button><p className="admin-footnote">Fills missing squad places with clearly named simulation players. Your existing players are kept; the first 11 form the playing squad.</p></>}
+          <button type="button" disabled={busy||!match.simulation_managed&&(match.team1_players<11||match.team2_players<11)} onClick={()=>void change('post',`/admin/fixtures/${match.id}/simulation`,{action:match.simulation_enabled?'pause':'start'})}>{match.simulation_enabled?'Pause simulation':match.simulation_managed?'Resume simulation':'Start simulation'}</button>
+        </div>}
         <button type="button" onClick={async()=>{try{setError('');setScorecard(null);const r=await api.get(`/innings/match/${match.id}`);setInnings(r.data.innings);}catch{setError('Innings unavailable.');}}}>View innings for fixture {match.id}</button>
         {match.public_id!=='demo'&&match.status==='scheduled'&&<form onSubmit={event=>{event.preventDefault();void change('patch',`/admin/fixtures/${match.id}`,{venue:new FormData(event.currentTarget).get('venue')});}}><label>Venue for fixture {match.id} <input name="venue" required maxLength={255}/></label><button disabled={busy}>Update venue</button></form>}
       </li>)}</ul>

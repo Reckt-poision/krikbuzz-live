@@ -228,7 +228,7 @@ app.post("/api/simulator/start", async (req, res) => {
 
         // Find the match associated with this innings
         const inningsResult = await pool.query(
-            `SELECT i.match_id, m.public_id, m.status FROM innings i
+            `SELECT i.match_id, m.public_id, m.status, m.simulation_managed FROM innings i
              JOIN matches m ON m.id=i.match_id WHERE i.id = $1`,
             [inningsId]
         );
@@ -241,7 +241,7 @@ app.post("/api/simulator/start", async (req, res) => {
         }
 
         const matchId = inningsResult.rows[0].match_id;
-        if (inningsResult.rows[0].public_id === "demo" || inningsResult.rows[0].status === "completed") {
+        if (inningsResult.rows[0].public_id === "demo" || inningsResult.rows[0].simulation_managed || inningsResult.rows[0].status === "completed") {
             return res.status(409).json({
                 detail: "Completed matches cannot restart; the demo requires the Phase 2 controlled producer",
                 code: "SIMULATOR_UNAVAILABLE"

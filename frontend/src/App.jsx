@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import api from "./services/api";
 import AdminDashboard from "./components/AdminDashboard";
+import FixtureLiveScore from './components/FixtureLiveScore';
 import AuthPanel from "./components/AuthPanel";
 import PredictionPanel from "./components/PredictionPanel";
 import ChatPanel from "./components/ChatPanel";
@@ -55,21 +56,24 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [matchResults, setMatchResults] = useState({});
+  const resultCache=useRef(new Map());
   const [selectedMatchSnapshot, setSelectedMatch] = useState(null);
   const selectedMatch = matches.find(match => match.id === selectedMatchSnapshot?.id) || selectedMatchSnapshot;
   const [selectedInnings, setSelectedInnings] = useState(null);
   const [inningsScorecard, setInningsScorecard] = useState(null);
   const [scorecardLoading, setScorecardLoading] = useState(false);
   useEffect(() => {
-    let stopped = false;
+    let stopped = false,fetching=false,firstRequest=true;
+    const controller=new AbortController();
     const fetchMatches = async () => {
-      setLoading(true); setError("");
+      if(fetching)return;fetching=true;
+      if(firstRequest)setLoading(true);
       try {
-        const response = await api.get("/matches");
+        const response = await api.get("/matches",{signal:controller.signal,timeout:10000});
 
         if (stopped) return;
         const matchList = response.data;
-        setMatches(matchList);
+        setMatches(matchList);setError('');
 
         const completed = matchList.filter(
           (match) => match.status === "completed"
@@ -79,8 +83,11 @@ function App() {
 
         for (const match of completed) {
           try {
-            const resultResponse = await api.get(`/matches/${match.database_id ?? match.id}/result`);
-            results[match.id] = resultResponse.data;
+            if(!resultCache.current.has(match.id)){
+              const resultResponse = await api.get(`/matches/${match.database_id ?? match.id}/result`,{signal:controller.signal,timeout:10000});
+              if(resultResponse.data.result_available)resultCache.current.set(match.id,resultResponse.data);
+              results[match.id]=resultResponse.data;
+            }else results[match.id]=resultCache.current.get(match.id);
           } catch { results[match.id] = {result_available:false,message:"Result temporarily unavailable"}; }
         }
 
@@ -89,12 +96,15 @@ function App() {
       } catch {
         if (!stopped) setError("Unable to load matches.");
       } finally {
+        fetching=false;firstRequest=false;
         if (!stopped) setLoading(false);
       }
     };
 
     fetchMatches();
-    return () => { stopped = true; };
+    const timer=setInterval(fetchMatches,2000);
+    window.addEventListener('fixtures-changed',fetchMatches);
+    return () => { stopped = true;controller.abort();clearInterval(timer);window.removeEventListener('fixtures-changed',fetchMatches); };
   }, [reload]);
 
   const openInningsScorecard = async (innings) => {
@@ -325,12 +335,12 @@ function App() {
 
             {matches.map((match) => (
 
-              <div className="match-card" key={match.id}>
+              <div className="match-card" key={match.id} data-match-id={match.id}>
 
                 <div className="card-top">
                   {match.status === "live"||match.id==='demo'&&cached ? (
                     <>
-                      <span>{match.id==='demo'&&cached?'SAVED SCORE':match.id === "demo" && !producer?.healthy ? "SIMULATOR PAUSED" : "LIVE MATCH"}</span>
+                      <span>{match.id==='demo'&&cached?'SAVED SCORE':match.simulation_managed&&!match.simulation_enabled?'SIMULATION PAUSED':match.id === "demo" && !producer?.healthy ? "SIMULATOR PAUSED" : "LIVE MATCH"}</span>
                       <span className="live-dot"></span>
                     </>
                   ) : match.status === "completed" ? (
@@ -352,13 +362,13 @@ function App() {
                 {match.status === "live" ? (
                   <>
                     <div className="card-score">
-                      <strong>{match.id === demo?.id && scorecard ? currentScore : "--"}</strong>
+                      <strong>{match.id === demo?.id && scorecard ? currentScore : match.score?`${match.score.runs}/${match.score.wickets}`:'0/0'}</strong>
                     </div>
 
                     <p className="muted">
                       {match.id === demo?.id && scorecard
                         ? `${currentOvers} Overs • RR ${currentRunRate}`
-                        : "Loading score..."}
+                        : match.score?`${match.score.overs} Overs · RR ${match.score.runRate}`:'Waiting for the first delivery'}
                     </p>
 
                     <button
@@ -780,7 +790,8 @@ function App() {
                 </>
               )}
 
-              {selectedMatch.status === "live" && (selectedMatch.id !== demo?.id || !scorecard) && <p role="status">Live scorecard is unavailable for this match.</p>}
+              {selectedMatch.status==='live'&&selectedMatch.simulation_managed&&<FixtureLiveScore key={selectedMatch.id} match={selectedMatch}/>}
+              {selectedMatch.status === "live" && !selectedMatch.simulation_managed && (selectedMatch.id !== demo?.id || !scorecard) && <p role="status">Live scorecard is unavailable for this match.</p>}
 
               {selectedMatch.status === "scheduled" && (
                 <>

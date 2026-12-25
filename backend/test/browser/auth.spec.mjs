@@ -468,6 +468,56 @@ test('admin overview is server-protected and visible after administrator login',
 });
 
 
+test('admin-created fixtures appear to an existing fan and support simulation controls',async({browser})=>{
+    test.setTimeout(60000);
+    const password='Fixture simulation acceptance 123!';
+    await db.query("INSERT INTO users(username,name,email,password_hash,role) VALUES ('Fixture operator','Fixture operator','fixture-operator@example.test',$1,'admin')",[await hashPassword(password)]);
+    const demoOwner=await openProducer(db);expect(Boolean(demoOwner)).toBe(true);
+    const worker=spawn(process.execPath,[fileURLToPath(new URL('../../src/workers/simulator.mjs',import.meta.url))],{windowsHide:true,stdio:'ignore',env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,SIMULATOR_INTERVAL_MS:'1000'}});
+    const context=await browser.newContext(),fans=await browser.newContext();
+    try{
+        const fan=await fans.newPage();await fan.goto(origin);
+        const page=await context.newPage();await page.goto(origin+'/admin');
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('fixture-operator@example.test');await page.getByLabel('Password',{exact:true}).fill(password);
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByRole('button',{name:'Teams & players',exact:true}).click();
+        for(const [name,short] of [['UI Simulation One','US1'],['UI Simulation Two','US2']]){
+            const form=page.getByRole('group',{name:'Create team',exact:true});
+            await form.getByLabel('Team name',{exact:true}).fill(name);await form.getByLabel('Short code',{exact:true}).fill(short);
+            const saved=page.waitForResponse(r=>r.url().endsWith('/admin/teams')&&r.status()===201);
+            await form.getByRole('button',{name:'Create team',exact:true}).click();await saved;
+            await expect(form.getByLabel('Team name',{exact:true})).toHaveValue('');
+        }
+        await page.getByRole('button',{name:'Fixtures',exact:true}).click();
+        const fixture=page.getByRole('group',{name:'Create non-demo fixture',exact:true});
+        await fixture.getByRole('combobox',{name:'First team',exact:true}).selectOption({label:'UI Simulation One'});
+        await fixture.getByRole('combobox',{name:'Second team',exact:true}).selectOption({label:'UI Simulation Two'});
+        await fixture.getByLabel('Venue',{exact:true}).fill('UI simulation ground');await fixture.getByLabel('Overs per innings',{exact:true}).fill('1');
+        const created=page.waitForResponse(r=>r.url().endsWith('/admin/fixtures')&&r.status()===201);
+        await fixture.getByRole('button',{name:'Create fixture',exact:true}).click();const id=(await(await created).json()).match.id;
+        const card=fan.locator(`[data-match-id="${id}"]`);await expect(card).toBeVisible();await expect(card).toContainText('UPCOMING');
+        const item=page.locator('.admin-management li').filter({hasText:'UI Simulation One v UI Simulation Two'});
+        await item.getByRole('button',{name:'Prepare simulation squads',exact:true}).click();
+        await expect(item.getByText(/Squads: 11\/11 and 11\/11/)).toBeVisible();
+        await item.getByRole('button',{name:'Start simulation',exact:true}).click();
+        await expect(item.getByRole('button',{name:'Pause simulation',exact:true})).toBeVisible();
+        await expect(card).toContainText('LIVE MATCH');await expect(card.locator('.card-score')).toContainText(/\d+\/\d+/);
+        await card.getByRole('button',{name:/View Scorecard/}).click();
+        const live=fan.getByRole('region',{name:'Fixture live scorecard'});await expect(live).toBeVisible();
+        await expect(live.getByRole('status')).toHaveText('Fixture stream LIVE');
+        await expect.poll(()=>live.getByRole('list',{name:'Fixture recent deliveries'}).getByRole('listitem').count()).toBeGreaterThan(0);
+        await item.getByRole('button',{name:'Pause simulation',exact:true}).click();
+        await expect(item.getByRole('button',{name:'Resume simulation',exact:true})).toBeVisible();
+        const stopped=Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[id])).rows[0].last_seq);await delay(1400);
+        expect(Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[id])).rows[0].last_seq)).toBe(stopped);
+        await expect(live.getByRole('status')).toContainText('Simulation paused');
+        await item.getByRole('button',{name:'Resume simulation',exact:true}).click();
+        await expect.poll(async()=>Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[id])).rows[0].last_seq)).toBeGreaterThan(stopped);
+        await page.setViewportSize({width:375,height:812});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }finally{if(worker.exitCode===null){const ended=once(worker,'exit');worker.kill();await ended;}await demoOwner.close();await Promise.allSettled([context.close(),fans.close()]);}
+});
+
 test('voice question requires review, supports cancel and handles permission denial',async({browser})=>{
     const context=await browser.newContext();
     await context.addInitScript(()=>{

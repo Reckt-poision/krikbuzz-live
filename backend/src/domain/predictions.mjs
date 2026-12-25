@@ -9,7 +9,7 @@ export function predictionPoints(predicted, actual) {
     return distance === 0 ? 10 : distance === 1 ? 3 : 0;
 }
 export function predictionWindow(match) {
-    if (match.public_id !== "demo" || ["completed", "cancelled"].includes(match.status)) return null;
+    if ((match.public_id !== "demo"&&!match.simulation_managed) || ["completed", "cancelled"].includes(match.status)) return null;
     const state = match.game_state;
     const over = state ? Math.floor(state.legalBalls / 6) + 1 + Number(state.attemptsInOver > 0) : 1;
     if (over > (state?.maxOvers || match.max_overs || 5) || state?.finished) return null;

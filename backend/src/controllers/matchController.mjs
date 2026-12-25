@@ -29,7 +29,7 @@ export const getMatches = async (req, res) => {
             inningsByMatch.get(key).push(innings);
         }
 
-        res.json(result.rows.map(match => publicMatch({
+        res.set('Cache-Control','no-store').json(result.rows.map(match => publicMatch({
                 ...match,
                 winner_team_id: match.status === "completed"
                     ? calculateMatchResult(match, inningsByMatch.get(Number(match.id)) ?? []).winner_team_id
@@ -112,7 +112,7 @@ export const updateMatchStatus = async (req, res) => {
         }
 
         let calculatedWinner = null;
-        if (matchResult.rows[0].public_id === "demo") {
+        if ((matchResult.rows[0].public_id === "demo" || matchResult.rows[0].simulation_managed)) {
             return res.status(409).json({ detail: "Demo state is managed by its producer", code: "DEMO_MANAGED" });
         }
         if (status === "completed") {

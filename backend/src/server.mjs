@@ -1,6 +1,7 @@
 import {createAdminRouter} from './routes/adminRoutes.mjs';
 import {createSummaryRouter} from './routes/summaryRoutes.mjs';
 import {createPushRouter} from './routes/pushRoutes.mjs';
+import {createVoiceRouter} from './routes/voiceRoutes.mjs';
 import pool from "./config/db.mjs";
 import { createHttpApp, installErrorHandlers } from "./http.mjs";
 import { createRealtimeHub } from "./services/realtime.mjs";
@@ -48,6 +49,7 @@ app.use('/api/matches',createSummaryRouter(pool));
 app.use('/api/matches',createPushRouter(pool,auth));
 let bus;
 const aiProvider=createGemini();
+app.use('/api/voice',createVoiceRouter({provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
 app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));
 app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
 app.use('/api/admin',createAdminRouter(pool,auth,{health:()=>({redisReady:bus.ready(),connections:hub.metrics().activeConnections}),errors:()=>recentErrors}));

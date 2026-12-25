@@ -24,6 +24,7 @@
 .community-ai button:disabled { opacity:.45; cursor:not-allowed; }
 .community-ai fieldset { min-width:0; border:1px solid #344e63; border-radius:10px; background:#0b18252b; }
 .community-ai fieldset legend { color:#9dd8c1; font-size:12px; padding:0 6px; }
+.voice-record-actions { display:flex; gap:7px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid #304354; }
 .community-ai fieldset p { font-size:11px; color:#98afc2; }
 .community-ai fieldset .account-button { background:#244335; color:#99edc5; border-color:#3b6c56; }
 .community-ai [aria-label="Match answer"]:not(:empty) { margin-top:16px; padding:14px; border:1px solid #356653; border-radius:9px; background:#15372b; color:#c4f1dd; }

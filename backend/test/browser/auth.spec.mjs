@@ -579,6 +579,26 @@ test('voice question requires review, supports cancel and handles permission den
     }finally{await context.close();}
 });
 
+test('recorded voice fallback requires explicit upload and transcript review',async()=>{
+    const {chromium}=await import('@playwright/test');
+    const voiceBrowser=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
+    const context=await voiceBrowser.newContext({permissions:['microphone']});
+    try{
+        await context.addInitScript(()=>{window.SpeechRecognition=undefined;window.webkitSpeechRecognition=undefined;});
+        const page=await context.newPage();let uploads=0,asks=0;
+        await page.route('**/api/voice/transcribe',async route=>{uploads++;expect(route.request().headers()['content-type']).toBe('audio/wav');expect(route.request().postDataBuffer().subarray(0,4).toString()).toBe('RIFF');await route.fulfill({json:{transcript:'Who is the top scorer?'}});});
+        await page.route('**/api/matches/demo/ask',route=>{asks++;return route.fulfill({json:{answer:'Stored fixture answer'}});});
+        await page.goto(origin);await page.getByRole('button',{name:'Record question',exact:true}).click();
+        await expect(page.getByText(/^Recording your question/)).toBeVisible();await page.waitForTimeout(700);
+        await page.getByRole('button',{name:'Stop recording',exact:true}).click();
+        await expect(page.getByRole('button',{name:'Transcribe recording',exact:true})).toBeEnabled();expect(uploads).toBe(0);
+        await page.getByRole('button',{name:'Transcribe recording',exact:true}).click();
+        await expect(page.getByLabel('Transcribed question preview')).toHaveValue('Who is the top scorer?');expect(uploads).toBe(1);expect(asks).toBe(0);
+        await page.getByRole('button',{name:'Use transcript',exact:true}).click();await expect(page.getByLabel('Your question',{exact:true})).toHaveValue('Who is the top scorer?');expect(asks).toBe(0);
+        await page.getByRole('button',{name:'Ask question',exact:true}).click();await expect(page.getByText('Stored fixture answer',{exact:true})).toBeVisible();expect(asks).toBe(1);
+    }finally{await context.close();await voiceBrowser.close();}
+});
+
 test('innings highlights have loading, saved history and deduplicated live updates',async({browser})=>{
     const context=await browser.newContext({viewport:{width:375,height:812}});
     try{

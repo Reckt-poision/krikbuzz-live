@@ -1,0 +1,23 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "status": "PASSED",
+  "mode": "real public administrator browser and committed delivery",
+  "credentialsRedacted": true,
+  "acknowledgedSeq": 13692,
+  "confirmedInDashboard": true,
+  "persistedBall": true,
+  "mobileWidths": [
+    320,
+    375,
+    390,
+    430,
+    768,
+    1024,
+    1440
+  ],
+  "managementTabsVisible": true,
+  "runtimeErrors": 0,
+  "finishedAt": "2026-12-25T03:39:54.798Z",
+  "deployedCommit": "772e62a91188cb08e46471a0f730f47e0d679bdd",
+  "deployment": "dpl_BoU7vRHdtTfFfGhhf2hvYVdVBaZ1"
+}

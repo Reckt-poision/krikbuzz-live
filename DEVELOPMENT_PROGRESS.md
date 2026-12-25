@@ -236,3 +236,10 @@ Public 50-fan/100-ball transport PASSED: 5000 exact deliveries, five hub IDs, ma
 Fixed full-queue write amplification on Gemini 429 responses; only claimed jobs retry, and all AI job runners pause claims during the shared provider cooldown. No pending jobs or match records removed. All 52 units, three targeted PostgreSQL integration tests and lint passed. Commit 8993622 deployed to the existing public Vercel URL. Fresh public transport/database measurement is saved separately; provider quota, January hosting and physical-device acceptance remain open.
 
 Post-deploy: 40 job row updates / approximately 47 seconds with 22 new balls; fresh 50-fan/20-ball transport passed 1,000 exact deliveries, 487 ms measured upper latency bound and 2,081 ms max gap. AI and publisher heartbeats fresh. Hosted run 51716315574 pending at this checkpoint; no CI success claimed prematurely.
+
+
+## Admin refinement and delivery confirmation
+
+Implemented a dedicated, responsive admin control room with focused management sections. Delivery requests now return a target sequence and are confirmed against committed state; offline producers return an actionable 503, pending clicks are disabled and success feedback survives refresh. Commit 772e62a passed 52 units, the admin PostgreSQL integration, three browser regressions, lint and build. Public verification follows the production rollout. Earlier quota-retry hosted run 51716315574 and docs run 51716658035 both completed successfully.
+
+Public admin acceptance passed on deployed 772e62a: delivery #13,692 confirmed and persisted, all management tabs available, no horizontal overflow at seven widths and zero browser runtime errors. See docs/final-public-admin-delivery-report.json. Hosted CI 51718428315 remains pending at this checkpoint.

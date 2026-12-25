@@ -10,7 +10,7 @@ export default function VoiceQuestion({onTranscript,disabled}){
   const canRecord=Boolean(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder&&(window.AudioContext||window.webkitAudioContext));
   useEffect(()=>()=>{const c=capture.current;c.generation++;clearTimeout(c.timer);c.request?.abort();if(c.recorder){c.recorder.ondataavailable=null;c.recorder.onstop=null;if(c.recorder.state!=='inactive')c.recorder.stop();}c.stream?.getTracks().forEach(track=>track.stop());},[]);
   function cancel(){
-    
+
     const c=capture.current;c.generation++;clearTimeout(c.timer);c.request?.abort();if(c.recorder){c.recorder.ondataavailable=null;c.recorder.onstop=null;if(c.recorder.state!=='inactive')c.recorder.stop();}c.stream?.getTracks().forEach(track=>track.stop());
     setRecording(false);setClip(null);setTranscribing(false);
     setRequesting(false);setTranscript('');setError('');

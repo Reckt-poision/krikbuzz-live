@@ -318,3 +318,10 @@ Redesigned fan chat, commentary and Ask/voice controls with dark emerald cards, 
 Deployed 06de8fb. Custom fixture reads now share in-flight public requests across featured/modal views, allow a 15-second deadline and refresh player figures every five seconds. A background failure retains saved figures with a delayed-sync timestamp notice; initial failure remains an explicit error, and success clears the notice. Live deliveries and new innings remain independent, and old innings figures are withheld after a transition. The forced HTTP 503 browser test verified retained batting figures and recovery; chat draft/error and voice controls also passed, as did lint/build.
 
 Fan chat, commentary, Ask suggestions/voice/input controls and fixture deliveries use the dark emerald presentation. New actual public fixture lifecycle passed player figures, ordered stream, pause/resume, two innings, result and mobile layout. Public chat and commentary loaded successfully; community controls passed 320/375/768/1440 px checks, direct chat sign-in and zero page runtime errors. Reports: final-public-scorecard-refresh-report.json and final-community-presentation-report.json. Only the newly created verification fixture was hidden with its records preserved. No real Gemini acceptance is inferred from UI verification; provider quota remains an independent gate.
+
+
+## Match centre moved to the top
+
+Moved live/upcoming/completed counters and the existing Match Centre grid directly below the welcome heading, ahead of custom/featured scores and all fan features. Added semantic region labels and a match-centre anchor. Lint and production build passed on f17ca49. Public ordering verification follows deployment.
+
+Deployed f17ca49 to the canonical Vercel URL; public browser verification confirmed welcome/counters/match-centre/featured/chat order and no overflow at 375/1440 px.

@@ -5,7 +5,7 @@ import AdminManagement from './AdminManagement';
 import './AdminDashboard.css';
 
 const tabs=[['overview','Overview'],['teams','Teams & players'],['fixtures','Fixtures'],['moderation','Moderation'],['activity','Activity log']];
-const countLabels={fans:'Registered fans',deliveries:'Deliveries stored',predictions:'Predictions',approved_messages:'Approved messages',pending_ai_jobs:'AI jobs pending'};
+const countLabels={fans:'Registered fans',deliveries:'Deliveries stored',predictions:'Predictions',approved_messages:'Approved messages',pending_ai_jobs:'AI updates queued'};
 const formatTime=value=>value?new Date(value).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}):'No heartbeat yet';
 function Status({ok,children}){return <span className={`admin-status ${ok?'is-good':'is-warning'}`}><span aria-hidden="true"/>{children}</span>;}
 

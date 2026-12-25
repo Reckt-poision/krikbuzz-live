@@ -1,0 +1,23 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "status": "PASSED",
+  "mode": "real public fixture lifecycle; test records preserved",
+  "tag": "Qf7eceb",
+  "matchId": 3,
+  "existingFanSawNewFixture": true,
+  "squadsPrepared": true,
+  "liveScoreAndStreamVisible": true,
+  "pausePreservedSeq": true,
+  "finished": true,
+  "lastSeq": 8,
+  "resumed": true,
+  "resultAvailable": true,
+  "inningsCount": 2,
+  "orderedExactlyOnce": true,
+  "noMobileOverflow": true,
+  "verificationFixtureHidden": true,
+  "finishedAt": "2026-12-25T04:07:34.128Z",
+  "deployedCommit": "857ba3db88b3f218944fdab687335789613b1d69",
+  "deployment": "dpl_Em5CmrCwcg6e11QxNDQhw5MEDaKd",
+  "migrations": 13
+}

@@ -1,0 +1,15 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "status": "FAILED",
+  "mode": "real public fixture lifecycle; test records preserved",
+  "tag": "Qc26a63",
+  "matchId": 5,
+  "existingFanSawNewFixture": true,
+  "squadsPrepared": true,
+  "liveScoreAndStreamVisible": true,
+  "playerScorecardVisible": true,
+  "pausePreservedSeq": true,
+  "category": "TimeoutError",
+  "verificationFixtureHidden": true,
+  "finishedAt": "2026-12-25T04:21:35.481Z"
+}

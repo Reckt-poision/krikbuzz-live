@@ -276,3 +276,10 @@ Fixed shared default RNG seed on first fixture start. New custom matches now rec
 Reworked the sticky demo strip into clearly spaced match, score and connection sections. Uses current innings 1/2 instead of the internal global counter, tabular score, fixed two-decimal run rate, compact sync time with full timestamp tooltip, connection indicator, styled refresh/retry and match navigation. Responsive rows and independent warning area prevent concatenated status labels. Lint/build passed on 9db51aa; public viewport verification follows rollout.
 
 Public layout verification passed at 320, 375, 768, 1024 and 1440 px with no strip overflow; refresh/retry event works. Desktop/mobile screenshots inspected. Deployed 9db51aa as dpl_49zNdm5hJLoMoQPhVAYihjnXeyXB. See final-live-strip-report.json.
+
+
+## Emerald live strip and page freshness
+
+Polished the match strip with an emerald/navy background, a compact live status pill, icon navigation and clearer score grouping. Internal global innings and manual retry button remain removed. Confirmed canonical Vercel source already omitted old global/retry text before this update; an open older tab can still hold its loaded code. HTML and service-worker script responses now explicitly use no-store for subsequent online loads. Lint/build and five HTTP contract checks passed on 532c25b. Public viewport and cache-header verification follows rollout.
+
+Public verification passed across five widths; no global counter or retry button present. Root/admin HTML and service-worker script return no-store. Deployed as dpl_6jWErKC2njnLPmaXSMXAgoh2Fb8e. Screenshots inspected; final-emerald-strip-report.json records checks.

@@ -14,8 +14,6 @@
 .live-summary-state i { width:6px; height:6px; flex-shrink:0; border-radius:50%; background:currentColor; }
 .live-summary-state.is-live { color:#5ce6b0; }
 .live-summary-connection time { color:#9aacbf; font-variant-numeric:tabular-nums; }
-.live-summary .live-summary-retry { display:inline-flex; align-items:center; gap:5px; padding:5px 8px; border:1px solid #42576b; border-radius:6px; background:#1a2a3e; color:#d9e6f2; font:inherit; font-size:10px; }
-.live-summary-retry:hover { background:#263a51; }
 .live-summary nav { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
 .live-summary nav a { display:inline-flex; align-items:center; gap:7px; padding:4px 9px; border:1px solid #304357; border-radius:5px; color:#b7c9dc; font-size:11px; text-decoration:none; }
 .live-summary nav a:hover { color:#71efbf; border-color:#518a7e; background:#18312f; }

@@ -1,3 +1,5 @@
+import {randomInt} from 'node:crypto';
+
 function reject(detail){const error=new Error(detail);error.code='FIXTURE_SIMULATION_CONFLICT';throw error;}
 
 // Caller owns the transaction; controls and ball commits serialize on the match row.
@@ -28,5 +30,8 @@ export async function controlFixtureSimulation(client,matchId,action){
     for(const team of teams)if(Number((await client.query('SELECT COUNT(*)::int AS n FROM players WHERE team_id=$1',[team.id])).rows[0].n)<11)reject('Each team needs 11 players. Use Prepare simulation squads or add players before starting.');
     if(!['T10','T20','ODI'].includes(match.match_type?.toUpperCase()))reject('Simulation supports T10, T20 and ODI fixtures.');
     if((await client.query("SELECT COUNT(*)::int AS n FROM matches WHERE simulation_managed AND simulation_enabled AND status='live' AND id!=$1",[match.id])).rows[0].n>=4)reject('Four fixture simulations are already running. Pause one before starting another.');
-    return (await client.query("UPDATE matches SET status='live',simulation_managed=TRUE,simulation_enabled=TRUE,max_overs=COALESCE(max_overs,CASE UPPER(match_type) WHEN 'T10' THEN 10 WHEN 'ODI' THEN 50 ELSE 20 END) WHERE id=$1 RETURNING id,status,simulation_enabled,last_seq",[match.id])).rows[0];
+    // Seed only the first start. Duplicate starts and resumes retain the saved
+    // generator state so they cannot reroll a match or change committed results.
+    const seed=match.simulation_managed?match.rng_state:randomInt(0,0x100000000);
+    return (await client.query("UPDATE matches SET status='live',simulation_managed=TRUE,simulation_enabled=TRUE,rng_state=$2,max_overs=COALESCE(max_overs,CASE UPPER(match_type) WHEN 'T10' THEN 10 WHEN 'ODI' THEN 50 ELSE 20 END) WHERE id=$1 RETURNING id,status,simulation_enabled,last_seq",[match.id,seed])).rows[0];
 }

@@ -51,7 +51,12 @@ test('custom fixtures prepare squads, run independently, pause/resume, replay an
     const preparedMixed=await request(`admin/fixtures/${mixed}/simulation`,{action:'prepare'});
     assert.equal(preparedMixed.status,200);assert.equal(preparedMixed.body.match.preparedPlayers,8);
     assert.deepEqual((await db.query('SELECT * FROM players WHERE team_id=$1 ORDER BY id',[established])).rows,existingPlayers,'A complete established squad must be reused without modification');
+    await db.query('UPDATE matches SET rng_state=-1 WHERE id=$1',[id]);
+    assert.equal((await request(path,{action:'start'})).status,200);
+    const initialSeed=(await db.query('SELECT rng_state FROM matches WHERE id=$1',[id])).rows[0].rng_state;
+    assert.ok(Number(initialSeed)>=0&&Number(initialSeed)<0x100000000,'First start replaces the shared default with a fresh 32-bit seed');
     assert.ok((await Promise.all([request(path,{action:'start'}),request(path,{action:'start'})])).every(r=>r.status===200));
+    assert.equal((await db.query('SELECT rng_state FROM matches WHERE id=$1',[id])).rows[0].rng_state,initialSeed,'Repeated starts must not reroll the match');
     const second=await request('admin/fixtures',{team1_id:demo.team1_id||1,team2_id:demo.team2_id||2,venue:'Parallel ground',max_overs:1});
     assert.equal(second.status,201);assert.equal((await request(`admin/fixtures/${second.body.match.id}/simulation`,{action:'start'})).status,200);
     function connect(matchId,since=0){const ws=new WebSocket(origin.replace('http:','ws:')+`/ws?matchId=${matchId}&since=${since}`);sockets.push(ws);const balls=[];ws.on('message',raw=>{const m=JSON.parse(raw);if(m.type==='ball')balls.push(m);});ws.on('error',()=>{});return balls;}
@@ -62,7 +67,11 @@ test('custom fixtures prepare squads, run independently, pause/resume, replay an
     await until(async()=>Number((await row(id)).last_seq)>=2&&Number((await row(second.body.match.id)).last_seq)>=2);
     assert.equal((await request(path,{action:'pause'})).status,200);
     const paused=Number((await row(id)).last_seq);await delay(1400);assert.equal(Number((await row(id)).last_seq),paused);
-    assert.equal((await request(path,{action:'start'})).status,200);await until(async()=>Number((await row(id)).last_seq)>paused);
+    const pausedState=await row(id);
+    assert.equal((await request(path,{action:'start'})).status,200);
+    // Resumption writes no ball itself and must preserve its RNG/scoring state.
+    const resumed=await row(id);if(Number(resumed.last_seq)===paused){assert.equal(resumed.rng_state,pausedState.rng_state);assert.deepEqual(resumed.game_state,pausedState.game_state);}
+    await until(async()=>Number((await row(id)).last_seq)>paused);
     await stopWorker();owner=await openProducer(db,id);assert.ok(owner);assert.equal(await openProducer(db,id),null);
     let match=await row(id);while(match.status!=='completed'){await owner.step();match=await row(id);}
     const finalSeq=Number(match.last_seq);assert.equal(match.simulation_enabled,false);assert.equal(await owner.step(),null);

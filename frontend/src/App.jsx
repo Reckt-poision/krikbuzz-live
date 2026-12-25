@@ -185,121 +185,8 @@ function App() {
           </div>
         </section>
 
-        {matches.some(match=>match.simulation_managed&&match.status==='live')&&<section className="section" aria-label="Live custom matches">
-          <div className="section-heading"><div><p className="eyebrow">YOUR FIXTURES</p><h2>Live custom matches</h2></div></div>
-          {matches.filter(match=>match.simulation_managed&&match.status==='live').map((match,index)=><article className="featured-card" key={match.id} data-featured-fixture={match.id}>
-            <h2>{match.team1_name} vs {match.team2_name}</h2><p className="muted">{match.venue}</p>
-            {index===0?<FixtureLiveScore match={match}/>:<><p>{match.score?`${match.score.runs}/${match.score.wickets} · ${match.score.overs} overs`:'Starting simulation...'}</p><button className="view-button" onClick={()=>setSelectedMatch(match)}>Follow live match <ChevronRight size={16}/></button></>}
-          </article>)}
-        </section>}
-
-        {/* FEATURED MATCH */}
-        <section className="section" id="live-match" aria-label="Featured match">
-
-          <div className="section-heading">
-            <div>
-              <p className="eyebrow">DON'T MISS THE ACTION</p>
-              <h2>Featured Match</h2>
-            </div>
-
-            {liveMatch && (
-              <span className="live-tag">
-                <CircleDot size={13} /> {cached ? "SAVED SCORE" : producer?.healthy ? "LIVE" : "SIMULATOR PAUSED"}
-              </span>
-            )}
-          </div>
-
-          {loading && !demo ? (
-            <div className="featured-card">
-              Loading matches...
-            </div>
-          ) : error && !demo ? (
-            <div className="featured-card">
-              <p role="alert">{error}</p><button className="account-button" onClick={() => setReload(value => value + 1)}>Retry matches</button>
-            </div>
-          ) : liveMatch ? (
-
-            <div className="featured-card">
-
-              <div className="match-info">
-                <span role="status" aria-live="polite">WebSocket {connectionState.toUpperCase()}</span>
-                <span>{liveMatch.match_type}</span>
-              </div>
-
-              <div className="teams">
-
-                <div className="team">
-                  <div className="team-logo csk">
-                    {liveMatch.team1_name?.slice(0, 3).toUpperCase()}
-                  </div>
-
-                  <h3>{liveMatch.team1_name}</h3>
-                </div>
-
-                <div className="score">
-                  <h2>{scorecard ? currentScore : "Loading..."}</h2>
-
-                  <p>
-                    {scorecard ? `${currentOvers} Overs` : "Fetching score..."}
-                  </p>
-
-                  <p className="muted">
-                    Run Rate: {currentRunRate}
-                  </p>
-
-                  <p className="muted">
-                    Bowling: {currentBowler || "Waiting for bowler..."}
-                  </p>
-
-                  <p className="muted">
-                    Current Ball:{" "}
-                    {currentBall
-                      ? `${currentBall.overNumber}.${currentBall.ballNumber} (${currentBall.outcome})`
-                      : "Waiting..."}
-                  </p>
-
-                  <span>VS</span>
-                </div>
-
-                <div className="team">
-                  <div className="team-logo mi">
-                    {liveMatch.team2_name?.slice(0, 3).toUpperCase()}
-                  </div>
-
-                  <h3>{liveMatch.team2_name}</h3>
-                </div>
-
-              </div>
-
-              <div className="match-footer">
-                <span>
-                  <Clock size={15} />
-                  {liveMatch.venue}
-                </span>
-
-                <span>Match ID: {liveMatch.id}</span>
-              </div>
-
-            </div>
-
-          ) : (
-            <div className="featured-card">
-              No live matches currently.
-            </div>
-          )}
-
-        </section>
-
-        {cached&&scorecard&&<section className="prediction-panel" aria-label="Saved public scorecard"><div><h2>Saved scorecard</h2><p>Stored public data, not a live score. Last synchronized {lastUpdate?new Date(lastUpdate).toLocaleString():'unknown'}.</p><p>{scorecard.summary.total_runs}/{scorecard.summary.wickets} in {scorecard.summary.overs} overs</p></div><ul>{scorecard.scorecard?.length?scorecard.scorecard.map(player=><li key={player.player_id}>{player.player_name}: {player.runs_scored||0} runs from {player.balls_faced||0} balls; {player.wickets_taken||0} wickets</li>):<li>No saved player figures available.</li>}</ul></section>}
-        <fieldset className="online-actions" disabled={actionsUnavailable}>
-        <InningsSummaries />
-        <WicketNotifications user={user} />
-        <PredictionPanel user={user} />
-        <ChatPanel user={user} />
-        <MatchAI />
-        </fieldset>
         {/* QUICK STATS */}
-        <section className="stats-grid">
+        <section className="stats-grid" aria-label="Match totals">
 
           <div className="stat-card">
             <div className="stat-icon"><Radio /></div>
@@ -329,7 +216,7 @@ function App() {
 
         {error && demo && <p role="alert">{error} <button className="account-button" onClick={() => setReload(value => value + 1)}>Retry matches</button></p>}
         {/* MATCH CENTER */}
-        <section className="section">
+        <section className="section" id="match-centre" aria-label="Match centre">
 
           <div className="section-heading">
             <div>
@@ -444,6 +331,120 @@ function App() {
           </div>
         </section>
 
+
+        {matches.some(match=>match.simulation_managed&&match.status==='live')&&<section className="section" aria-label="Live custom matches">
+          <div className="section-heading"><div><p className="eyebrow">YOUR FIXTURES</p><h2>Live custom matches</h2></div></div>
+          {matches.filter(match=>match.simulation_managed&&match.status==='live').map((match,index)=><article className="featured-card" key={match.id} data-featured-fixture={match.id}>
+            <h2>{match.team1_name} vs {match.team2_name}</h2><p className="muted">{match.venue}</p>
+            {index===0?<FixtureLiveScore match={match}/>:<><p>{match.score?`${match.score.runs}/${match.score.wickets} · ${match.score.overs} overs`:'Starting simulation...'}</p><button className="view-button" onClick={()=>setSelectedMatch(match)}>Follow live match <ChevronRight size={16}/></button></>}
+          </article>)}
+        </section>}
+
+        {/* FEATURED MATCH */}
+        <section className="section" id="live-match" aria-label="Featured match">
+
+          <div className="section-heading">
+            <div>
+              <p className="eyebrow">DON'T MISS THE ACTION</p>
+              <h2>Featured Match</h2>
+            </div>
+
+            {liveMatch && (
+              <span className="live-tag">
+                <CircleDot size={13} /> {cached ? "SAVED SCORE" : producer?.healthy ? "LIVE" : "SIMULATOR PAUSED"}
+              </span>
+            )}
+          </div>
+
+          {loading && !demo ? (
+            <div className="featured-card">
+              Loading matches...
+            </div>
+          ) : error && !demo ? (
+            <div className="featured-card">
+              <p role="alert">{error}</p><button className="account-button" onClick={() => setReload(value => value + 1)}>Retry matches</button>
+            </div>
+          ) : liveMatch ? (
+
+            <div className="featured-card">
+
+              <div className="match-info">
+                <span role="status" aria-live="polite">WebSocket {connectionState.toUpperCase()}</span>
+                <span>{liveMatch.match_type}</span>
+              </div>
+
+              <div className="teams">
+
+                <div className="team">
+                  <div className="team-logo csk">
+                    {liveMatch.team1_name?.slice(0, 3).toUpperCase()}
+                  </div>
+
+                  <h3>{liveMatch.team1_name}</h3>
+                </div>
+
+                <div className="score">
+                  <h2>{scorecard ? currentScore : "Loading..."}</h2>
+
+                  <p>
+                    {scorecard ? `${currentOvers} Overs` : "Fetching score..."}
+                  </p>
+
+                  <p className="muted">
+                    Run Rate: {currentRunRate}
+                  </p>
+
+                  <p className="muted">
+                    Bowling: {currentBowler || "Waiting for bowler..."}
+                  </p>
+
+                  <p className="muted">
+                    Current Ball:{" "}
+                    {currentBall
+                      ? `${currentBall.overNumber}.${currentBall.ballNumber} (${currentBall.outcome})`
+                      : "Waiting..."}
+                  </p>
+
+                  <span>VS</span>
+                </div>
+
+                <div className="team">
+                  <div className="team-logo mi">
+                    {liveMatch.team2_name?.slice(0, 3).toUpperCase()}
+                  </div>
+
+                  <h3>{liveMatch.team2_name}</h3>
+                </div>
+
+              </div>
+
+              <div className="match-footer">
+                <span>
+                  <Clock size={15} />
+                  {liveMatch.venue}
+                </span>
+
+                <span>Match ID: {liveMatch.id}</span>
+              </div>
+
+            </div>
+
+          ) : (
+            <div className="featured-card">
+              No live matches currently.
+            </div>
+          )}
+
+        </section>
+
+        {cached&&scorecard&&<section className="prediction-panel" aria-label="Saved public scorecard"><div><h2>Saved scorecard</h2><p>Stored public data, not a live score. Last synchronized {lastUpdate?new Date(lastUpdate).toLocaleString():'unknown'}.</p><p>{scorecard.summary.total_runs}/{scorecard.summary.wickets} in {scorecard.summary.overs} overs</p></div><ul>{scorecard.scorecard?.length?scorecard.scorecard.map(player=><li key={player.player_id}>{player.player_name}: {player.runs_scored||0} runs from {player.balls_faced||0} balls; {player.wickets_taken||0} wickets</li>):<li>No saved player figures available.</li>}</ul></section>}
+        <fieldset className="online-actions" disabled={actionsUnavailable}>
+        <InningsSummaries />
+        <WicketNotifications user={user} />
+        <PredictionPanel user={user} />
+        <ChatPanel user={user} />
+        <MatchAI />
+        </fieldset>
         {/* MATCH DETAILS POPUP */}
         {selectedMatch && (
           <MatchDialog onClose={() => { scorecardRequest.current++; setSelectedMatch(null); setSelectedInnings(null); setInningsScorecard(null); }}>

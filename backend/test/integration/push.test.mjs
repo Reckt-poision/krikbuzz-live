@@ -12,6 +12,8 @@ import {createAuth} from '../../src/auth/auth.mjs';
 import {createHttpApp,installErrorHandlers} from '../../src/http.mjs';
 import {createPushRouter} from '../../src/routes/pushRoutes.mjs';
 import {enqueueWicketPush,deliverWicketPush} from '../../src/services/webPush.mjs';
+import {controlFixtureSimulation} from '../../src/services/fixtureSimulation.mjs';
+import {generateDelivery} from '../../src/domain/scoring.mjs';
 test.after(()=>pool.end());
 test('persistent push opt-in, future committed wickets, concurrent claims, retries, expiry and owner-only unsubscribe',async t=>{
     const schema=`push_test_${randomBytes(12).toString('hex')}`;await pool.query(`CREATE SCHEMA ${schema}`);
@@ -57,4 +59,18 @@ test('persistent push opt-in, future committed wickets, concurrent claims, retri
     await request(app).delete(`${url}/${newer.body.id}`).set('Authorization',headers[0]).expect(204);
     do{wicket=await owner.step();}while(!wicket.wicket);await enqueueWicketPush(db);
     assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM push_deliveries')).rows[0].n,0,'unsubscribe removes queued work');
+    const custom=(await db.query("INSERT INTO matches(team1_id,team2_id,venue,max_overs) SELECT team1_id,team2_id,'Custom push fixture',1 FROM matches WHERE public_id='demo' RETURNING id")).rows[0];
+    await inTransaction(db,client=>controlFixtureSimulation(client,custom.id,'start'));
+    let seed=0;while(!generateDelivery(seed,{seq:0,freeHit:false}).input.wicket)seed++;
+    await db.query('UPDATE matches SET rng_state=$2 WHERE id=$1',[custom.id,seed]);
+    const customOwner=await openProducer(db,custom.id);
+    try{
+        const customUrl=`/api/matches/${custom.id}/push/subscriptions`;
+        const opted=await request(app).post(customUrl).set('Authorization',headers[0]).send(subscription).expect(201);
+        await owner.step();assert.equal(await enqueueWicketPush(db),0,'Demo deliveries do not notify a custom-match subscriber');
+        const ball=await customOwner.step();assert.equal(ball.wicket,true);assert.equal(await enqueueWicketPush(db),1);
+        let payload;await deliverWicketPush(db,{configuration:()=>config,send:async(_subscription,text)=>{payload=JSON.parse(text);}});
+        assert.equal(payload.eventId,`wicket-${custom.id}-${ball.seq}`);
+        await request(app).delete(`${customUrl}/${opted.body.id}`).set('Authorization',headers[0]).expect(204);
+    }finally{await customOwner.close();}
 });

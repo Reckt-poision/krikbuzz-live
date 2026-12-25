@@ -12,6 +12,7 @@ import {inTransaction,applyMigrations} from '../../src/services/migrations.mjs';
 import {seedDemo} from '../../src/services/seedDemo.mjs';
 import {openProducer} from '../../src/services/demoProducer.mjs';
 import {hashPassword} from '../../src/auth/security.mjs';
+import {controlFixtureSimulation} from '../../src/services/fixtureSimulation.mjs';
 
 let schema,db,owner,server;
 // Playwright may reuse a worker across files whose afterAll closes its pool.
@@ -87,6 +88,39 @@ test('production PWA reloads saved public scorecard offline and replays every mi
     }finally{await context.close();}
 });
 
+
+test('custom match questions use selected data and its scorecard reloads offline',async({browser})=>{
+    const fixture=(await db.query("INSERT INTO matches(team1_id,team2_id,venue,max_overs) SELECT team1_id,team2_id,'Offline custom fixture',5 FROM matches WHERE public_id='demo' RETURNING id")).rows[0];
+    await inTransaction(db,client=>controlFixtureSimulation(client,fixture.id,'start'));
+    const customOwner=await openProducer(db,fixture.id);expect(Boolean(customOwner)).toBe(true);
+    const context=await browser.newContext({viewport:{width:390,height:844}});
+    try{
+        for(let i=0;i<8;i++)await customOwner.step();
+        const page=await context.newPage();await page.goto(origin);
+        await page.waitForFunction(()=>navigator.serviceWorker.controller);
+        const card=page.locator(`[data-match-id="${fixture.id}"]`);await expect(card).toBeVisible();
+        await card.getByRole('button',{name:/View Scorecard/}).click();
+        let live=page.getByRole('dialog').getByRole('region',{name:'Fixture live scorecard'});
+        await expect(live.getByRole('table',{name:'Batting',exact:true})).toBeVisible();
+        await page.waitForFunction(id=>JSON.parse(localStorage.getItem('krikbuzz.public.fixtures.v1')||'[]').some(entry=>entry.match.id===String(id)),fixture.id);
+        await page.getByRole('button',{name:'Close match details',exact:true}).click();
+        await page.getByRole('combobox',{name:'Interactive match',exact:true}).selectOption(String(fixture.id));
+        let asked=false;await page.route(`**/api/matches/${fixture.id}/ask`,route=>{asked=true;return route.fulfill({json:{answer:'Selected custom fixture answer'}});});
+        await page.getByLabel('Transcribed question preview').fill('What is the score?');await page.getByRole('button',{name:'Use transcript',exact:true}).click();
+        await page.getByRole('button',{name:'Ask question',exact:true}).click();await expect(page.getByRole('status',{name:'Match answer'})).toHaveText('Selected custom fixture answer');expect(asked).toBe(true);
+        await context.setOffline(true);await page.reload();
+        const savedCard=page.locator(`[data-match-id="${fixture.id}"]`);await expect(savedCard).toContainText('SAVED SCORE');
+        await savedCard.getByRole('button',{name:/View Scorecard/}).click();
+        live=page.getByRole('dialog').getByRole('region',{name:'Fixture live scorecard'});
+        await expect(live.getByRole('status',{name:'Fixture connection'})).toContainText('Saved public scorecard, not live');
+        await expect(live.getByRole('table',{name:'Batting',exact:true})).toBeVisible();await expect(live.getByRole('button',{name:'Refresh figures',exact:true})).toBeDisabled();
+        for(let i=0;i<3;i++)await customOwner.step();
+        await context.setOffline(false);
+        await expect(live.getByRole('status',{name:'Fixture connection'})).toHaveText('Fixture stream LIVE',{timeout:15000});
+        await expect(live.getByRole('list',{name:'Fixture recent deliveries'})).toContainText('#11');
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }finally{await customOwner.close();await context.close();}
+});
 
 test('production service worker deduplicates wicket push receipts and opens the live match',async({browser})=>{
     const context=await browser.newContext({permissions:['notifications']});

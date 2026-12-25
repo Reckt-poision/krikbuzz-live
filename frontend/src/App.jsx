@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState } from "react";
 import api from "./services/api";
 import AdminDashboard from "./components/AdminDashboard";
+import {cachedFixtures,saveFixture} from './services/fixtureCache.mjs';
 import FixtureLiveScore from './components/FixtureLiveScore';
 import AuthPanel from "./components/AuthPanel";
 import PredictionPanel from "./components/PredictionPanel";
@@ -49,7 +50,8 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [reload, setReload] = useState(0);
   const scorecardRequest = useRef(0);
-  const [storedMatches, setMatches] = useState([]);
+  const [storedMatches, setMatches] = useState(()=>cachedFixtures().map(entry=>entry.match));
+  const [featureMatchId,setFeatureMatchId]=useState('demo');
   const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, cached,error: demoError } = useDemoMatch();
   const actionsUnavailable=!online||cached;
   const matches = demo ? [{...demo,status:cached?'cached':demo.status}, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
@@ -66,6 +68,7 @@ function App() {
     let stopped = false,fetching=false,firstRequest=true;
     const controller=new AbortController();
     const fetchMatches = async () => {
+      if(!navigator.onLine){setLoading(false);return;}
       if(fetching)return;fetching=true;
       if(firstRequest)setLoading(true);
       try {
@@ -118,7 +121,7 @@ function App() {
         `/scorecards/${innings.id}`
       );
 
-      if (request === scorecardRequest.current) setInningsScorecard(response.data);
+      if (request === scorecardRequest.current){setInningsScorecard(response.data);if(selectedMatch?.simulation_managed)saveFixture(selectedMatch,response.data,[]);}
     } catch { /* The dialog displays a retryable error. */ } finally {
       if (request === scorecardRequest.current) setScorecardLoading(false);
     }
@@ -233,9 +236,9 @@ function App() {
               <div className="match-card" key={match.id} data-match-id={match.id}>
 
                 <div className="card-top">
-                  {match.status === "live"||match.id==='demo'&&cached ? (
+                  {match.status === "live"||match.status==='cached'||match.id==='demo'&&cached ? (
                     <>
-                      <span>{match.id==='demo'&&cached?'SAVED SCORE':match.simulation_managed&&!match.simulation_enabled?'SIMULATION PAUSED':match.id === "demo" && !producer?.healthy ? "SIMULATOR PAUSED" : "LIVE MATCH"}</span>
+                      <span>{match.status==='cached'||match.id==='demo'&&cached?'SAVED SCORE':match.simulation_managed&&!match.simulation_enabled?'SIMULATION PAUSED':match.id === "demo" && !producer?.healthy ? "SIMULATOR PAUSED" : "LIVE MATCH"}</span>
                       <span className="live-dot"></span>
                     </>
                   ) : match.status === "completed" ? (
@@ -254,7 +257,7 @@ function App() {
                 <h3>{match.team1_name} vs {match.team2_name}</h3>
                 <p>{match.team1_name} vs {match.team2_name}</p>
 
-                {match.status === "live" ? (
+                {match.status === "live"||match.status==='cached' ? (
                   <>
                     <div className="card-score">
                       <strong>{match.id === demo?.id && scorecard ? currentScore : match.score?`${match.score.runs}/${match.score.wickets}`:'0/0'}</strong>
@@ -273,7 +276,7 @@ function App() {
                       View {
                         match.status === "completed"
                           ? "Result"
-                          : match.status === "live"
+                          : (match.status === "live"||match.status==='cached')
                             ? "Scorecard"
                             : "Match"
                       }
@@ -295,7 +298,7 @@ function App() {
                       View {
                         match.status === "completed"
                           ? "Result"
-                          : match.status === "live"
+                          : (match.status === "live"||match.status==='cached')
                             ? "Scorecard"
                             : "Match"
                       }
@@ -315,7 +318,7 @@ function App() {
                       View {
                         match.status === "completed"
                           ? "Result"
-                          : match.status === "live"
+                          : (match.status === "live"||match.status==='cached')
                             ? "Scorecard"
                             : "Match"
                       }
@@ -437,12 +440,14 @@ function App() {
 
         </section>
 
-        <fieldset className="online-actions" disabled={actionsUnavailable}><MatchAI /></fieldset>
+        <section className="fan-panel match-feature-picker" aria-label="Choose match for voice and wicket alerts"><div><p className="fan-eyebrow">FOLLOW YOUR MATCH</p><h2>Match features</h2><p>Choose a match for commentary, voice questions and wicket alerts.</p></div><label>Interactive match <select value={featureMatchId} onChange={event=>setFeatureMatchId(event.target.value)}><option value="demo">Delhi Capitals vs Rajasthan Royals (Demo)</option>{matches.filter(match=>match.simulation_managed).map(match=><option key={match.id} value={match.id}>{match.team1_name} vs {match.team2_name} (#{match.id})</option>)}</select></label></section>
+        <fieldset className="online-actions" disabled={!online||(featureMatchId==='demo'&&cached)}><MatchAI key={featureMatchId} matchId={featureMatchId}/></fieldset>
 
         {cached&&scorecard&&<section className="prediction-panel" aria-label="Saved public scorecard"><div><h2>Saved scorecard</h2><p>Stored public data, not a live score. Last synchronized {lastUpdate?new Date(lastUpdate).toLocaleString():'unknown'}.</p><p>{scorecard.summary.total_runs}/{scorecard.summary.wickets} in {scorecard.summary.overs} overs</p></div><ul>{scorecard.scorecard?.length?scorecard.scorecard.map(player=><li key={player.player_id}>{player.player_name}: {player.runs_scored||0} runs from {player.balls_faced||0} balls; {player.wickets_taken||0} wickets</li>):<li>No saved player figures available.</li>}</ul></section>}
+        <fieldset className="online-actions" disabled={!online}><WicketNotifications key={featureMatchId} user={user} matchId={featureMatchId} matchName={featureMatchId==='demo'?'the demo match':matches.find(match=>match.id===featureMatchId)?.team1_name+' vs '+matches.find(match=>match.id===featureMatchId)?.team2_name}/></fieldset>
         <fieldset className="online-actions" disabled={actionsUnavailable}>
         <InningsSummaries />
-        <WicketNotifications user={user} />
+
         <PredictionPanel user={user} />
         <ChatPanel user={user} />
         </fieldset>
@@ -800,7 +805,7 @@ function App() {
                 </>
               )}
 
-              {selectedMatch.status==='live'&&selectedMatch.simulation_managed&&<FixtureLiveScore key={selectedMatch.id} match={selectedMatch}/>}
+              {['live','cached'].includes(selectedMatch.status)&&selectedMatch.simulation_managed&&<FixtureLiveScore key={selectedMatch.id} match={selectedMatch}/>}
               {selectedMatch.status === "live" && !selectedMatch.simulation_managed && (selectedMatch.id !== demo?.id || !scorecard) && <p role="status">Live scorecard is unavailable for this match.</p>}
 
               {selectedMatch.status === "scheduled" && (

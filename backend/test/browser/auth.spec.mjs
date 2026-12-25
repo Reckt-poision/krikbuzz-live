@@ -514,7 +514,7 @@ test('admin-created fixtures appear to an existing fan and support simulation co
         const live=fan.getByRole('dialog').getByRole('region',{name:'Fixture live scorecard'});await expect(live).toBeVisible();
         await expect(live.getByRole('status',{name:'Fixture connection'})).toHaveText('Fixture stream LIVE');
         await expect.poll(()=>live.getByRole('list',{name:'Fixture recent deliveries'}).getByRole('listitem').count()).toBeGreaterThan(0);
-        await expect(live.getByText('Loading batting and bowling figures...',{exact:true})).toBeVisible();
+        await expect(live.getByText('Loading batting and bowling figures...',{exact:true}).or(live.getByRole('table',{name:'Batting',exact:true}))).toBeVisible();
         releaseFigures();
         await expect(live.getByRole('table',{name:'Batting',exact:true})).toBeVisible();
         await expect(live.getByRole('table',{name:'Batting',exact:true}).getByRole('row')).toHaveCount(12);

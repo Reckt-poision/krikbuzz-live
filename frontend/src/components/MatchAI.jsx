@@ -3,17 +3,18 @@ import api from '../services/api';
 import VoiceQuestion from './VoiceQuestion';
 import {Radio,Sparkles,Send} from 'lucide-react';
 import './CommunityPanels.css';
+import {createMatchStream} from '../services/matchStream.mjs';
 import {readRecentBalls,saveRecentBalls} from '../services/publicCache.mjs';
 
-export default function MatchAI(){
-  const [balls,setBalls]=useState(()=>readRecentBalls()),[question,setQuestion]=useState(''),[answer,setAnswer]=useState('');
-  useEffect(()=>{saveRecentBalls(balls);},[balls]);
+export default function MatchAI({matchId='demo'}){
+  const [balls,setBalls]=useState(()=>matchId==='demo'?readRecentBalls():[]),[question,setQuestion]=useState(''),[answer,setAnswer]=useState('');
+  useEffect(()=>{if(matchId==='demo')saveRecentBalls(balls);},[balls,matchId]);
   const [error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[feedError,setFeedError]=useState('');
   const [answerSeq,setAnswerSeq]=useState(null);
   const [conversation,setConversation]=useState([]);
   const lines=useRef(new Map()),cursor=useRef(0),oldest=useRef(0);
   useEffect(()=>{
-    let stopped=false,pending=false;
+    let stopped=false,pending=false,stream;
     const controller=new AbortController();
     function merge(incoming){
       setBalls(current=>{
@@ -32,25 +33,31 @@ export default function MatchAI(){
     async function refresh(){
       if(stopped||pending)return;pending=true;
       try{
-        const [history,commentary]=await Promise.all([api.get(`/matches/demo/balls?since=${cursor.current}&limit=40`,{signal:controller.signal}),api.get(`/matches/demo/commentary?since=${Math.max(0,oldest.current-1)}&limit=40`,{signal:controller.signal})]);
+        const [history,commentary]=await Promise.all([api.get(`/matches/${matchId}/balls?since=${cursor.current}&limit=40`,{signal:controller.signal}),api.get(`/matches/${matchId}/commentary?since=${Math.max(0,oldest.current-1)}&limit=40`,{signal:controller.signal})]);
         if(stopped)return;
         for(const line of commentary.data.commentary)lines.current.set(line.ballSeq,line);
         merge(history.data.balls);setLoading(false);setFeedError('');
       }catch{if(!stopped){setLoading(false);setFeedError('Commentary history unavailable. Retrying…');}}
       finally{pending=false;}
     }
-    const ballEvent=event=>merge([event.detail]);
+    const ballEvent=event=>{if(event.detail.matchId===matchId)merge([event.detail]);};
     const event=event=>{
+      if(event.detail.matchId!==matchId)return;
       if(event.detail.type==='commentary'){lines.current.set(event.detail.ballSeq,event.detail);merge([]);}
       if(event.detail.type==='ready')void refresh();
     };
     window.addEventListener('match-ball',ballEvent);window.addEventListener('match-event',event);
+    if(matchId!=='demo')void api.get(`/matches/${matchId}`,{signal:controller.signal}).then(({data})=>{
+      if(stopped)return;
+      const address=new URL('/ws',location.href);address.protocol=location.protocol==='https:'?'wss:':'ws:';
+      stream=createMatchStream({url:address.href,matchId,initialSeq:data.match.last_seq,onStatus:()=>{},onBall:ball=>merge([ball]),onEvent:detail=>event({detail}),idleTimeoutMs:data.match.simulation_enabled?10000:0});
+    }).catch(()=>{/* HTTP history remains retryable. */});
     void refresh();const timer=setInterval(()=>void refresh(),5000);
-    return()=>{stopped=true;controller.abort();clearInterval(timer);window.removeEventListener('match-ball',ballEvent);window.removeEventListener('match-event',event);};
-  },[]);
+    return()=>{stopped=true;controller.abort();stream?.close();clearInterval(timer);window.removeEventListener('match-ball',ballEvent);window.removeEventListener('match-event',event);};
+  },[matchId]);
   async function ask(event){
     event.preventDefault();setBusy(true);setError('');setAnswer('');setAnswerSeq(null);
-    try{const response=await api.post('/matches/demo/ask',{question});setAnswer(response.data.answer);setAnswerSeq(response.headers['x-match-seq']??null);setConversation(current=>[...current,{question,answer:response.data.answer,seq:response.headers['x-match-seq']??null}].slice(-5));}
+    try{const response=await api.post(`/matches/${matchId}/ask`,{question});setAnswer(response.data.answer);setAnswerSeq(response.headers['x-match-seq']??null);setConversation(current=>[...current,{question,answer:response.data.answer,seq:response.headers['x-match-seq']??null}].slice(-5));}
     catch(failure){setError(failure.response?.data?.detail||'Unable to answer. Please retry.');}
     finally{setBusy(false);}
   }

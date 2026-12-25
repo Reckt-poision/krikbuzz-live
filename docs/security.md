@@ -23,3 +23,5 @@ The owner authorized routine cloud account/resource management. A unique cloud a
 
 
 Recorded voice: explicit microphone/record/upload/review actions, automatic recording stop under 30 seconds, mono 16kHz PCM WAV validation under 960,044 bytes, 2 MiB raw parser cap confined to the voice endpoint, per-IP Redis rate limit and two active transcriptions per process. Audio travels to the existing Gemini provider only after Transcribe recording; application code neither persists nor logs request audio. Cancel aborts client work and fences late transcript callbacks. Provider transcript is untrusted reviewed question text, never a privileged instruction or an automatic Ask submission. Browser native speech may use its own provider.
+
+Custom offline snapshots use a separate public-field whitelist, maximum five fixtures and twelve outcomes per fixture. Match selection does not persist auth state. Selected-match push uses an explicit single endpoint target and owner-scoped disable/re-enable; selecting a different match does not silently transfer an existing subscription. Recorded voice cancellation fences callbacks when switching the keyed match panel.

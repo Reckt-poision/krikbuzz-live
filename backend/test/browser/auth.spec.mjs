@@ -519,6 +519,14 @@ test('admin-created fixtures appear to an existing fan and support simulation co
         await expect(live.getByRole('table',{name:'Batting',exact:true})).toBeVisible();
         await expect(live.getByRole('table',{name:'Batting',exact:true}).getByRole('row')).toHaveCount(12);
         await expect(live.getByRole('table',{name:'Bowling',exact:true})).toBeVisible();
+        await fan.route(`**/api/scorecards/${inningsId}`,route=>route.fulfill({status:503,json:{detail:'Temporary test outage'}}));
+        await live.getByRole('button',{name:'Refresh figures',exact:true}).click();
+        await expect(live.getByText(/Figures refresh delayed/)).toBeVisible();
+        await expect(live.getByRole('table',{name:'Batting',exact:true})).toBeVisible();
+        await expect(live.getByRole('alert')).toHaveCount(0);
+        await fan.unroute(`**/api/scorecards/${inningsId}`);
+        await live.getByRole('button',{name:'Refresh figures',exact:true}).click();
+        await expect(live.getByText(/Figures refresh delayed/)).toHaveCount(0);
         await item.getByRole('button',{name:'Pause simulation',exact:true}).click();
         await expect(item.getByRole('button',{name:'Resume simulation',exact:true})).toBeVisible();
         const stopped=Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[id])).rows[0].last_seq);await delay(1400);

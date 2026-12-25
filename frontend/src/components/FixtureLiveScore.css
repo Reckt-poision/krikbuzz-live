@@ -5,7 +5,15 @@
 .fixture-score strong { font-size:30px; }
 .fixture-figures-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:22px 0 12px; }
 .fixture-figures-heading h3 { margin:0; }
-.fixture-scorecard .view-button { width:auto; padding:8px 12px; font-size:12px; }
+.fixture-scorecard .view-button { display:inline-flex; align-items:center; gap:7px; width:auto; padding:8px 12px; border:1px solid #365a50; border-radius:7px; background:#193c31; color:#a4eed0; font-size:12px; }
+.fixture-updated { display:flex; align-items:center; gap:6px; color:#8ca9bc; font-size:10px; margin-top:6px; }
+.fixture-sync-note { margin:12px 0; padding:10px 12px; border:1px solid #735f3b; border-radius:8px; background:#362d1d66; color:#e6c992; font-size:12px; }
+.fixture-deliveries { padding:0 !important; }
+.fixture-deliveries li { display:flex; flex-direction:column; align-items:center; gap:3px; min-width:46px; background:#172b3b; border-color:#3a5063; }
+.fixture-deliveries li>span { color:#91aabd; font-size:9px; }
+.fixture-deliveries strong { font-size:16px; }
+.fixture-deliveries li.is-boundary { background:#173f32; border-color:#37785d; color:#90efbf; }
+.fixture-deliveries li.is-wicket { background:#4a2635; border-color:#995265; color:#ffc1d0; }
 .fixture-scorecard caption { text-align:left; padding:12px 0; color:#e2e8f0; font-weight:700; font-size:16px; }
 .fixture-scorecard th { text-align:left; }
 .fixture-scorecard th small { display:block; margin-top:4px; color:#a9b8ca; font-size:11px; font-weight:400; }

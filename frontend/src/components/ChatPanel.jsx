@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
+import {MessageCircle,Send,LogIn} from 'lucide-react';
+import './CommunityPanels.css';
 
 export default function ChatPanel({ user }) {
   const [messages,setMessages]=useState([]), [text,setText]=useState('');
@@ -32,17 +34,17 @@ export default function ChatPanel({ user }) {
     }finally{setBusy(false);}
   }
   const wait=Math.max(0,Math.ceil((retryUntil-now)/1000));
-  return <section id="chat-panel" className="prediction-panel" aria-labelledby="chat-title"><div>
-    <h2 id="chat-title">Fan chat</h2><p>Five messages per ten seconds. AI moderation checks every submission.</p>
+  return <section id="chat-panel" className="fan-panel community-chat" aria-labelledby="chat-title"><div>
+    <p className="fan-eyebrow"><MessageCircle size={14} aria-hidden="true"/> THE FAN ZONE</p><h2 id="chat-title">Fan chat</h2><p className="fan-description">Five messages per ten seconds. AI moderation checks every submission.</p>
     {loading?<p role="status">Loading chat…</p>:!messages.length?<p>No messages yet.</p>:null}
-    <ol aria-label="Match chat" role="log" aria-live="polite" aria-relevant="additions" style={{maxHeight:'20rem',overflowY:'auto',paddingInlineStart:'1.5rem'}}>
-      {messages.map(message=><li key={message.id}><strong>{message.name}: </strong>{message.text}</li>)}
+    <ol aria-label="Match chat" role="log" aria-live="polite" aria-relevant="additions" className="community-messages">
+      {messages.map(message=><li key={message.id}><span className="community-avatar" aria-hidden="true">{message.name.slice(0,1).toUpperCase()}</span><div><strong>{message.name}</strong><p>{message.text}</p></div></li>)}
     </ol>
   </div><form onSubmit={submit}>
     <label htmlFor="chat-text">Your message</label>
-    <textarea id="chat-text" value={text} onChange={event=>setText(event.target.value)} maxLength={500} required disabled={!user||busy||wait>0} style={{display:'block',width:'100%',minHeight:100,margin:'12px 0',padding:10,font:'inherit'}} />
-    {!user&&<p>Sign in to join the chat.</p>}
-    <button className="account-button" type="submit" disabled={!user||busy||!text.trim()||wait>0}>{busy?'Checking message…':wait?`Wait ${wait}s`:'Send message'}</button>
-    <p role="alert">{error || historyError}</p>
+    <textarea id="chat-text" value={text} onChange={event=>setText(event.target.value)} maxLength={500} required disabled={!user||busy||wait>0} placeholder="Share your take on the match..." />
+    {!user&&<div className="community-signin"><p>Sign in to join the chat.</p><button type="button" className="fan-button is-secondary" onClick={()=>window.dispatchEvent(new Event('open-sign-in'))}><LogIn size={14} aria-hidden="true"/> Sign in to chat</button></div>}
+    <button className="fan-button is-primary" type="submit" disabled={!user||busy||!text.trim()||wait>0}><Send size={14} aria-hidden="true"/>{busy?'Checking message…':wait?`Wait ${wait}s`:'Send message'}</button>
+    {(error||historyError)&&<p role="alert" className="fan-error">{error || historyError}</p>}
   </form></section>;
 }

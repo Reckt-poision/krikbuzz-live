@@ -1,6 +1,8 @@
 import {useEffect,useRef,useState} from 'react';
 import api from '../services/api';
 import VoiceQuestion from './VoiceQuestion';
+import {Radio,Sparkles,Send} from 'lucide-react';
+import './CommunityPanels.css';
 import {readRecentBalls,saveRecentBalls} from '../services/publicCache.mjs';
 
 export default function MatchAI(){
@@ -52,22 +54,22 @@ export default function MatchAI(){
     catch(failure){setError(failure.response?.data?.detail||'Unable to answer. Please retry.');}
     finally{setBusy(false);}
   }
-  return <section id="commentary-panel" className="prediction-panel" aria-labelledby="match-ai-title"><div>
-    <h2 id="match-ai-title">Ball-by-ball commentary</h2><p>Latest 40 deliveries. Factual fallback stays visible while AI is pending.</p>
+  return <section id="commentary-panel" className="fan-panel community-ai" aria-labelledby="match-ai-title"><div>
+    <p className="fan-eyebrow"><Radio size={14} aria-hidden="true"/> THE LIVE FEED</p><h2 id="match-ai-title">Ball-by-ball commentary</h2><p className="fan-description">Latest 40 deliveries. Factual fallback stays visible while AI is pending.</p>
     {loading?<p>Loading deliveries…</p>:!balls.length?<p>No deliveries yet.</p>:null}
-    <p role="alert">{feedError}</p>
+    {feedError&&<p role="alert" className="fan-error">{feedError}</p>}
     <ol className="recent-deliveries" aria-label="Recent deliveries">{balls.slice(-8).map(ball=><li key={ball.seq} title={`Delivery ${ball.seq}: ${ball.outcome}`}><span aria-label={`Delivery ${ball.seq}: ${ball.outcome}`}>{ball.outcome}</span></li>)}</ol>
-    <ol aria-label="Ball commentary" style={{maxHeight:'26rem',overflowY:'auto',paddingInlineStart:'1.5rem'}}>
-      {[...balls].reverse().map(ball=><li key={ball.seq} style={{marginBottom:12}}><strong>Innings {ball.innings}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?(ball.commentaryGeneration==='natural'?'AI commentary · source-grounded':'Earlier AI-selected commentary'):'Factual fallback · AI pending'}</small></li>)}
+    <ol aria-label="Ball commentary" className="community-commentary">
+      {[...balls].reverse().map(ball=><li key={ball.seq}><strong>Innings {ball.displayInnings||1}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?(ball.commentaryGeneration==='natural'?'AI commentary · source-grounded':'Earlier AI-selected commentary'):'Factual fallback · AI pending'}</small></li>)}
     </ol>
-  </div><form id="ask-panel" onSubmit={ask} aria-labelledby="ask-title"><h2 id="ask-title">Ask the match</h2>
+  </div><form id="ask-panel" onSubmit={ask} aria-labelledby="ask-title"><p className="fan-eyebrow"><Sparkles size={14} aria-hidden="true"/> KNOW THE GAME</p><h2 id="ask-title">Ask the match</h2>
     <p>Ask about the current innings. Answers use a stored match snapshot.</p>
-    <div role="group" aria-label="Suggested match questions">{['Who is the top scorer?','How many legal balls remain?','Who has hit the most boundaries?','Who took the most wickets?','What is the current partnership?','What happened in the last over?'].map(suggestion=><button type="button" key={suggestion} disabled={busy} onClick={()=>setQuestion(suggestion)} style={{margin:'4px',padding:'8px',maxWidth:'100%',whiteSpace:'normal'}}>{suggestion}</button>)}</div>
+    <div role="group" className="community-suggestions" aria-label="Suggested match questions">{['Who is the top scorer?','How many legal balls remain?','Who has hit the most boundaries?','Who took the most wickets?','What is the current partnership?','What happened in the last over?'].map(suggestion=><button type="button" key={suggestion} disabled={busy} onClick={()=>setQuestion(suggestion)}>{suggestion}</button>)}</div>
     <VoiceQuestion onTranscript={setQuestion} disabled={busy} />
     <label htmlFor="match-question">Your question</label>
-    <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} style={{display:'block',width:'100%',padding:12,margin:'12px 0',font:'inherit'}} />
-    <button className="account-button" type="submit" disabled={busy||!question.trim()}>{busy?'Checking match facts…':'Ask question'}</button>
-    <p role="status" aria-label="Match answer" aria-live="polite">{answer}</p>{answerSeq!==null&&<small>Snapshot at delivery {answerSeq}</small>}<p role="alert" aria-label="Match question error">{error}</p>
+    <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} placeholder="Ask a question about this innings..." />
+    <button className="fan-button is-primary" type="submit" disabled={busy||!question.trim()}><Send size={14} aria-hidden="true"/>{busy?'Checking match facts…':'Ask question'}</button>
+    <p role="status" aria-label="Match answer" aria-live="polite">{answer}</p>{answerSeq!==null&&<small>Snapshot at delivery {answerSeq}</small>}<p role="alert" className={error?'fan-error':undefined} aria-label="Match question error">{error}</p>
     {conversation.length>1&&<details><summary>Previous questions in this session</summary><ol>{conversation.slice(0,-1).map((entry,index)=><li key={index}><strong>{entry.question}</strong><p>{entry.answer}</p>{entry.seq!==null&&<small>Snapshot at delivery {entry.seq}</small>}</li>)}</ol></details>}
   </form></section>;
 }

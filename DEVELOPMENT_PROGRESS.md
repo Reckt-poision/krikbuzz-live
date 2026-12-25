@@ -283,3 +283,8 @@ Public layout verification passed at 320, 375, 768, 1024 and 1440 px with no str
 Polished the match strip with an emerald/navy background, a compact live status pill, icon navigation and clearer score grouping. Internal global innings and manual retry button remain removed. Confirmed canonical Vercel source already omitted old global/retry text before this update; an open older tab can still hold its loaded code. HTML and service-worker script responses now explicitly use no-store for subsequent online loads. Lint/build and five HTTP contract checks passed on 532c25b. Public viewport and cache-header verification follows rollout.
 
 Public verification passed across five widths; no global counter or retry button present. Root/admin HTML and service-worker script return no-store. Deployed as dpl_6jWErKC2njnLPmaXSMXAgoh2Fb8e. Screenshots inspected; final-emerald-strip-report.json records checks.
+
+
+## Innings highlights presentation
+
+Rebuilt the recap panel to match the dark emerald theme, with clear Innings labels, a featured latest recap, distinct older cards, numbered highlights and compact timestamps. Styled Latest/Older/Refresh controls retain existing server pagination and real event updates. Polling/error/archive indicators describe actual state; queued summaries remain available in an expandable notice without implying provider completion. Existing loading/history/dedup browser regression, lint and build passed. Public Vercel verification passed Latest/Older navigation and 320/375/768/1440 px layouts. A final CSS adjustment prevents global page-footer rules from expanding mobile recap timestamps. See final-recap-presentation-report.json.

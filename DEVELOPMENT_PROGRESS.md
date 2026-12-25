@@ -325,3 +325,10 @@ Fan chat, commentary, Ask suggestions/voice/input controls and fixture deliverie
 Moved live/upcoming/completed counters and the existing Match Centre grid directly below the welcome heading, ahead of custom/featured scores and all fan features. Added semantic region labels and a match-centre anchor. Lint and production build passed on f17ca49. Public ordering verification follows deployment.
 
 Deployed f17ca49 to the canonical Vercel URL; public browser verification confirmed welcome/counters/match-centre/featured/chat order and no overflow at 375/1440 px.
+
+
+## Commentary below featured match
+
+Moved the combined Ball-by-ball commentary / Ask the match panel immediately below the featured match, ahead of highlights, notifications, predictions and chat. Kept its offline action guard in a separate fieldset. Lint/build passed on 82cc16f.
+
+Public browser verified one combined commentary/Ask panel directly after the featured section on deployed 82cc16f.

@@ -229,3 +229,10 @@ Vercel authenticated, project/GitHub linked, free Neon resource provisioned, ver
 ## 25 December: corrected public gates and review checkpoint
 
 Public 50-fan/100-ball transport PASSED: 5000 exact deliveries, five hub IDs, max conservative live latency 475 ms / server fan-out 216 ms, max normal gap 2121 ms, forced reconnect recovery and scoring after all test fans closed. Added 250 ms heartbeats, burst tolerance, 100 ms reconciliation and environment-separated Redis identities. Earlier failed measurements remain in docs. Managed publisher restart verified with a new process heartbeat and seven subsequent notifications published. Genuine public Web Push reached the service worker after the page closed, with a first-attempt sent state / HTTP 201; phone display remains pending. Fresh public offline recovery passed six exact missed balls. Hosted 869280d run 51664418695 passed core and both container variants; provider skips remain explicit. Review package/evidence is prepared without secrets. Final acceptance still requires Gemini quota action, hosting-capacity approval for January, physical phone/microphone/mobile-network checks and judge/source/submission authorization. No paid upgrade or final submission performed.
+
+
+## 25 December morning: quota-safe AI backlog
+
+Fixed full-queue write amplification on Gemini 429 responses; only claimed jobs retry, and all AI job runners pause claims during the shared provider cooldown. No pending jobs or match records removed. All 52 units, three targeted PostgreSQL integration tests and lint passed. Commit 8993622 deployed to the existing public Vercel URL. Fresh public transport/database measurement is saved separately; provider quota, January hosting and physical-device acceptance remain open.
+
+Post-deploy: 40 job row updates / approximately 47 seconds with 22 new balls; fresh 50-fan/20-ball transport passed 1,000 exact deliveries, 487 ms measured upper latency bound and 2,081 ms max gap. AI and publisher heartbeats fresh. Hosted run 51716315574 pending at this checkpoint; no CI success claimed prematurely.

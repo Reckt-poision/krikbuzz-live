@@ -1,6 +1,6 @@
 # Vercel deployment preparation
 
-Vercel is the user-selected host as of 24 December 2026, replacing Railway. The user chose an existing hosted PostgreSQL database and selected Neon as its provider. This is prepared configuration, not an executed public deployment. The native PostgreSQL connection is still local and has not been replaced.
+Vercel is the user-selected host as of 24 December 2026, replacing Railway. The user chose an existing hosted PostgreSQL database and selected Neon as its provider. The public deployment is live at https://krikbuzz-live-plum.vercel.app with a dedicated Neon database. The native PostgreSQL connection is still local and has not been replaced. See deployment.md and final-audit.md for current evidence and remaining gates.
 
 ## Runtime layout
 
@@ -34,7 +34,7 @@ Absent or invalid provider configuration never becomes fake AI success. Ball com
 
 ## Acceptance still required
 
-The current local result is 43 regular tests plus lint; configuration instance validation passed against the published Vercel schema. Hosted run 51586048264 passed core checks and both original/Vercel container smoke jobs on c6ea2ea; see [redacted evidence](phase8-vercel-ci-report.json). The later Neon direct-URL adapter has 43 passing local tests plus native PostgreSQL migration/auth integration; its final hosted run is pending. Neither run establishes a live Vercel/Neon deployment. Re-run auth/fan flows, public HTTPS/WSS, forced-duration reconnect replay, producer independence, hosted PostgreSQL TLS, real Gemini/Upstash, combined job backlog and the 50-client/100-ball public load gate on the actual Vercel deployment. No public SLA or deployment success is claimed from configuration alone.
+Historical preparation result (superseded by the live evidence in final-audit.md): 43 regular tests plus lint; configuration instance validation passed against the published Vercel schema. Hosted run 51586048264 passed core checks and both original/Vercel container smoke jobs on c6ea2ea; see [redacted evidence](phase8-vercel-ci-report.json). The later Neon direct-URL adapter has 43 passing local tests plus native PostgreSQL migration/auth integration; its final hosted run is pending. Neither run establishes a live Vercel/Neon deployment. Re-run auth/fan flows, public HTTPS/WSS, forced-duration reconnect replay, producer independence, hosted PostgreSQL TLS, real Gemini/Upstash, combined job backlog and the 50-client/100-ball public load gate on the actual Vercel deployment. No public SLA or deployment success is claimed from configuration alone.
 
 
 The Neon connection adapter preserves non-TLS driver query options, enables pg channel binding and enforces `sslmode=verify-full`; malformed or pooled direct settings fail with a redacted configuration error. Tests verify native connection precedence, verified TLS, preserved channel-binding options, pooled rejection and no credential-bearing parse error. These are functional configuration tests, not a live Neon connection test. Neon and Vercel account connections/project linkage remain required before accessing or migrating the chosen hosted database.

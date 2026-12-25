@@ -1,0 +1,18 @@
+.fixture-scorecard { min-width:0; margin-top:22px; }
+.fixture-scorecard h3 { margin:22px 0 12px; }
+.fixture-scorecard p { line-height:1.6; }
+.fixture-scorecard .fixture-score { margin-top:10px; }
+.fixture-score strong { font-size:30px; }
+.fixture-figures-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin:22px 0 12px; }
+.fixture-figures-heading h3 { margin:0; }
+.fixture-scorecard .view-button { width:auto; padding:8px 12px; font-size:12px; }
+.fixture-scorecard caption { text-align:left; padding:12px 0; color:#e2e8f0; font-weight:700; font-size:16px; }
+.fixture-scorecard th { text-align:left; }
+.fixture-scorecard th small { display:block; margin-top:4px; color:#a9b8ca; font-size:11px; font-weight:400; }
+.fixture-figures-summary { margin:14px 0; color:#a9b8ca; }
+.fixture-innings-picker { display:flex; align-items:center; flex-wrap:wrap; gap:10px; font-size:13px; }
+.fixture-innings-picker select { padding:8px; border:1px solid #64748b; border-radius:6px; background:#182438; color:#fff; }
+.fixture-extras { padding:14px 0; border-bottom:1px solid #334155; }
+.fixture-scorecard ol { padding-left:22px; }
+.fixture-scorecard [role="alert"] { margin:12px 0; padding:10px; border:1px solid #9f5461; border-radius:8px; color:#fecdd3; }
+.fixture-scorecard .scorecard-table { min-width:460px; }

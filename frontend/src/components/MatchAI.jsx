@@ -70,11 +70,11 @@ export default function MatchAI({matchId='demo'}){
       {[...balls].reverse().map(ball=><li key={ball.seq}><strong>Innings {ball.displayInnings||1}, {ball.over}.{ball.delivery} · {ball.score.runs}/{ball.score.wickets}</strong><p>{ball.commentary}</p><small>{ball.commentarySource==='ai'?(ball.commentaryGeneration==='natural'?'AI commentary · source-grounded':'Earlier AI-selected commentary'):'Factual fallback · AI pending'}</small></li>)}
     </ol>
   </div><form id="ask-panel" onSubmit={ask} aria-labelledby="ask-title"><p className="fan-eyebrow"><Sparkles size={14} aria-hidden="true"/> KNOW THE GAME</p><h2 id="ask-title">Ask the match</h2>
-    <p>Ask about the current innings. Answers use a stored match snapshot.</p>
+    <p>Say hello, ask how to use the app, or explore your selected match. Scores and player figures come from stored data.</p>
     <div role="group" className="community-suggestions" aria-label="Suggested match questions">{['Who is the top scorer?','How many legal balls remain?','Who has hit the most boundaries?','Who took the most wickets?','What is the current partnership?','What happened in the last over?'].map(suggestion=><button type="button" key={suggestion} disabled={busy} onClick={()=>setQuestion(suggestion)}>{suggestion}</button>)}</div>
     <VoiceQuestion onTranscript={setQuestion} disabled={busy} />
     <label htmlFor="match-question">Your question</label>
-    <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} placeholder="Ask a question about this innings..." />
+    <input id="match-question" value={question} onChange={event=>setQuestion(event.target.value)} maxLength={500} required disabled={busy} placeholder="Say hello or ask about your match..." />
     <button className="fan-button is-primary" type="submit" disabled={busy||!question.trim()}><Send size={14} aria-hidden="true"/>{busy?'Checking match facts…':'Ask question'}</button>
     <p role="status" aria-label="Match answer" aria-live="polite">{answer}</p>{answerSeq!==null&&<small>Snapshot at delivery {answerSeq}</small>}<p role="alert" className={error?'fan-error':undefined} aria-label="Match question error">{error}</p>
     {conversation.length>1&&<details><summary>Previous questions in this session</summary><ol>{conversation.slice(0,-1).map((entry,index)=><li key={index}><strong>{entry.question}</strong><p>{entry.answer}</p>{entry.seq!==null&&<small>Snapshot at delivery {entry.seq}</small>}</li>)}</ol></details>}

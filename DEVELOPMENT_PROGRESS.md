@@ -362,3 +362,15 @@ Validation: 55 unit checks, actual PostgreSQL custom future-wicket isolation, br
 ## Voice controls simplified
 
 Removed the owner-selected Start microphone, Stop listening and Cancel voice input controls and their native browser-recognition implementation. Recorded questions, explicit transcription, review and Use transcript remain. Updated instructions/provider error wording to match the available flow. Recorded upload/review browser regression verifies removed buttons are absent and still submits only after explicit Ask; lint/build passed on 1d06a70.
+
+
+## Friendly match assistant conversation
+
+Added greeting, wellbeing, thanks and identity responses plus app, prediction, voice, notification, offline and cricket-scoring guidance intents. Standalone social phrases use trusted replies without a model request; mixed greetings/statistics still classify through Gemini and retrieve stored facts with a sequence header. Gemini chooses a supported help intent; trusted feature guidance avoids invented match numbers. Unsupported facts and score invention requests remain refused. Rate limits still apply. UI explains both friendly conversation and data-backed match questions.
+
+All 57 unit tests, focused real PostgreSQL Ask/commentary integration, lint and production build passed. Tests cover provider-outage greetings, app-help classification, limits, unsupported/injection refusal and hello-plus-score returning the same trusted snapshot. Public verification follows deployment bdc7d4e.
+
+
+## Public friendly Ask acceptance
+
+Deployed bdc7d4e as dpl_FkJu6rd759hDPW5XrWKdRGr4ktvm. Public HTTP 200 checks passed for Hello, the owner's mixed greeting/getting-started wording, hello plus current score, and unsupported invented-result refusal. The mixed-statistics reply retained a stored snapshot sequence (33,809); greetings and app guidance had no match-statistic snapshot header. Real Gemini classified the feature-help and mixed-statistic requests. No open-ended model-generated match numbers were introduced. See final-friendly-ask-report.json.

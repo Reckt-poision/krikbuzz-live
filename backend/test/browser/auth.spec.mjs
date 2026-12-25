@@ -374,6 +374,7 @@ test('two authenticated fans complete predictions, live scores, real chat and gr
         for(const [index,page] of pages.entries()){
             await expect(page.getByRole('complementary',{name:'Current demo score'})).toContainText(`${ball.score.runs}/${ball.score.wickets}`);
             const mine=(await db.query('SELECT p.points FROM predictions p JOIN users u ON u.id=p.user_id WHERE u.email=$1 AND p.innings=$2 AND p.over_no=1',[`browser${index}@example.test`,state.innings])).rows[0];
+            await page.getByText(/^View full leaderboard/).click();
             await expect(page.getByRole('list',{name:'Live leaderboard'}).getByRole('listitem').filter({hasText:`Browser Fan ${index}`})).toContainText(`${mine.points} points`);
             await expect(page.getByRole('status',{name:'Your prediction rank'})).toContainText(`${mine.points} points`);
             await expect(page.getByRole('list',{name:'Top three fans'})).toBeVisible();
@@ -585,6 +586,21 @@ test('innings highlights have loading, saved history and deduplicated live updat
 });
 
 
+test('prediction standings show top fans once and expand the full ranking',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+        const page=await context.newPage();
+        await page.route('**/api/matches/demo/leaderboard',route=>route.fulfill({json:{entries:[{user_id:1,name:'Fan One',rank:1,points:10},{user_id:2,name:'Fan Two',rank:2,points:3}]}}));
+        await page.goto(origin);const panel=page.getByRole('region',{name:'Predict the next over',exact:true});
+        await expect(panel.getByRole('list',{name:'Top three fans'}).getByRole('listitem')).toHaveCount(2);
+        await expect(panel.getByRole('list',{name:'Live leaderboard'})).toHaveCount(0);
+        await panel.getByText('View full leaderboard (2 fans)',{exact:true}).click();
+        await expect(panel.getByRole('list',{name:'Live leaderboard'}).getByRole('listitem')).toHaveCount(2);
+        await panel.getByRole('button',{name:'Sign in to predict',exact:true}).click();await expect(page.locator('.auth-dialog')).toBeVisible();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }finally{await context.close();}
+});
+
 test('wicket notification permission requires explicit opt-in and disable removes the browser subscription',async({browser})=>{
     const context=await browser.newContext({viewport:{width:320,height:812}});
     try{
@@ -598,6 +614,7 @@ test('wicket notification permission requires explicit opt-in and disable remove
         await page.route('**/api/matches/demo/push/config',route=>route.fulfill({json:{enabled:true,publicKey:Buffer.alloc(65,4).toString('base64url')}}));
         await page.route('**/api/matches/demo/push/subscriptions**',route=>{
             if(route.request().method()==='DELETE'){removed=true;return route.fulfill({status:204});}
+            if(route.request().method()==='GET')return route.fulfill({json:{active:false}});
             return route.fulfill({status:201,json:{id:'00000000-0000-4000-a000-000000000001'}});
         });
         await page.goto(origin);const region=page.getByRole('region',{name:'Wicket notifications',exact:true});
@@ -609,6 +626,13 @@ test('wicket notification permission requires explicit opt-in and disable remove
         await region.getByRole('button',{name:'Enable wicket notifications'}).click();
         await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('This browser is subscribed.');
         expect(await page.evaluate(()=>({permissions:window.pushPermissionCalls,subscriptions:window.pushSubscribeCalls}))).toEqual({permissions:1,subscriptions:1});
+        await page.getByRole('button',{name:'Sign out',exact:true}).click();
+        await region.getByRole('button',{name:'Sign in to enable alerts',exact:true}).click();
+        await expect(page.locator('.auth-dialog')).toBeVisible();
+        await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+        await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('Notifications are off.');
+        await region.getByRole('button',{name:'Enable wicket notifications'}).click();
+        await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('This browser is subscribed.');
         await region.getByRole('button',{name:'Disable wicket notifications'}).click();
         await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('Notifications are off.');expect(removed).toBe(true);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);

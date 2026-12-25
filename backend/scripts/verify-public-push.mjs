@@ -15,7 +15,7 @@ try{
  const region=page.getByRole('region',{name:'Wicket notifications',exact:true});const enable=region.getByRole('button',{name:/Enable wicket notifications|Sync this subscription/});await expect(enable).toBeEnabled();await enable.click();
  for(let i=0;i<25;i++){
   device=await page.evaluate(()=>{try{return JSON.parse(localStorage.getItem('krikbuzz-push-device'));}catch{return null;}});if(device)break;
-  const error=await region.getByRole('alert').textContent();if(error?.trim()){report.safeBrowserError=error.replace(/https?:\/\/\S+/g,'[push URL]').replace(/[A-Za-z0-9_=-]{40,}/g,'[redacted]').slice(0,250);report.browserError=error.includes('push service')?'PUSH_SERVICE_UNAVAILABLE':error.toLowerCase().includes('permission')?'PERMISSION_DENIED':'SUBSCRIBE_FAILED';break;}await delay(1000);
+  const error=await region.getByRole('alert').count()?await region.getByRole('alert').textContent():'';if(error?.trim()){report.safeBrowserError=error.replace(/https?:\/\/\S+/g,'[push URL]').replace(/[A-Za-z0-9_=-]{40,}/g,'[redacted]').slice(0,250);report.browserError=error.includes('push service')?'PUSH_SERVICE_UNAVAILABLE':error.toLowerCase().includes('permission')?'PERMISSION_DENIED':'SUBSCRIBE_FAILED';break;}await delay(1000);
  }
  if(!device){report.status='BLOCKED';report.category=report.browserError||'BROWSER_PUSH_SUBSCRIBE_TIMEOUT';}
  else{

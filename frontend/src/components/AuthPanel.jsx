@@ -11,6 +11,11 @@ export default function AuthPanel({ onUserChange,offline=false }) {
   const dialog = useRef(null);
   const id = useId();
   useEffect(() => {
+    const open=()=>{setSignup(false);setError('');if(!dialog.current?.open)dialog.current?.showModal();};
+    window.addEventListener('open-sign-in',open);
+    return()=>window.removeEventListener('open-sign-in',open);
+  },[]);
+  useEffect(() => {
     const expired = () => { setUser(null); onUserChange?.(null); setSessionNotice("Your session expired. Please sign in again."); };
     window.addEventListener("auth-expired", expired);
     return () => window.removeEventListener("auth-expired", expired);

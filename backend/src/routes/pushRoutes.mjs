@@ -5,6 +5,11 @@ import {validateSubscription,endpointHash} from '../domain/pushSubscription.mjs'
 export function createPushRouter(db,auth,{configuration=pushConfig}={}){
     const router=Router();router.use((req,res,next)=>{res.set('Cache-Control','no-store');next();});
     router.get('/:id/push/config',(req,res)=>{const c=configuration();res.json({enabled:Boolean(c),publicKey:c?.publicKey||null});});
+    router.get('/:id/push/subscriptions/:subscriptionId',auth.authenticate,async(req,res,next)=>{
+        if(!/^[a-f0-9-]{36}$/i.test(req.params.subscriptionId))return res.status(422).json({detail:'Invalid subscription identifier',code:'INVALID_SUBSCRIPTION'});
+        try{const result=await db.query(`SELECT s.id FROM push_subscriptions s JOIN matches m ON m.id=s.match_id
+            WHERE s.id=$1 AND s.user_id=$2 AND (m.public_id=$3 OR m.id::text=$3)`,[req.params.subscriptionId,req.user.id,req.params.id]);res.json({active:result.rowCount===1});}catch(error){next(error);}
+    });
     router.post('/:id/push/subscriptions',auth.authenticate,async(req,res,next)=>{
         if(req.user.role!=='fan')return res.status(403).json({detail:'Fan role required',code:'FAN_REQUIRED'});
         const subscription=validateSubscription(req.body);

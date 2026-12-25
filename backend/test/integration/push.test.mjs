@@ -30,6 +30,9 @@ test('persistent push opt-in, future committed wickets, concurrent claims, retri
     let before;do{before=await owner.step();}while(!before.wicket);
     const registered=await request(app).post(url).set('Authorization',headers[0]).send(subscription).expect(201),id=registered.body.id;
     assert.deepEqual(Object.keys(registered.body),['id']);
+    assert.equal((await request(app).get(`${url}/${id}`).set('Authorization',headers[0]).expect(200)).body.active,true);
+    assert.equal((await request(app).get(`${url}/${id}`).set('Authorization',headers[1]).expect(200)).body.active,false);
+    await request(app).get(`${url}/${id}`).expect(401);
     assert.equal((await request(app).post(url).set('Authorization',headers[0]).send(subscription).expect(200)).body.id,id);
     await request(app).post(url).set('Authorization',headers[1]).send(subscription).expect(409);
     assert.equal(await enqueueWicketPush(db),0,'no historical wicket at opt-in');

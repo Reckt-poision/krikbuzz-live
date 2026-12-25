@@ -288,3 +288,12 @@ Public verification passed across five widths; no global counter or retry button
 ## Innings highlights presentation
 
 Rebuilt the recap panel to match the dark emerald theme, with clear Innings labels, a featured latest recap, distinct older cards, numbered highlights and compact timestamps. Styled Latest/Older/Refresh controls retain existing server pagination and real event updates. Polling/error/archive indicators describe actual state; queued summaries remain available in an expandable notice without implying provider completion. Existing loading/history/dedup browser regression, lint and build passed. Public Vercel verification passed Latest/Older navigation and 320/375/768/1440 px layouts. A final CSS adjustment prevents global page-footer rules from expanding mobile recap timestamps. See final-recap-presentation-report.json.
+
+
+## Fan controls and wicket alert repair
+
+Restyled notifications/predictions with emerald action buttons, explicit permission/fan guidance, device alert state, and a compact top-three leaderboard with expandable full ranking. Added direct sign-in actions. Alerts now verify the browser device against an authenticated owner-scoped server subscription; stale browser endpoints no longer show a false enabled state. Opt-in can await the service worker starting instead of incorrectly requiring an installed desktop app. Permission remains explicit. Existing subscriptions can be disabled when changing accounts. Public server push configuration was verified enabled.
+
+Actual PostgreSQL push lifecycle/ownership tests, two focused browser controls/state tests, lint and build passed. The broad fan-flow test initially failed on its old expectation that the full ranking was always expanded; updated to explicitly expand it. No real Gemini success inferred from these UI checks. Real provider push and public visual verification follow deployment 97c0c33.
+
+Fresh public background-push check PASSED_PROVIDER_TO_WORKER_PHONE_PENDING on deployed 97c0c33: subscription persisted at sequence 30,626, page closed at 30,627, a subsequent committed wicket delivered on attempt one, and a genuine provider PushEvent receipt was observed in the service worker. Device/OS notification enumeration was not confirmed; no physical-phone display claim. The test subscription was removed. See final-public-push-refinement-report.json. Public fan controls passed four viewport widths with no horizontal overflow; no provider credentials printed or committed.

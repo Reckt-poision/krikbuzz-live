@@ -48,3 +48,23 @@ test('Retry-After longer than the request budget is propagated without an early 
     await assert.rejects(provider.moderate('test'),error=>error.message==='AI_HTTP_429'&&error.retryAfterMs===60000);
     assert.equal(calls,1);
 });
+
+test('quota cooldown prevents further network requests and expires before recovery',async t=>{
+    t.mock.timers.enable({apis:['Date'],now:1000});
+    let calls=0;
+    const provider=createGemini({config:{apiKey:'unit-test-only',model:'unit-test-only'},maxAttempts:1,fetchImpl:async()=>{
+        calls++;
+        return calls===1?{ok:false,status:429,headers:new Headers({'retry-after':'90'})}:
+            {ok:true,json:async()=>({candidates:[{content:{parts:[{text:'{"allowed":true,"category":"clean"}'}]}}]})};
+    }});
+    assert.equal(provider.cooldownRemainingMs(),0);
+    await assert.rejects(provider.moderate('test'),/AI_HTTP_429/);
+    assert.equal(provider.cooldownRemainingMs(),90000);
+    t.mock.timers.tick(89999);
+    await assert.rejects(provider.moderate('test'),/AI_HTTP_429/);
+    assert.equal(calls,1);
+    t.mock.timers.tick(1);
+    assert.equal(provider.cooldownRemainingMs(),0);
+    assert.equal((await provider.moderate('test')).allowed,true);
+    assert.equal(calls,2);
+});

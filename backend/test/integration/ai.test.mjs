@@ -16,6 +16,7 @@ import {createDemoRouter} from '../../src/routes/matchStateRoutes.mjs';
 import {refusal} from '../../src/domain/grounding.mjs';
 import {externalTestConfig} from '../../src/config/externalTests.mjs';
 import {createGemini} from '../../src/services/gemini.mjs';
+import {runInningsSummaryJob} from '../../src/services/inningsSummary.mjs';
 
 async function fixture(t){
     const schema=`ai_test_${randomBytes(12).toString('hex')}`;await pool.query(`CREATE SCHEMA ${schema}`);
@@ -117,6 +118,25 @@ test('commentary batches keep valid lines, retry invalid IDs/text and do not blo
     assert.equal(batches.reduce((n,b)=>n+b.completed,0),3);assert.equal(new Set(sets.flat()).size,3);
     assert.equal((await f.db.query('SELECT COUNT(*)::int AS n FROM commentary')).rows[0].n,5);
     assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM match_events WHERE payload->>'type'='commentary'")).rows[0].n,5);
+});
+
+test('quota retries preserve unclaimed jobs and pause database claims until provider recovery',async t=>{
+    const f=await fixture(t);for(let i=0;i<6;i++)await f.owner.step();
+    const snapshot=async()=>(await f.db.query('SELECT id,attempts,available_at,lease_token,status,xmin::text AS version FROM ai_jobs ORDER BY id')).rows;
+    const before=await snapshot();let cooldown=0;
+    const provider={cooldownRemainingMs:()=>cooldown,async json(){cooldown=60000;const error=new Error('AI_HTTP_429');error.retryAfterMs=cooldown;throw error;}};
+    await assert.rejects(runCommentaryBatch(f.db,provider,{size:2}),error=>error.category==='AI_HTTP_429');
+    const after=await snapshot();
+    assert.deepEqual(after.slice(2),before.slice(2),'Unclaimed jobs must not be rewritten on quota failure');
+    for(const job of after.slice(0,2)){assert.equal(job.attempts,1);assert.equal(job.status,'pending');assert.equal(job.lease_token,null);assert.ok(job.available_at>before[0].available_at);}
+    const noQueries={query(){assert.fail('Cooldown must prevent database claims');}};
+    assert.equal(await runCommentaryJob(noQueries,provider),false);
+    assert.deepEqual(await runCommentaryBatch(noQueries,provider),{claimed:0,completed:0,rejected:0,categories:{}});
+    assert.equal(await runInningsSummaryJob(noQueries,provider),false);
+    await f.owner.step();assert.equal((await f.db.query('SELECT COUNT(*)::int AS n FROM balls')).rows[0].n,7);
+    cooldown=0;provider.json=async(instruction,data)=>({lines:data.items.map(item=>({id:item.id,...fakeCommentary(item.kind)}))});
+    assert.equal((await runCommentaryBatch(f.db,provider)).completed,5);
+    assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM ai_jobs WHERE status='pending'")).rows[0].n,2);
 });
 
 test('real Gemini produces grounded batch commentary from stored balls',{skip:!externalTestConfig().apiKey||!externalTestConfig().model},async t=>{

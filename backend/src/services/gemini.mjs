@@ -109,6 +109,7 @@ export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeout
         } finally { if (acquired) release(); }
     }
     return {
+        cooldownRemainingMs: () => Math.max(0,cooldownUntil-Date.now()),
         stats: () => ({ ...metrics,failureCodes:{...metrics.failureCodes}, active, queued: queue.length }), json,
         async moderate(text) {
             const result = await json(

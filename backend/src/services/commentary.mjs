@@ -19,11 +19,11 @@ async function retryJob(db,job,token,error){
     const quota=error.message==='AI_HTTP_429';
     const wait=Math.max(Math.ceil((error.retryAfterMs||0)/1000),quota?60:Math.min(60,2**Math.min(job.attempts,6)));
     await db.query("UPDATE ai_jobs SET status='pending',available_at=clock_timestamp()+$3*INTERVAL '1 second',lease_until=NULL,lease_token=NULL WHERE id=$1 AND lease_token=$2",[job.id,token,wait]);
-    if(quota)await db.query("UPDATE ai_jobs SET available_at=GREATEST(available_at,clock_timestamp()+$1*INTERVAL '1 second') WHERE job_type='commentary' AND status='pending'",[wait]);
 }
 
 export async function runCommentaryJob(db, provider,{newestFirst=false}={}) {
     if(typeof newestFirst!=='boolean')throw new TypeError('Invalid job priority');
+    if(provider.cooldownRemainingMs?.()>0)return false;
     // Trusted worker choice, never a model/user-provided SQL fragment.
     const ordering=newestFirst?'DESC':'ASC';
     const token=randomUUID();
@@ -47,6 +47,7 @@ export async function runCommentaryJob(db, provider,{newestFirst=false}={}) {
 
 export async function runCommentaryBatch(db,provider,{newestFirst=false,size=10}={}){
     if(typeof newestFirst!=='boolean'||!Number.isInteger(size)||size<1||size>20)throw new TypeError('Invalid batch options');
+    if(provider.cooldownRemainingMs?.()>0)return {claimed:0,completed:0,rejected:0,categories:{}};
     const ordering=newestFirst?'DESC':'ASC',token=randomUUID();
     const jobs=(await db.query(`UPDATE ai_jobs SET status='processing',attempts=attempts+1,
         lease_until=clock_timestamp()+INTERVAL '90 seconds',lease_token=$1 WHERE id IN (

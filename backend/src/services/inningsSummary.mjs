@@ -12,6 +12,7 @@ export async function enqueueCompletedSummaries(db){
     return result.rowCount;
 }
 export async function runInningsSummaryJob(db,provider){
+    if(provider.cooldownRemainingMs?.()>0)return false;
     const token=randomUUID();
     const job=(await db.query(`UPDATE ai_jobs SET status='processing',attempts=attempts+1,lease_token=$1,
         lease_until=clock_timestamp()+INTERVAL '90 seconds' WHERE id=(SELECT id FROM ai_jobs WHERE job_type='innings_summary'

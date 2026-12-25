@@ -16,8 +16,9 @@ export async function controlFixtureSimulation(client,matchId,action){
         if(match.status!=='scheduled'||match.simulation_managed)reject('Prepare squads before the simulation starts.');
         let added=0;
         for(const team of teams){
-            if((await client.query("SELECT id FROM matches WHERE (team1_id=$1 OR team2_id=$1) AND id!=$2 AND (simulation_managed OR status!='scheduled' OR EXISTS(SELECT 1 FROM innings WHERE match_id=matches.id)) LIMIT 1",[team.id,match.id])).rowCount)reject('A squad is already used in a started match. Add a new team to prepare simulation players.');
             const count=Number((await client.query('SELECT COUNT(*)::int AS n FROM players WHERE team_id=$1',[team.id])).rows[0].n);
+            if(count>=11)continue;
+            if((await client.query("SELECT id FROM matches WHERE (team1_id=$1 OR team2_id=$1) AND id!=$2 AND (simulation_managed OR status!='scheduled' OR EXISTS(SELECT 1 FROM innings WHERE match_id=matches.id)) LIMIT 1",[team.id,match.id])).rowCount)reject('A squad is already used in a started match. Add a new team to prepare simulation players.');
             for(let i=count;i<11;i++){
                 await client.query('INSERT INTO players(team_id,name,role) VALUES ($1,$2,$3)',[team.id,`${team.short_name} Simulation Player ${i+1}`,i<5?'batter':i===5?'all-rounder':'bowler']);added++;
             }

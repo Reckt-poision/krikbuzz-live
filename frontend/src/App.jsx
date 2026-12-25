@@ -185,6 +185,14 @@ function App() {
           </div>
         </section>
 
+        {matches.some(match=>match.simulation_managed&&match.status==='live')&&<section className="section" aria-label="Live custom matches">
+          <div className="section-heading"><div><p className="eyebrow">YOUR FIXTURES</p><h2>Live custom matches</h2></div></div>
+          {matches.filter(match=>match.simulation_managed&&match.status==='live').map((match,index)=><article className="featured-card" key={match.id} data-featured-fixture={match.id}>
+            <h2>{match.team1_name} vs {match.team2_name}</h2><p className="muted">{match.venue}</p>
+            {index===0?<FixtureLiveScore match={match}/>:<><p>{match.score?`${match.score.runs}/${match.score.wickets} · ${match.score.overs} overs`:'Starting simulation...'}</p><button className="view-button" onClick={()=>setSelectedMatch(match)}>Follow live match <ChevronRight size={16}/></button></>}
+          </article>)}
+        </section>}
+
         {/* FEATURED MATCH */}
         <section className="section" id="live-match" aria-label="Featured match">
 

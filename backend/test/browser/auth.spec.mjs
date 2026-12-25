@@ -503,8 +503,11 @@ test('admin-created fixtures appear to an existing fan and support simulation co
         await item.getByRole('button',{name:'Start simulation',exact:true}).click();
         await expect(item.getByRole('button',{name:'Pause simulation',exact:true})).toBeVisible();
         await expect(card).toContainText('LIVE MATCH');await expect(card.locator('.card-score')).toContainText(/\d+\/\d+/);
+        const featured=fan.getByRole('region',{name:'Live custom matches',exact:true});
+        await expect(featured).toContainText('UI Simulation One vs UI Simulation Two');
+        await expect(featured.getByRole('status')).toHaveText('Fixture stream LIVE');
         await card.getByRole('button',{name:/View Scorecard/}).click();
-        const live=fan.getByRole('region',{name:'Fixture live scorecard'});await expect(live).toBeVisible();
+        const live=fan.getByRole('dialog').getByRole('region',{name:'Fixture live scorecard'});await expect(live).toBeVisible();
         await expect(live.getByRole('status')).toHaveText('Fixture stream LIVE');
         await expect.poll(()=>live.getByRole('list',{name:'Fixture recent deliveries'}).getByRole('listitem').count()).toBeGreaterThan(0);
         await item.getByRole('button',{name:'Pause simulation',exact:true}).click();

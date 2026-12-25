@@ -43,6 +43,14 @@ test('custom fixtures prepare squads, run independently, pause/resume, replay an
     const prep=await Promise.all([request(path,{action:'prepare'}),request(path,{action:'prepare'})]);
     assert.ok(prep.every(r=>r.status===200));assert.equal(prep.reduce((n,r)=>n+r.body.match.preparedPlayers,0),22);
     assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM players WHERE team_id=ANY($1)',[teamIds])).rows[0].n,22);
+    const extra=(await request('admin/teams',{name:'Partial squad',short_name:'PART'})).body.team.id;
+    for(let i=0;i<3;i++)assert.equal((await request('admin/players',{team_id:extra,name:`Existing player ${i}`,role:'batter'})).status,201);
+    const established=(await db.query('SELECT team2_id FROM matches WHERE id=$1',[demo.id])).rows[0].team2_id;
+    const existingPlayers=(await db.query('SELECT * FROM players WHERE team_id=$1 ORDER BY id',[established])).rows;
+    const mixed=(await request('admin/fixtures',{team1_id:extra,team2_id:established,venue:'Mixed squad ground',max_overs:1})).body.match.id;
+    const preparedMixed=await request(`admin/fixtures/${mixed}/simulation`,{action:'prepare'});
+    assert.equal(preparedMixed.status,200);assert.equal(preparedMixed.body.match.preparedPlayers,8);
+    assert.deepEqual((await db.query('SELECT * FROM players WHERE team_id=$1 ORDER BY id',[established])).rows,existingPlayers,'A complete established squad must be reused without modification');
     assert.ok((await Promise.all([request(path,{action:'start'}),request(path,{action:'start'})])).every(r=>r.status===200));
     const second=await request('admin/fixtures',{team1_id:demo.team1_id||1,team2_id:demo.team2_id||2,venue:'Parallel ground',max_overs:1});
     assert.equal(second.status,201);assert.equal((await request(`admin/fixtures/${second.body.match.id}/simulation`,{action:'start'})).status,200);

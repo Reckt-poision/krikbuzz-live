@@ -26,7 +26,7 @@ try{
     const item=admin.locator('.admin-management li').filter({hasText:`Verification ${tag} A v Verification ${tag} B`});
     await item.getByRole('button',{name:'Prepare simulation squads',exact:true}).click();await expect(item.getByText(/Squads: 11\/11 and 11\/11/)).toBeVisible();report.squadsPrepared=true;
     await item.getByRole('button',{name:'Start simulation',exact:true}).click();await expect(item.getByRole('button',{name:'Pause simulation',exact:true})).toBeVisible();await expect(card).toContainText('LIVE MATCH',{timeout:15000});
-    await card.getByRole('button',{name:/View Scorecard/}).click();const live=fan.getByRole('region',{name:'Fixture live scorecard'});await expect(live).toBeVisible();await expect(live.getByRole('status')).toHaveText('Fixture stream LIVE',{timeout:15000});
+    await card.getByRole('button',{name:/View Scorecard/}).click();const live=fan.getByRole('dialog').getByRole('region',{name:'Fixture live scorecard'});await expect(live).toBeVisible();await expect(live.getByRole('status')).toHaveText('Fixture stream LIVE',{timeout:15000});
     await expect.poll(()=>live.getByRole('list',{name:'Fixture recent deliveries'}).getByRole('listitem').count()).toBeGreaterThan(0);report.liveScoreAndStreamVisible=true;
     await item.getByRole('button',{name:'Pause simulation',exact:true}).click();await expect(item.getByRole('button',{name:'Resume simulation',exact:true})).toBeVisible();
     const paused=Number((await api(`matches/${matchId}`)).match.last_seq);await delay(2500);report.pausePreservedSeq=Number((await api(`matches/${matchId}`)).match.last_seq)===paused;

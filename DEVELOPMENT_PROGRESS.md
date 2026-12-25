@@ -332,3 +332,12 @@ Deployed f17ca49 to the canonical Vercel URL; public browser verification confir
 Moved the combined Ball-by-ball commentary / Ask the match panel immediately below the featured match, ahead of highlights, notifications, predictions and chat. Kept its offline action guard in a separate fieldset. Lint/build passed on 82cc16f.
 
 Public browser verified one combined commentary/Ask panel directly after the featured section on deployed 82cc16f.
+
+
+## Recorded voice fallback
+
+Added an explicit recorded-question path when browser speech recognition is unavailable or fails. Recording is permission-based, stops before 30 seconds, releases microphone tracks, and stays local until Transcribe recording is pressed. Browser recordings normalize to bounded mono 16kHz PCM WAV. A dedicated rate/concurrency-limited endpoint validates WAV headers and size, invokes the existing Gemini provider and returns a transcript for review; raw audio is neither saved nor logged. Cancel fences late callbacks and aborts transcription. Use transcript fills the question without submitting it. Answers continue to use stored match facts and refusals.
+
+All 54 unit tests, lint/build and two browser voice cases passed: browser speech review/cancel/permission and recorded fallback using a fake microphone with actual browser WAV conversion and mocked transcription. A separate actual Gemini test successfully transcribed a locally synthesized spoken question, Who is the top scorer? (final-voice-provider-report.json). This is a known spoken fixture, not a physical microphone acceptance claim. Official Gemini audio documentation verified for inline audio and transcription. Production verification follows e072fc1 deployment.
+
+Public verification passed on deployed e072fc1: normalized spoken test fixture POST /api/voice/transcribe returned 200 and correct transcript; the real browser reviewed/used that transcript and Ask returned 200 at stored sequence 31,588. No physical microphone acceptance claimed. See final-public-voice-report.json.

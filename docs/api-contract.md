@@ -62,3 +62,6 @@ Existing mandatory endpoints/payloads are preserved.
 Push is generated only from committed future wickets after the opt-in snapshot. Pending deliveries use leases/retries, stale wickets expire, 404/410 removes expired devices, and the service worker deduplicates event IDs. An `innings_summary` WebSocket event updates the saved history; it has its own match-event cursor and does not replace the delivery sequence.
 
 `GET /api/realtime` additionally returns no-store `serverTime` in ISO format so public tests can bound clock offset using the request round trip; it is not authentication or a replacement for delivery sequences.
+
+
+The WebSocket remains read-only for match data. Production clients send `{"type":"ping"}` every 250 ms, and initialized hubs reply with `{"type":"pong","matchId":"demo"}`. Other inbound messages and excessive heartbeat rates close with 1008. Pings can wake bounded SQL reconciliation and never insert deliveries or alter a replay cursor. `ready` also contains a non-secret `hubInstanceId`; `/api/realtime` exposes the same process identifier for attribution. The client reconnects from its accepted sequence if delivery progress stalls for ten seconds, without waiting for a half-open socket's close handshake.

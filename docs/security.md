@@ -11,7 +11,7 @@ npm --prefix backend run configure:ai
 npm --prefix backend run configure:admin
 ```
 
-The administrator helper asks for an owner-chosen email, name and masked password. The password travels through a short-lived child process environment, is hashed by the existing provisioning CLI and is not written to disk or command arguments. An existing account is preserved, never silently promoted or reset. Then sign in at `/admin`; anonymous users and fans are denied by the server. Tests create admins only in isolated schemas. No owner administrator account has been created automatically.
+The administrator helper asks for an owner-chosen email, name and masked password. The password travels through a short-lived child process environment, is hashed by the existing provisioning CLI and is not written to disk or command arguments. An existing account is preserved, never silently promoted or reset. Then sign in at `/admin`; anonymous users and fans are denied by the server. Tests create admins only in isolated schemas. No native administrator was created by the tests. Cloud owner provisioning is described below.
 
 Generate VAPID keys once with `npm --prefix backend run configure:push`. It checks that backend/.env is ignored/untracked, preserves existing configuration and refuses partial key rotation. Keys are generated using the established web-push library and stored only in that private file. VAPID private material is never returned to browsers. Public subscription keys/endpoints remain private database data; REST responses expose only opaque subscription IDs. Only HTTPS endpoints at supported browser push providers are accepted. An authenticated owner can remove their subscription; 404/410 delivery responses remove expired devices.
 

@@ -1,0 +1,28 @@
+{
+  "applicationCommit": "869280d34713310f20c02c65a9be99b41aa0257f",
+  "runId": 51664418695,
+  "runUrl": "https://github.com/Reckt-poision/krikbuzz-live/actions/runs/51664418695",
+  "status": "PASSED",
+  "jobs": [
+    "check",
+    "containers (compose.ci.yaml)",
+    "containers (compose.vercel-ci.yaml)"
+  ],
+  "unit": {
+    "passed": 50,
+    "skipped": 1,
+    "failed": 0,
+    "skipReason": "Windows-only masked configuration helper"
+  },
+  "browser": {
+    "passed": 16,
+    "skipped": 3,
+    "failed": 0
+  },
+  "integration": {
+    "passed": 14,
+    "skipped": 4,
+    "failed": 0
+  },
+  "providerCoverage": "CI has no Gemini keys; real-provider coverage is separate local evidence. Public AI is currently quota-blocked."
+}

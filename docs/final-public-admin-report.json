@@ -1,0 +1,9 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "mode": "public incognito browser; real admin account",
+  "status": "PASSED",
+  "dashboardVisible": true,
+  "aiWorkerVisible": true,
+  "redisConnected": true,
+  "noHorizontalOverflow": true
+}

@@ -1,0 +1,18 @@
+{
+  "environment": "public Vercel HTTPS/WSS from owner Windows host in India",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "clients": 50,
+  "newBalls": 100,
+  "status": "FAILED",
+  "clockAssumption": "Vercel service and simulator clocks synchronized; web/client clock offset bounded by HTTP round trip",
+  "clock": {
+    "roundTripMs": 280,
+    "minOffsetMs": -164,
+    "maxOffsetMs": 116
+  },
+  "startSeq": 678,
+  "targetSeq": 778,
+  "offlineSeconds": 30,
+  "category": "PUBLIC_LOAD_TIMEOUT",
+  "finishedAt": "2026-12-24T20:14:14.821Z"
+}

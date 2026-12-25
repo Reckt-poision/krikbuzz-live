@@ -1,0 +1,12 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "mode": "public real-browser fan/admin acceptance",
+  "status": "FAILED",
+  "errors": [],
+  "fanAdminDenied": true,
+  "mobileDesktopLogin": true,
+  "predictionAccepted": true,
+  "duplicatePredictionRejected": true,
+  "category": "TypeError",
+  "finishedAt": "2026-12-24T19:55:27.296Z"
+}

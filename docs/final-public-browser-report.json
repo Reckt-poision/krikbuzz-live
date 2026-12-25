@@ -1,0 +1,22 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "mode": "public real-browser fan/admin acceptance",
+  "status": "ACCEPTANCE_GATES_FAILED",
+  "errors": [],
+  "fanAdminDenied": true,
+  "stage": "admin",
+  "mobileDesktopLogin": true,
+  "predictionAccepted": true,
+  "duplicatePredictionRejected": true,
+  "predictionOutcome": "scored",
+  "predictionPoints": 10,
+  "realModeratedChat": true,
+  "abuseRejected422": false,
+  "groundedAsk": false,
+  "unsupportedRefused": true,
+  "adminAuthorized": true,
+  "aiWorkerAlive": true,
+  "databaseHealthy": true,
+  "redisReady": true,
+  "finishedAt": "2026-12-24T20:00:45.639Z"
+}

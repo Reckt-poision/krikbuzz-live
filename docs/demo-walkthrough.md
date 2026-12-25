@@ -1,6 +1,6 @@
 # Two-to-three minute demo script
 
-Use the actual deployed URL after public acceptance; until then this is a local rehearsal at http://localhost:5173. Do not describe local tests or mocked browser permissions as public/device proof.
+The public deployment is https://krikbuzz-live-plum.vercel.app; local rehearsal remains http://localhost:5173. Public AI quota and acceptance/device gates are still open. Do not describe local tests or mocked browser permissions as public/device proof.
 
 | Time | Demonstration |
 |---|---|
@@ -15,4 +15,4 @@ Use the actual deployed URL after public acceptance; until then this is a local 
 
 Start all native services with `npm run dev -- --with-ai` after private configuration, stopping older instances first to avoid port conflicts. Alternatively keep the existing five individual commands. Use `npm --prefix backend run configure:admin` in a local terminal to choose administrator credentials; none are hardcoded. Web Push needs the production service worker and secure browser support; the development server does not register it.
 
-Latest status and failed/blocked checks are in final-audit.md. No public URL, owner admin account, real phone push or microphone acceptance is claimed yet. Keep the repository private and obtain owner authorization before final release or submission.
+Latest status and failed/blocked checks are in final-audit.md. A public URL and cloud owner admin account now exist. The private access file is .vercel/admin-access.json; no credential is printed here. Real phone push and microphone acceptance remain pending. Keep the repository private and obtain owner authorization before final release or submission.

@@ -1,0 +1,12 @@
+{
+  "provider": "Neon",
+  "measuredAt": "2026-12-24T21:02:01.073Z",
+  "databaseBytes": 26509312,
+  "balls": 2195,
+  "feedTableBytes": 16539648,
+  "plannedDeliveriesPerDay": 43200,
+  "continuousJanuaryAvailability": "BLOCKED_PENDING_RESOURCE_PLAN",
+  "projectionNote": "Current storage is a snapshot; future usage depends on AI/chat/history, vacuum and provider accounting.",
+  "publishedFreeStorage": "1 GB per project",
+  "publishedLimitsReviewed": true
+}

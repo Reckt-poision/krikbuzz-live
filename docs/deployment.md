@@ -27,3 +27,15 @@ Do not promise continuous availability while the machine is the only runtime. Re
 The authenticated Vercel team is Hobby. Current official Daemon limits allow 420 GB-hours/month and five active CPU-hours across the team. Three 1 GiB workers consume that memory allowance in about 140 hours (5.8 days), independent of idle time. This is adequate for the immediate hackathon window if other usage stays low, but cannot meet continuous January availability. Neon Free currently includes 100 CU-hours/month and 1 GB storage per project; an always-active database and append-only ball history need actual consumption review. No paid plan was selected. Owner approval for a paid upgrade or a revised availability plan is required before promising January uptime.
 
 Sources: https://vercel.com/docs/daemons/limits and https://neon.com/pricing (checked 25 December IST). The earlier project-branch API update rejected an unsupported gitProductionBranch field without changing settings. Production deploys are explicit CLI deployments from the tested feature branch; Git remains linked and main has not been merged or rewritten.
+
+
+Current public transport acceptance passed: 50 fans / 100 balls / 5000 exact deliveries, conservative live max 475 ms, server max 216 ms. A real managed publisher restart, public offline recovery and provider-to-worker background push also passed. Latest deployed app 869280d passed hosted CI run 51664418695. Gemini daily quota and physical-device/January-capacity gates remain open. Production Redis uses a dedicated namespace to isolate native IDs. Source upload inspection excludes .vercel, actual environment files and private browser profiles. See final-audit.md for the complete evidence, preserved failures and current limitations.
+
+
+## Paid-plan approval preparation (no upgrade executed)
+
+The existing deployment is concrete and reviewable: three 1 GiB workers, the container web service and the project-specific Neon database. Current measured database storage is 26,509,312 bytes at 2,195 balls; see final-cloud-capacity-report.json. This is a snapshot, not a guaranteed future growth rate.
+
+If the owner approves paid hosting, configure a project-scoped Vercel budget with automatic production pausing, rather than relying on notification-only defaults. Vercel's budget excludes base seats and Marketplace integrations, and enforcement is delayed by several minutes; it cannot guarantee an exact combined invoice ceiling. Neon requires its own enforced spending/consumption limit. Confirm that the Vercel-managed Neon resource supports those controls before selecting its paid plan. Do not affect unrelated projects or enable a paid plan while those approval conditions are unresolved.
+
+Official references checked 25 December IST: [Vercel Spend Management](https://vercel.com/docs/spend-management), [Neon spending limits](https://neon.com/docs/introduction/spending-limits). A US$100 combined proposal remains conditional and unapproved; no billing or spending-limit changes have been made. Gemini quota/billing is a separate owner action and is not accessible through the connected Vercel/Neon/GitHub accounts.

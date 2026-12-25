@@ -42,6 +42,11 @@ test('administrator operations are authorized, audited, protect demo and fence p
         assert.equal((await request(path,method,data,'fan')).status,403);
     }
     assert.equal((await request('admin/overview')).status,200);
+    assert.equal((await request('admin/rotation','PUT',{enabled:true,max_overs:5},'fan')).status,403);
+    assert.equal((await request('admin/rotation','PUT',{enabled:true,max_overs:5},null)).status,401);
+    assert.equal((await request('admin/rotation','PUT',{enabled:true,max_overs:0})).status,422);
+    assert.equal((await request('admin/rotation','PUT',{enabled:true,max_overs:5})).body.rotation.enabled,true);
+    assert.equal((await request('admin/rotation','PUT',{enabled:false,max_overs:5})).body.rotation.enabled,false);
     const before=(await db.query('SELECT game_state,last_seq FROM matches WHERE id=$1',[demo.id])).rows[0];assert.ok(before);
     const demoRow=(await db.query("SELECT id,team1_id FROM matches WHERE public_id='demo'")).rows[0];
     assert.equal((await request(`admin/teams/${demoRow.team1_id}`,'PATCH',{name:'Forbidden change'})).status,409);

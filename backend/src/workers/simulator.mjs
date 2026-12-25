@@ -1,6 +1,7 @@
 import pool from "../config/db.mjs";
 import { openProducer } from "../services/demoProducer.mjs";
 import { setTimeout as delay } from "node:timers/promises";
+import {advanceMatchRotation} from '../services/matchRotation.mjs';
 
 const interval = Number(process.env.SIMULATOR_INTERVAL_MS || 2000);
 if (!Number.isInteger(interval) || interval < 1000 || interval > 3000) throw new Error("SIMULATOR_INTERVAL_MS must be between 1000 and 3000");
@@ -32,8 +33,10 @@ while (!stopping) {
 // Fixture owners share the daemon, while each match retains an independent SQL lock.
 async function fixturesLoop(){
     const owners=new Map();
+    let nextRotationCheck=0;
     try{while(!stopping){
         try{
+            if(Date.now()>=nextRotationCheck){nextRotationCheck=Date.now()+3000;try{await advanceMatchRotation(pool);}catch{console.error(JSON.stringify({event:'match_rotation_retry'}));}}
             const active=(await pool.query("SELECT id,last_ball_at,tick_requested FROM matches WHERE simulation_managed AND simulation_enabled AND status='live' ORDER BY id LIMIT 4")).rows;
             const ids=new Set(active.map(row=>row.id));
             for(const [id,owner] of owners)if(!ids.has(id)){await owner.close();owners.delete(id);}

@@ -70,6 +70,9 @@
 .admin-management :is(input,select) { min-width:0; margin-top:6px; padding:10px 12px; border:1px solid #b9c9d6; border-radius:7px; background:#fff; color:#162c3d; font-size:14px; font-weight:400; }
 .admin-management button { justify-self:start; margin:0; padding:10px 14px; border:1px solid #bbced8; border-radius:7px; background:#eef5f8; color:#254d61; font-size:13px; font-weight:600; }
 .admin-management button:hover:not(:disabled) { background:#e2edf2; }
+.admin-rotation { padding:18px; margin:20px 0; border:1px solid #b5d9c8; border-radius:10px; background:#eff8f3; }
+.admin-rotation form { display:flex; align-items:flex-end; flex-wrap:wrap; gap:12px; }
+.admin-rotation label { flex:1; }
 .admin-management button[type="submit"] { grid-column:1/-1; color:#fff; background:#08764f; border-color:#08764f; }
 .admin-management details { margin-top:22px; padding:16px; border:1px solid #dce5ed; border-radius:9px; }
 .admin-management summary { cursor:pointer; font-weight:650; }

@@ -36,7 +36,16 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
                 (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team1_id) AS team1_players,
                 (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team2_id) AS team2_players FROM matches ORDER BY id DESC LIMIT 100`),
             db.query('SELECT a.id,a.action,a.target_id,a.created_at,u.name AS actor FROM admin_actions a JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 50')]);
-        res.json({teams:teams.rows,players:players.rows,matches:matches.rows,actions:actions.rows});
+        const rotation=(await db.query('SELECT enabled,max_overs,current_match_id,started_matches FROM match_rotation WHERE id=1')).rows[0];
+        res.json({teams:teams.rows,players:players.rows,matches:matches.rows,actions:actions.rows,rotation});
+    }));
+    router.put('/rotation',handle(async(req,res)=>{
+        if(!fields(req.body,['enabled','max_overs'])||typeof req.body?.enabled!=='boolean'||!Number.isInteger(req.body.max_overs)||req.body.max_overs<1||req.body.max_overs>20)return invalid(res);
+        const rotation=await inTransaction(db,async client=>{
+            await client.query('SELECT pg_advisory_xact_lock(836243,1)');
+            const row=(await client.query('UPDATE match_rotation SET enabled=$1,max_overs=$2,updated_at=clock_timestamp() WHERE id=1 RETURNING enabled,max_overs,current_match_id,started_matches',[req.body.enabled,req.body.max_overs])).rows[0];
+            await audit(client,req,req.body.enabled?'enable_match_rotation':'disable_match_rotation',null);return row;
+        });res.json({rotation});
     }));
     router.post('/teams',handle(async(req,res)=>{
         const b=req.body;

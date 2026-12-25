@@ -19,7 +19,7 @@ export function createVoiceRouter({provider,limiter}){
             }finally{active--;}
         }catch(error){
             const quota=error.message==='AI_HTTP_429';
-            return res.status(503).json({detail:quota?'AI transcription quota is temporarily exhausted. Try browser speech or type your question.':'Transcription is temporarily unavailable. Try again or type your question.',code:quota?'VOICE_QUOTA':'VOICE_UNAVAILABLE'});
+            return res.status(503).json({detail:quota?'AI transcription quota is temporarily exhausted. Try again later or type your question.':'Transcription is temporarily unavailable. Try again or type your question.',code:quota?'VOICE_QUOTA':'VOICE_UNAVAILABLE'});
         }
     });return router;
 }

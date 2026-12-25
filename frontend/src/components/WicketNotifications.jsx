@@ -8,6 +8,7 @@ function keyBytes(text){return Uint8Array.from(atob(text.replace(/-/g,'+').repla
 export default function WicketNotifications({user}){
   const supported=typeof window!=='undefined'&&window.isSecureContext&&'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
   const [view,setView]=useState({loading:true,enabled:false,publicKey:null,active:false,browserSubscribed:false}),[busy,setBusy]=useState(false),[error,setError]=useState('');
+  const [testStatus,setTestStatus]=useState('');
   useEffect(()=>{
     let stopped=false;
     (async()=>{
@@ -47,18 +48,39 @@ export default function WicketNotifications({user}){
     }catch{setError('Could not finish disabling notifications. Please retry; browser settings can also block notifications.');}
     finally{setBusy(false);}
   }
+  async function testDevice(){
+    setBusy(true);setError('');setTestStatus('');
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission!=='granted')throw new Error('Allow notifications in this browser first, then try the device test.');
+      const registration=await navigator.serviceWorker.getRegistration();
+      if(!registration)throw new Error('Notification service is starting. Reload the page, then try again.');
+      await registration.showNotification('Krikbuzz Live — device test',{body:'This is a device display test. Wicket alerts arrive separately after you enable them.',icon:'/icon.svg',tag:'krikbuzz-device-test',data:{url:'/'}});
+      setTestStatus('Device test requested. Check your notification centre. If no alert appears, check browser notifications, OS permissions and Focus / Do Not Disturb. This test does not confirm background wicket delivery.');
+    }catch(failure){setError(failure.message||'Device test unavailable. Check notification permissions.');}
+    finally{setBusy(false);}
+  }
   return <section className="fan-panel wicket-alerts" aria-labelledby="wicket-notifications-title"><div className="fan-panel-heading"><div className="fan-panel-title"><span className="fan-feature-icon"><Bell size={21} aria-hidden="true"/></span><div><p className="fan-eyebrow">STAY IN THE GAME</p><h2 id="wicket-notifications-title">Wicket notifications</h2></div></div><span className={`fan-pill${view.active?' is-active':''}`}>{view.active?'Alerts enabled':'Alerts off'}</span></div><div className="wicket-content"><div>
     <p className="fan-description">Never miss a wicket. Get an alert from the demo match, even when this app is in the background.</p>
-    {view.loading?<p role="status">Loading notification settings...</p>:!supported?<p>Push notifications are unavailable in this browser. The live feed still works.</p>:<>
+    {view.loading?<p role="status">Loading notification settings...</p>:!supported?<p>Push notifications are unavailable in this browser mode. On iPhone or iPad (iOS 16.4+), add this app to the Home Screen in Safari and open it there. Private browsing may also prevent notifications.</p>:<>
       {!view.enabled&&<p>Notifications are not configured on this server yet.</p>}
       {!user&&<p>Sign in with a fan account to connect alerts to this device.</p>}
       {user?.role==='admin'&&<p>Alerts are available for fan accounts. Sign in as a fan to subscribe.</p>}
       <p role="status" aria-label="Notification preference">{view.active?'This browser is subscribed.':'Notifications are off.'}</p>
       <div className="fan-buttons">{!user&&<button type="button" className="fan-button is-primary" onClick={()=>window.dispatchEvent(new Event('open-sign-in'))}><LogIn size={16} aria-hidden="true"/> Sign in to enable alerts</button>}
       <button className="fan-button is-primary" type="button" onClick={enable} disabled={busy||view.loading||!view.enabled||user?.role!=='fan'}><Bell size={16} aria-hidden="true"/>{busy?'Updating alerts...':view.active?'Sync this subscription':'Enable wicket notifications'}</button>
-      {(view.active||view.browserSubscribed)&&<button className="fan-button is-secondary" type="button" onClick={disable} disabled={busy}><BellOff size={16} aria-hidden="true"/> Disable wicket notifications</button>}</div>
+      {(view.active||view.browserSubscribed)&&<button className="fan-button is-secondary" type="button" onClick={disable} disabled={busy}><BellOff size={16} aria-hidden="true"/> Disable wicket notifications</button>}
+      <button className="fan-button is-secondary" type="button" disabled={busy} onClick={testDevice}>Send test notification</button></div>
+      {testStatus&&<p role="status" aria-label="Device notification test" className="fan-footnote">{testStatus}</p>}
       <p className="fan-footnote">{Notification.permission==='denied'?'Notifications are blocked in browser settings. Allow notifications for this site, then enable alerts.':'Your browser will ask for permission. On iPhone or iPad, install the app to your Home Screen first.'}</p>
     </>}
+    <details className="fan-full-board"><summary>Notification setup: Chrome, Brave &amp; phones</summary><ul>
+      <li>Chrome / Edge desktop: allow notifications in this site's browser settings, then allow browser banners in Windows or macOS notification settings.</li>
+      <li>Brave: enable “Use Google services for push messaging” in browser Privacy settings, allow this site's notifications, then retry enabling alerts.</li>
+      <li>Android: allow Chrome or Brave notifications in Android settings as well as the site permission. Battery restrictions can delay background delivery.</li>
+      <li>iPhone / iPad: on iOS 16.4 or later, add the app to your Home Screen in Safari, open the installed app, then allow notifications.</li>
+      <li>Check Focus / Do Not Disturb and your notification centre. Each browser and device must be enabled separately.</li>
+    </ul></details>
     {error&&<p className="fan-error" role="alert">{error}</p>}
   </div><div className="wicket-guide"><ShieldCheck size={22} aria-hidden="true"/><h3>Your match, your choice</h3><ol><li>Sign in as a fan</li><li>Enable alerts and allow permission</li><li>Receive the next committed wicket</li></ol><p>Only new demo wickets after opt-in. You can turn alerts off anytime.</p></div></div></section>;
 }

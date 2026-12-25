@@ -608,7 +608,8 @@ test('wicket notification permission requires explicit opt-in and disable remove
             window.pushPermissionCalls=0;window.pushSubscribeCalls=0;let subscription=null;
             Object.defineProperty(Notification,'requestPermission',{value:async()=>{window.pushPermissionCalls++;return 'granted';}});
             const manager={getSubscription:async()=>subscription,subscribe:async()=>{window.pushSubscribeCalls++;subscription={toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/browser-fixture',keys:{auth:'fixture',p256dh:'fixture'}}),unsubscribe:async()=>{subscription=null;return true;}};return subscription;}};
-            Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({pushManager:manager})});
+            window.deviceTests=[];
+            Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({pushManager:manager,showNotification:async(title,options)=>window.deviceTests.push({title,options})})});
         });
         const page=await context.newPage();let removed=false;
         await page.route('**/api/matches/demo/push/config',route=>route.fulfill({json:{enabled:true,publicKey:Buffer.alloc(65,4).toString('base64url')}}));
@@ -618,6 +619,10 @@ test('wicket notification permission requires explicit opt-in and disable remove
             return route.fulfill({status:201,json:{id:'00000000-0000-4000-a000-000000000001'}});
         });
         await page.goto(origin);const region=page.getByRole('region',{name:'Wicket notifications',exact:true});
+        await region.getByRole('button',{name:'Send test notification',exact:true}).click();
+        await expect(region.getByRole('status',{name:'Device notification test'})).toContainText('does not confirm background wicket delivery');
+        expect(await page.evaluate(()=>window.deviceTests.length)).toBe(1);
+        await page.evaluate(()=>{window.pushPermissionCalls=0;});
         await expect(region.getByRole('button',{name:'Enable wicket notifications'})).toBeDisabled();
         expect(await page.evaluate(()=>window.pushPermissionCalls)).toBe(0);
         await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();

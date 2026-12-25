@@ -39,5 +39,8 @@
 .fan-predictions .leaderboard strong { font-size:12px; color:#75e9ba; }
 .fan-predictions .leaderboard span { color:#d3e1ed; font-size:13px; }
 .fan-full-board { margin-top:16px; color:#a6bdcf; font-size:12px; }
+.wicket-alerts .fan-full-board summary { cursor:pointer; padding:6px 0; }
+.wicket-alerts .fan-full-board ul { padding-left:18px; }
+.wicket-alerts .fan-full-board li { margin:8px 0; overflow-wrap:anywhere; }
 .fan-predictions summary { cursor:pointer; padding:7px 0; }
 @media(max-width:700px) { .fan-panel { padding:18px; border-radius:12px; } .fan-panel h2 { font-size:21px; } .wicket-content,.fan-predictions { grid-template-columns:1fr; gap:20px; } .fan-leaderboard { border-left:0; border-top:1px solid #304354; padding:20px 0 0; } .fan-feature-icon { width:38px; height:38px; } .fan-panel-title { gap:10px; } .fan-buttons .fan-button { width:100%; } }

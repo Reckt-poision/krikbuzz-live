@@ -43,7 +43,7 @@ self.addEventListener('push',event=>{
     let data;try{data=event.data.json();}catch{return;}
     if(!/^wicket-\d+-\d+$/.test(data.eventId||'')||typeof data.body!=='string'||data.body.length>500)return;
     if(!await pushReceipt(data.eventId))return;
-    try{await self.registration.showNotification('Wicket! Krikbuzz Live',{body:data.body,icon:'/icon.svg',tag:data.eventId,renotify:false,silent:true,data:{url:'/'}});}
+    try{await self.registration.showNotification('Wicket! Krikbuzz Live',{body:data.body,icon:'/icon.svg',tag:data.eventId,renotify:false,data:{url:'/'}});}
     catch{await pushReceipt(data.eventId,true);}
   })());
 });

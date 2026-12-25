@@ -111,7 +111,7 @@ test('production service worker deduplicates wicket push receipts and opens the 
         });
         expect(accepted.shown).toHaveLength(2);
         expect(accepted.shown.map(n=>n.tag)).toEqual(['wicket-8-20','wicket-8-19']);
-        expect(accepted.shown.every(n=>n.silent&&n.data.url==='/')).toBe(true);expect(accepted.opened).toBe(1);
+        expect(accepted.shown.every(n=>n.silent!==true&&n.data.url==='/')).toBe(true);expect(accepted.opened).toBe(1);
         // A later delivery checks durable receipts before showing the same event.
         const duplicate=await worker.evaluate(async()=>{
             let count=0;self.registration.showNotification=async()=>{count++;};

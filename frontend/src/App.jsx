@@ -437,13 +437,14 @@ function App() {
 
         </section>
 
+        <fieldset className="online-actions" disabled={actionsUnavailable}><MatchAI /></fieldset>
+
         {cached&&scorecard&&<section className="prediction-panel" aria-label="Saved public scorecard"><div><h2>Saved scorecard</h2><p>Stored public data, not a live score. Last synchronized {lastUpdate?new Date(lastUpdate).toLocaleString():'unknown'}.</p><p>{scorecard.summary.total_runs}/{scorecard.summary.wickets} in {scorecard.summary.overs} overs</p></div><ul>{scorecard.scorecard?.length?scorecard.scorecard.map(player=><li key={player.player_id}>{player.player_name}: {player.runs_scored||0} runs from {player.balls_faced||0} balls; {player.wickets_taken||0} wickets</li>):<li>No saved player figures available.</li>}</ul></section>}
         <fieldset className="online-actions" disabled={actionsUnavailable}>
         <InningsSummaries />
         <WicketNotifications user={user} />
         <PredictionPanel user={user} />
         <ChatPanel user={user} />
-        <MatchAI />
         </fieldset>
         {/* MATCH DETAILS POPUP */}
         {selectedMatch && (

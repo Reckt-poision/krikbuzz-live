@@ -269,3 +269,10 @@ Public verification completed: live fixture player tables, recent deliveries, pa
 ## Varied custom simulation outcomes
 
 Fixed shared default RNG seed on first fixture start. New custom matches now receive a random 32-bit seed; duplicate starts and resumes preserve persisted RNG/scoring state, and completed results remain unchanged. All 52 unit checks, syntax and real PostgreSQL fixture lifecycle/seed regression passed. A 100-match sample using the actual scoring engine at ten overs produced 53 batting-first wins, 47 chasing wins and 41 distinct winner/margin combinations. This is sample evidence, not a guarantee of alternating winners or unique margins. Commit 01b0fe8 deployed successfully to the canonical public Vercel URL as dpl_HBz6p78LouwLnxBrLQ7y6s5DcGnp; public health returned 200.
+
+
+## Presentation-ready live status strip
+
+Reworked the sticky demo strip into clearly spaced match, score and connection sections. Uses current innings 1/2 instead of the internal global counter, tabular score, fixed two-decimal run rate, compact sync time with full timestamp tooltip, connection indicator, styled refresh/retry and match navigation. Responsive rows and independent warning area prevent concatenated status labels. Lint/build passed on 9db51aa; public viewport verification follows rollout.
+
+Public layout verification passed at 320, 375, 768, 1024 and 1440 px with no strip overflow; refresh/retry event works. Desktop/mobile screenshots inspected. Deployed 9db51aa as dpl_49zNdm5hJLoMoQPhVAYihjnXeyXB. See final-live-strip-report.json.

@@ -1,0 +1,40 @@
+.innings-recap { margin:28px 0; padding:28px; border:1px solid #2b3c4c; border-radius:18px; background:linear-gradient(140deg,#12232b,#111b2b 45%); color:#e7eff6; }
+.recap-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; }
+.recap-eyebrow { display:flex; align-items:center; gap:7px; color:#6ae5b7; font-size:10px; letter-spacing:1.6px; font-weight:700; }
+.recap-heading h2 { margin:8px 0; font-size:25px; letter-spacing:-.6px; }
+.recap-description { color:#a4b6c8; font-size:13px; }
+.recap-status { display:inline-flex; align-items:center; gap:7px; flex-shrink:0; padding:5px 9px; border:1px solid #2d5a4b; border-radius:20px; background:#15382e; color:#7ae6be; font-size:10px; }
+.recap-status i { width:5px; height:5px; border-radius:50%; background:currentColor; }
+.recap-status.is-delayed { color:#f5cf88; border-color:#715d3b; background:#332d21; }
+.recap-toolbar { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:12px; margin:24px 0 14px; }
+.recap-pagination { display:flex; flex-wrap:wrap; gap:5px; padding:4px; border:1px solid #33465a; background:#0b1624; border-radius:9px; }
+.innings-recap button { display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:9px 12px; border:1px solid transparent; border-radius:6px; background:transparent; color:#bdcddd; font:inherit; font-size:12px; font-weight:550; cursor:pointer; }
+.innings-recap button:hover:not(:disabled) { background:#21364b; color:#fff; }
+.innings-recap button:disabled { opacity:.45; cursor:default; }
+.recap-pagination button[aria-current="page"] { opacity:1; border-color:#356052; color:#8cf0c8; background:#173c31; }
+.innings-recap .recap-refresh { border-color:#33465a; }
+.recap-meta { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; color:#92a9bc; font-size:11px; padding-bottom:18px; }
+.recap-meta>span { display:flex; align-items:center; gap:6px; }
+.recap-meta time { white-space:nowrap; }
+.recap-pending { margin:0 0 18px; padding:10px 12px; background:#ffffff03; border:1px solid #334457; border-radius:8px; font-size:11px; color:#a8bbce; }
+.recap-pending summary { cursor:pointer; }
+.recap-pending p { padding-top:8px; line-height:1.6; }
+.recap-cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; max-height:760px; overflow-y:auto; scrollbar-color:#40566b transparent; padding-right:4px; }
+.recap-card { min-width:0; padding:20px; border:1px solid #2c4154; background:#152335; border-radius:12px; }
+.recap-card.is-featured { grid-column:1/-1; border-color:#306653; background:linear-gradient(120deg,#16342c,#152735); }
+.recap-card>header { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:14px; }
+.recap-card-label { color:#88a5ba; font-size:9px; letter-spacing:1.3px; font-weight:700; }
+.recap-card.is-featured .recap-card-label { color:#71e5b6; }
+.recap-card h3 { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:5px; font-size:18px; font-weight:650; }
+.recap-card h3>span { padding:2px 7px; border:1px solid #3b5363; border-radius:5px; color:#a7bdcc; font-size:10px; font-weight:450; }
+.recap-ai-tag { display:flex; align-items:center; gap:5px; color:#90b7a7; font-size:10px; }
+.recap-card ol { list-style:none; padding:0; margin:0; }
+.recap-card li { display:flex; align-items:flex-start; gap:12px; padding:12px 0; border-top:1px solid #b9d4db12; }
+.recap-card li p { margin:0; color:#d8e5ed; font-size:13px; line-height:1.7; overflow-wrap:anywhere; }
+.recap-number { flex-shrink:0; color:#72ac97; font-size:10px; font-weight:700; line-height:2.2; font-variant-numeric:tabular-nums; }
+.recap-card footer { display:flex; align-items:center; justify-content:flex-start; flex-wrap:wrap; gap:6px; margin-top:12px; padding-top:14px; border-top:1px solid #b9d4db12; color:#93aabd; background:transparent; font-size:10px; }
+.recap-card footer>span { margin-left:auto; color:#87b5a2; }
+.recap-empty { display:grid; justify-items:center; gap:10px; padding:36px 18px; border:1px dashed #3b5363; border-radius:10px; color:#a7bdcc; text-align:center; font-size:13px; }
+.recap-empty h3 { color:#dfeaf3; }
+.recap-error { padding:12px; margin-bottom:16px; color:#fecdd3; border:1px solid #825361; border-radius:8px; font-size:13px; }
+@media(max-width:700px) { .innings-recap { padding:18px; border-radius:12px; } .recap-heading { flex-wrap:wrap; gap:12px; } .recap-heading h2 { font-size:22px; } .recap-cards { grid-template-columns:1fr; max-height:660px; } .recap-card { padding:16px; } .recap-toolbar { gap:10px; } .innings-recap button { padding:8px 9px; font-size:11px; } .recap-meta>span { align-items:flex-start; } .recap-meta svg { flex-shrink:0; margin-top:2px; } }

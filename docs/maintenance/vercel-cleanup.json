@@ -1,0 +1,280 @@
+{
+  "at": "2026-12-26T19:59:45.143Z",
+  "project": "krikbuzz-live",
+  "status": "PASS",
+  "before": 47,
+  "productionPreserved": "dpl_C99hhhUvEeGL1ptVWSwMPTw7Rjm1",
+  "preserved": [
+    "dpl_C99hhhUvEeGL1ptVWSwMPTw7Rjm1",
+    "dpl_AzDZV1jHuVAaus2msvfyWcb5LSYa",
+    "dpl_J4qintQuYudYAhKL2hez1G99LXG9",
+    "dpl_72YDtk53jeT14fAY6VjZ9SHSf4v4"
+  ],
+  "candidates": [
+    {
+      "id": "dpl_B6tZvENXsdXyWBvmuhvUkkFazoeg",
+      "url": "krikbuzz-live-pfim05qrr-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_GSZ8v9MZAu8gTSBT5VqjtakGBASW",
+      "url": "krikbuzz-live-hfb4s9da7-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_2Gy1kgEwozXPHgXVyS5qqakfYsJT",
+      "url": "krikbuzz-live-iogzxyhq9-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_AYF2CXwDHRGdp1ah949DtnVKE3QC",
+      "url": "krikbuzz-live-j2w1nlscb-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_FuWx7mkvAJUEg9MDvW74zqvGeySd",
+      "url": "krikbuzz-live-lhzct4cn6-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_5dTs6bVRuB7qw3YU7BySLwwZrtKe",
+      "url": "krikbuzz-live-j67bnovpp-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_2ANjxTAzY35mT9civenLUYXBhoXA",
+      "url": "krikbuzz-live-33wg9vlc3-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_GuT95wjoqpQp4Y3XovBJEYaZvPQx",
+      "url": "krikbuzz-live-mmz7twuma-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_A8eXB5baLMcNaCWtfVhP49byTPGJ",
+      "url": "krikbuzz-live-b9nhjgjtc-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_FzVHrufcFBq2JGieprjbnKxmm54X",
+      "url": "krikbuzz-live-faemcx8g0-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_FkJu6rd759hDPW5XrWKdRGr4ktvm",
+      "url": "krikbuzz-live-b5me47sa5-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_EkH6FZ1WWteij6LRhcLWadsnGByE",
+      "url": "krikbuzz-live-eejmm9w7l-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_3ybmat7CpbuZ4dUXTEFyPNa3oSKM",
+      "url": "krikbuzz-live-chhqttswb-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_7h8SsS1yQivbYzQZNnJW4ePEg8Wc",
+      "url": "krikbuzz-live-qw9eo1luj-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_2p1VPQJd3rwpexggfARX7XZu2k38",
+      "url": "krikbuzz-live-qn47zj7lb-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_3gNJR1gC5CLcr95xndVHNs22aPA4",
+      "url": "krikbuzz-live-11tashvbv-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_EnXpJ9HgtDREGCTXEm4xyGfddMLu",
+      "url": "krikbuzz-live-q8k31hdzr-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_6s7VPeqT8oQffuJC9gMyHZiX76gD",
+      "url": "krikbuzz-live-i8re28kiw-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_8gEa9jgYdfwi1WNadQyQfzcktAnj",
+      "url": "krikbuzz-live-o35wnuo69-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_GBiPnhBVStMXtn9rUPSFQ4to3bUT",
+      "url": "krikbuzz-live-64lxkhmii-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_6LnR6CsEmcGaUtXAX8pRTimJio4E",
+      "url": "krikbuzz-live-h1mdmb9hs-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_6jWErKC2njnLPmaXSMXAgoh2Fb8e",
+      "url": "krikbuzz-live-piay8ve9p-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_9ecXwfi7MB4qUzpgmvKz3mkXrWLB",
+      "url": "krikbuzz-live-fy4r6686k-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_49zNdm5hJLoMoQPhVAYihjnXeyXB",
+      "url": "krikbuzz-live-5t9o1hp6m-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_HBz6p78LouwLnxBrLQ7y6s5DcGnp",
+      "url": "krikbuzz-live-e5jhf0wqj-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_82WUj15aneTrxy6tsZujjNxvfsEj",
+      "url": "krikbuzz-live-ewhvf9zdg-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_GPFuNEQ7x37gtyFKbL5jKMj3Ydr7",
+      "url": "krikbuzz-live-99cu0xtqt-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_Em5CmrCwcg6e11QxNDQhw5MEDaKd",
+      "url": "krikbuzz-live-6y4nyvxld-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_3ZYad5zC5w66y2dTVN27xnXjwHdM",
+      "url": "krikbuzz-live-fktklqq7j-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_BoU7vRHdtTfFfGhhf2hvYVdVBaZ1",
+      "url": "krikbuzz-live-k5osp1f8l-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_AhDSCCsUWKpWeKdE5QAvM36Z7wSk",
+      "url": "krikbuzz-live-ca9ohp8u5-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_Ww5akST4mh7TQN87GHrH5ru9DuVo",
+      "url": "krikbuzz-live-ja13arkyx-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_Cx5dihBJfK6YYJx8dgjusHxbcRDk",
+      "url": "krikbuzz-live-edow2jriz-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_63o2MKf2LNQXYbcyjbANPEuQGzGw",
+      "url": "krikbuzz-live-but600ln5-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_CTTkQBp7ThpSGQUj9TAzcd4tjbZZ",
+      "url": "krikbuzz-live-e557fnriu-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_5nccSvcJYkYCjHAdDYTkMbTzLHj2",
+      "url": "krikbuzz-live-ovscl9d8h-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_E5cZmSQxHewP9RmEXVu3mpDBZJzf",
+      "url": "krikbuzz-live-j5e0v2axe-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_EsWAdeDnboJWoVC5pQzM6BfzAetT",
+      "url": "krikbuzz-live-ksu8szolx-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_BQhmaSHBvd1FWRqfATadSuSSgnDg",
+      "url": "krikbuzz-live-hkmegne70-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_9CnqL1TZaUmjkgSTgbq68v7GxDdV",
+      "url": "krikbuzz-live-5a333tfsc-reckt-poision.vercel.app",
+      "target": "preview"
+    },
+    {
+      "id": "dpl_3S5ifCYBSUKLUvnUy8f5zADzEPoN",
+      "url": "krikbuzz-live-6l8wc04rl-reckt-poision.vercel.app",
+      "target": "production"
+    },
+    {
+      "id": "dpl_A4hoCduKLeBLZ5EDht64LbDhqD8N",
+      "url": "krikbuzz-live-o93ctg245-reckt-poision.vercel.app",
+      "target": "preview"
+    },
+    {
+      "id": "dpl_EDb2DVuzZS1tBoU8xDtHPUtjHnM9",
+      "url": "krikbuzz-live-fbbjhhuim-reckt-poision.vercel.app",
+      "target": "production"
+    }
+  ],
+  "databaseOrProjectDeletion": false,
+  "removed": [
+    "dpl_B6tZvENXsdXyWBvmuhvUkkFazoeg",
+    "dpl_GSZ8v9MZAu8gTSBT5VqjtakGBASW",
+    "dpl_2Gy1kgEwozXPHgXVyS5qqakfYsJT",
+    "dpl_AYF2CXwDHRGdp1ah949DtnVKE3QC",
+    "dpl_FuWx7mkvAJUEg9MDvW74zqvGeySd",
+    "dpl_5dTs6bVRuB7qw3YU7BySLwwZrtKe",
+    "dpl_2ANjxTAzY35mT9civenLUYXBhoXA",
+    "dpl_GuT95wjoqpQp4Y3XovBJEYaZvPQx",
+    "dpl_A8eXB5baLMcNaCWtfVhP49byTPGJ",
+    "dpl_FzVHrufcFBq2JGieprjbnKxmm54X",
+    "dpl_FkJu6rd759hDPW5XrWKdRGr4ktvm",
+    "dpl_EkH6FZ1WWteij6LRhcLWadsnGByE",
+    "dpl_3ybmat7CpbuZ4dUXTEFyPNa3oSKM",
+    "dpl_7h8SsS1yQivbYzQZNnJW4ePEg8Wc",
+    "dpl_2p1VPQJd3rwpexggfARX7XZu2k38",
+    "dpl_3gNJR1gC5CLcr95xndVHNs22aPA4",
+    "dpl_EnXpJ9HgtDREGCTXEm4xyGfddMLu",
+    "dpl_6s7VPeqT8oQffuJC9gMyHZiX76gD",
+    "dpl_8gEa9jgYdfwi1WNadQyQfzcktAnj",
+    "dpl_GBiPnhBVStMXtn9rUPSFQ4to3bUT",
+    "dpl_6LnR6CsEmcGaUtXAX8pRTimJio4E",
+    "dpl_6jWErKC2njnLPmaXSMXAgoh2Fb8e",
+    "dpl_9ecXwfi7MB4qUzpgmvKz3mkXrWLB",
+    "dpl_49zNdm5hJLoMoQPhVAYihjnXeyXB",
+    "dpl_HBz6p78LouwLnxBrLQ7y6s5DcGnp",
+    "dpl_82WUj15aneTrxy6tsZujjNxvfsEj",
+    "dpl_GPFuNEQ7x37gtyFKbL5jKMj3Ydr7",
+    "dpl_Em5CmrCwcg6e11QxNDQhw5MEDaKd",
+    "dpl_3ZYad5zC5w66y2dTVN27xnXjwHdM",
+    "dpl_BoU7vRHdtTfFfGhhf2hvYVdVBaZ1",
+    "dpl_AhDSCCsUWKpWeKdE5QAvM36Z7wSk",
+    "dpl_Ww5akST4mh7TQN87GHrH5ru9DuVo",
+    "dpl_Cx5dihBJfK6YYJx8dgjusHxbcRDk",
+    "dpl_63o2MKf2LNQXYbcyjbANPEuQGzGw",
+    "dpl_CTTkQBp7ThpSGQUj9TAzcd4tjbZZ",
+    "dpl_5nccSvcJYkYCjHAdDYTkMbTzLHj2",
+    "dpl_E5cZmSQxHewP9RmEXVu3mpDBZJzf",
+    "dpl_EsWAdeDnboJWoVC5pQzM6BfzAetT",
+    "dpl_BQhmaSHBvd1FWRqfATadSuSSgnDg",
+    "dpl_9CnqL1TZaUmjkgSTgbq68v7GxDdV",
+    "dpl_3S5ifCYBSUKLUvnUy8f5zADzEPoN",
+    "dpl_A4hoCduKLeBLZ5EDht64LbDhqD8N",
+    "dpl_EDb2DVuzZS1tBoU8xDtHPUtjHnM9"
+  ],
+  "after": 4,
+  "allProtectedPreserved": true,
+  "publicHealthStatus": 200,
+  "note": "Old deployment artifacts removed only. Consumed Provisioned Memory GB-hours are not refunded by this cleanup."
+}

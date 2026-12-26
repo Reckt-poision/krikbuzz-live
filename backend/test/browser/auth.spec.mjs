@@ -449,6 +449,20 @@ test('chat rate-limit countdown preserves the draft and re-enables sending after
     }finally{await context.close();}
 });
 
+test('chat provider-quota countdown preserves the draft and re-enables sending after expiry',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:320,height:812}});
+    try{
+        const page=await context.newPage();await page.goto(origin);
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();
+        await page.route('**/api/matches/demo/chat',route=>route.request().method()==='POST'?route.fulfill({status:503,headers:{'Retry-After':'2'},json:{detail:'AI request allowance reached. Please try again later. Your text has been kept.',code:'MODERATION_UNAVAILABLE'}}):route.continue());
+        await page.getByLabel('Your message').fill('Keep this message until I can send it.');await page.getByRole('button',{name:'Send message',exact:true}).click();
+        await expect(page.getByRole('button',{name:/Wait [12]s/})).toBeDisabled();await expect(page.getByLabel('Your message')).toHaveValue('Keep this message until I can send it.');
+        await expect(page.getByRole('button',{name:'Send message',exact:true})).toBeEnabled({timeout:6000});
+    }finally{await context.close();}
+});
+
 
 test('admin overview is server-protected and visible after administrator login',async({browser})=>{
     const password='Isolated administrator fixture 123!';

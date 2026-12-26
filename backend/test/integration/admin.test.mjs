@@ -30,17 +30,22 @@ test('administrator operations are authorized, audited, protect demo and fence p
     }
     const auth=createAuth({db,tokens}),app=createHttpApp();let moderationCalls=0,wait=false,entered,release;
     const started=new Promise(resolve=>{entered=resolve;}),gate=new Promise(resolve=>{release=resolve;});
-    app.use('/api/admin',createAdminRouter(db,auth,{health:()=>({redisReady:true,connections:0})}));
+    app.use('/api/admin',createAdminRouter(db,auth,{health:()=>({redisReady:true,connections:0}),aiStatus:()=>({configured:true}),aiCheck:async()=>({status:'ok',checks:[{kind:'moderation',status:'ok'}]})}));
     app.use('/api/matches',createChatRouter(db,auth,{limiter:async()=>({allowed:true}),moderator:{async moderate(){moderationCalls++;if(wait){entered();await gate;}return {allowed:true};}}}));
     installErrorHandlers(app);server=app.listen(0,'127.0.0.1');await new Promise(resolve=>server.once('listening',resolve));
     async function request(path,method='GET',data,role='admin'){
         const response=await fetch(`http://127.0.0.1:${server.address().port}/api/${path}`,{method,headers:{'Content-Type':'application/json',...(role?{Authorization:`Bearer ${users[role].token}`}:{})},...(data?{body:JSON.stringify(data)}:{})});
         return {status:response.status,body:await response.json()};
     }
-    for(const [path,method,data] of [['admin/overview','GET'],['admin/records','GET'],['admin/chat','GET'],['admin/teams','POST',{name:'Denied',short_name:'NO'}],['admin/demo/delivery','POST',{}],[`admin/fans/${users.fan.id}/chat-restriction`,'PUT',{restricted:true,reason:'review'}]]){
+    for(const [path,method,data] of [['admin/ai/status','GET'],['admin/ai/check','POST',{}],['admin/overview','GET'],['admin/records','GET'],['admin/chat','GET'],['admin/teams','POST',{name:'Denied',short_name:'NO'}],['admin/demo/delivery','POST',{}],[`admin/fans/${users.fan.id}/chat-restriction`,'PUT',{restricted:true,reason:'review'}]]){
         assert.equal((await request(path,method,data,null)).status,401);
         assert.equal((await request(path,method,data,'fan')).status,403);
     }
+    assert.deepEqual((await request('admin/ai/status')).body,{configured:true});
+    assert.equal((await request('admin/ai/check','POST',{key:'forbidden'})).status,422);
+    assert.equal((await request('admin/ai/check','POST',{})).status,200);
+    assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM chat_messages')).rows[0].n,0);
+    assert.equal((await db.query('SELECT COUNT(*)::int AS n FROM admin_actions')).rows[0].n,0);
     assert.equal((await request('admin/overview')).status,200);
     assert.equal((await request('admin/rotation','PUT',{enabled:true,max_overs:5},'fan')).status,403);
     assert.equal((await request('admin/rotation','PUT',{enabled:true,max_overs:5},null)).status,401);

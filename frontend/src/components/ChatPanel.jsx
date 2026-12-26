@@ -30,12 +30,12 @@ export default function ChatPanel({ user, matchId='demo' }) {
       setMessages(current=>[...current.filter(message=>message.id!==response.data.message.id),response.data.message].slice(-50));setText('');
     }catch(failure){
       setError(failure.response?.data?.detail||'Unable to send. Please retry.');
-      if(failure.response?.status===429){const now=Date.now();setNow(now);setRetryUntil(now+Number(failure.response.headers['retry-after']||10)*1000);}
+      if(failure.response?.status===429||failure.response?.status===503&&failure.response.headers['retry-after']){const now=Date.now();setNow(now);setRetryUntil(now+Number(failure.response.headers['retry-after']||10)*1000);}
     }finally{setBusy(false);}
   }
   const wait=Math.max(0,Math.ceil((retryUntil-now)/1000));
   return <section id="chat-panel" className="fan-panel community-chat" aria-labelledby="chat-title"><div>
-    <p className="fan-eyebrow"><MessageCircle size={14} aria-hidden="true"/> THE FAN ZONE</p><h2 id="chat-title">Fan chat</h2><p className="fan-description">Five messages per ten seconds. AI moderation checks every submission.</p>
+    <p className="fan-eyebrow"><MessageCircle size={14} aria-hidden="true"/> THE FAN ZONE</p><h2 id="chat-title">Fan chat</h2><p className="fan-description">Five messages per ten seconds. AI moderation protects every message.</p>
     {loading?<p role="status">Loading chat…</p>:!messages.length?<p>No messages yet.</p>:null}
     <ol aria-label="Match chat" role="log" aria-live="polite" aria-relevant="additions" className="community-messages">
       {messages.map(message=><li key={message.id}><span className="community-avatar" aria-hidden="true">{message.name.slice(0,1).toUpperCase()}</span><div><strong>{message.name}</strong><p>{message.text}</p></div></li>)}

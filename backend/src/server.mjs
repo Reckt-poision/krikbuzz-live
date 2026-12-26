@@ -25,6 +25,7 @@ import { createDemoRouter } from "./routes/matchStateRoutes.mjs";
 import { createPredictionRouter } from "./routes/predictionRoutes.mjs";
 import { createChatRouter } from "./routes/chatRoutes.mjs";
 import { createGemini } from "./services/gemini.mjs";
+import {externalTestConfig} from './config/externalTests.mjs';
 import { createAskRouter } from "./routes/askRoutes.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
@@ -48,11 +49,22 @@ app.use("/api/matches", createPredictionRouter(pool, auth));
 app.use('/api/matches',createSummaryRouter(pool));
 app.use('/api/matches',createPushRouter(pool,auth));
 let bus;
-const aiProvider=createGemini({purpose:'interactive'});
+const aiProvider=createGemini({purpose:'interactive',onQuota:entry=>console.error(JSON.stringify({...entry,purpose:'interactive'}))});
 app.use('/api/voice',createVoiceRouter({provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
-app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));
-app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
-app.use('/api/admin',createAdminRouter(pool,auth,{health:()=>({redisReady:bus.ready(),connections:hub.metrics().activeConnections}),errors:()=>recentErrors}));
+app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider,onFailure:category=>console.error(JSON.stringify({event:'chat_ai_failure',category}))}));
+app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id),onFailure:category=>console.error(JSON.stringify({event:'ask_ai_failure',category}))}));
+function aiStatus(){const c=externalTestConfig();return {configured:Boolean(c.apiKey&&c.model),model:c.interactiveModel||c.model,rotationConfirmed:c.rotationConfirmed,cooldownMs:aiProvider.cooldownRemainingMs(),metrics:aiProvider.stats()};}
+async function aiCheck(userId){
+    const slot=await bus.takeChatSlot(`admin-ai:${userId}`);if(!slot.allowed)return {status:'busy',code:'AI_BUSY'};
+    const checks=[];
+    for(const kind of ['moderation','intent'])try{
+        const result=kind==='moderation'?await aiProvider.moderate('hi'):await aiProvider.json('Classify this question as score. Return the supplied intent enum only.',{question:'What is the current score?'},{type:'OBJECT',properties:{intent:{type:'STRING',enum:['score']}},required:['intent']});
+        if(kind==='moderation'?!result.allowed:result.intent!=='score')throw new Error('AI_INVALID_OUTPUT');
+        checks.push({kind,status:'ok'});
+    }catch(error){checks.push({kind,status:'unavailable',code:/^AI_[A-Z0-9_]+$/.test(error.message)?error.message:'AI_UNAVAILABLE'});}
+    return {status:checks.every(c=>c.status==='ok')?'ok':'unavailable',checks,...aiStatus()};
+}
+app.use('/api/admin',createAdminRouter(pool,auth,{health:()=>({redisReady:bus.ready(),connections:hub.metrics().activeConnections}),errors:()=>recentErrors,aiStatus,aiCheck}));
 app.use("/api", auth.guardWrites);
 app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);

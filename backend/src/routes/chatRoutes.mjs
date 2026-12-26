@@ -1,7 +1,8 @@
 import { Router } from "express";
 import { emitMatchEvent } from "../services/predictions.mjs";
+import {aiAvailability} from '../services/aiAvailability.mjs';
 
-export function createChatRouter(db, auth, { limiter, moderator }) {
+export function createChatRouter(db, auth, { limiter, moderator,onFailure=()=>{} }) {
     const router=Router(); let active=0;
     const find=id=>db.query("SELECT id,public_id FROM matches WHERE public_id=$1 OR id::text=$1",[id]);
     const missing=res=>res.status(404).json({detail:"Match not found",code:"MATCH_NOT_FOUND"});
@@ -28,7 +29,7 @@ export function createChatRouter(db, auth, { limiter, moderator }) {
         active++;
         let decision;
         try {decision=await moderator.moderate(text.trim());}
-        catch{return res.status(503).json({detail:'Moderation unavailable. Please retry.',code:'MODERATION_UNAVAILABLE'});}
+        catch(error){onFailure(/^AI_[A-Z0-9_]+$/.test(error.message)?error.message:'MODERATION_UNAVAILABLE');const failure=aiAvailability(error,{cooldownMs:moderator.cooldownRemainingMs?.()||0});if(failure.retrySeconds)res.set('Retry-After',String(failure.retrySeconds));return res.status(503).json({detail:failure.detail,code:'MODERATION_UNAVAILABLE'});}
         finally{active--;}
         if(!decision||typeof decision.allowed!=='boolean')return res.status(503).json({detail:'Moderation unavailable. Please retry.',code:'MODERATION_UNAVAILABLE'});
         if(!decision.allowed)return res.status(422).json({detail:'Message blocked by moderation',code:'CHAT_BLOCKED'});

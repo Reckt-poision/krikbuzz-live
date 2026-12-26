@@ -20,7 +20,7 @@ export function createHttpApp({ allowedOrigins = ["http://localhost:5173"], logg
         }
         next();
     });
-    app.use(cors({ origin: allowedOrigins, exposedHeaders: ['X-Match-Seq'] }));
+    app.use(cors({ origin: allowedOrigins, exposedHeaders: ['X-Match-Seq','X-Match-Answer-Source','Retry-After'] }));
     // Auth treats valid JSON scalars/null as schema errors (422), not syntax errors.
     app.use("/api/auth", express.json({ limit: "32kb", strict: false }));
     app.use('/api/voice/transcribe',express.raw({type:'audio/wav',limit:'2mb'}));

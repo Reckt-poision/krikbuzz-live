@@ -3,7 +3,7 @@ import {inTransaction} from '../services/migrations.mjs';
 import {scoreSnapshot} from '../domain/scoring.mjs';
 import {controlFixtureSimulation} from '../services/fixtureSimulation.mjs';
 
-export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
+export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[],aiStatus,aiCheck}={}){
     const router=Router();
     router.use(auth.authenticate,auth.requireAdmin,(req,res,next)=>{res.set('Cache-Control','no-store');next();});
     const invalid=res=>res.status(422).json({detail:'Invalid administrative fields',code:'INVALID_ADMIN_FIELDS'});
@@ -13,6 +13,12 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
     const id=value=>/^[1-9]\d*$/.test(String(value))&&Number.isInteger(Number(value))&&Number(value)<=2147483647;
     const audit=(client,req,action,target)=>client.query('INSERT INTO admin_actions(actor_id,action,target_id) VALUES ($1,$2,$3)',[req.user.id,action,target]);
     const handle=action=>async(req,res,next)=>{try{await action(req,res);}catch(error){if(error.code==='FIXTURE_SIMULATION_CONFLICT')return res.status(409).json({detail:error.message,code:error.code});if(['23503','23505'].includes(error.code))return res.status(409).json({detail:'A related record is missing or already exists.',code:'ADMIN_CONFLICT'});next(error);}};
+    router.get('/ai/status',handle(async(req,res)=>{if(!aiStatus)return res.status(503).json({detail:'AI diagnostics unavailable',code:'AI_UNAVAILABLE'});res.json(aiStatus());}));
+    router.post('/ai/check',handle(async(req,res)=>{
+        if(!fields(req.body,[]))return invalid(res);
+        if(!aiCheck)return res.status(503).json({detail:'AI diagnostics unavailable',code:'AI_UNAVAILABLE'});
+        const result=await aiCheck(req.user.id);res.status(result.status==='ok'?200:503).json(result);
+    }));
     router.get('/overview',handle(async(req,res)=>{
         const counts=(await db.query(`SELECT (SELECT COUNT(*)::int FROM users WHERE role='fan') AS fans,
             (SELECT COUNT(*)::int FROM balls) AS deliveries,(SELECT COUNT(*)::int FROM predictions) AS predictions,

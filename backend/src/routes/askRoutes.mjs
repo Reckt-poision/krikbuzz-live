@@ -2,6 +2,8 @@ import {Router} from 'express';
 import {intents,intentHelp,refusal} from '../domain/grounding.mjs';
 import {matchFacts} from '../services/matchFacts.mjs';
 import {friendlyReplies,directFriendlyIntent} from '../domain/matchConversation.mjs';
+import {directMatchIntent} from '../domain/matchQuestions.mjs';
+import {aiAvailability} from '../services/aiAvailability.mjs';
 
 export function createAskRouter(db,{provider,limiter,onFailure=()=>{}}){
     const router=Router();let active=0;
@@ -14,6 +16,11 @@ export function createAskRouter(db,{provider,limiter,onFailure=()=>{}}){
             if(!exists)return res.status(404).json({detail:'Match not found',code:'MATCH_NOT_FOUND'});
             let slot;try{slot=await limiter(`ask:${req.ip}`);}catch{return res.status(503).json({detail:'Questions temporarily unavailable',code:'ASK_UNAVAILABLE'});}
             if(!slot.allowed)return res.status(429).set('Retry-After',String(Math.ceil(slot.retryMs/1000))).json({detail:'Please wait before asking again',code:'ASK_RATE_LIMITED'});
+            if(!/ignore|invent|weather|definitely|will .*win|real stadium|last innings|previous innings/i.test(question)){
+                const direct=directMatchIntent(question);
+                if(direct){const facts=await matchFacts(db,req.params.id,direct);if(!facts)return res.status(404).json({detail:'Match not found',code:'MATCH_NOT_FOUND'});
+                    return res.set('X-Match-Seq',String(facts.seq)).set('X-Match-Answer-Source','stored-facts').json({answer:facts.choices[0]});}
+            }
             if(active>=4)return res.status(503).json({detail:'Questions are busy',code:'ASK_UNAVAILABLE'});
             active++;
             try{
@@ -30,8 +37,8 @@ export function createAskRouter(db,{provider,limiter,onFailure=()=>{}}){
                 // AI selects the intent; trusted SQL already supplies exactly
                 // one verified answer. Returning it directly saves a redundant
                 // provider call and keeps every number outside model control.
-                res.set('X-Match-Seq',String(facts.seq)).json({answer:facts.choices[0]});
-            }catch(error){onFailure(/^AI_[A-Z0-9_]+$/.test(error.message)?error.message:/^[A-Z0-9_]+$/.test(error.code||'')?error.code:'REDACTED');return res.status(503).json({detail:'AI answer unavailable. Please retry.',code:'ASK_UNAVAILABLE'});}finally{active--;}
+                res.set('X-Match-Seq',String(facts.seq)).set('X-Match-Answer-Source','gemini-intent').json({answer:facts.choices[0]});
+            }catch(error){onFailure(/^AI_[A-Z0-9_]+$/.test(error.message)?error.message:/^[A-Z0-9_]+$/.test(error.code||'')?error.code:'REDACTED');const failure=aiAvailability(error,{cooldownMs:provider.cooldownRemainingMs?.()||0});if(failure.retrySeconds)res.set('Retry-After',String(failure.retrySeconds));return res.status(503).json({detail:failure.detail,code:'ASK_UNAVAILABLE'});}finally{active--;}
         }catch(error){next(error);}
     });return router;
 }

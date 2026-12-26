@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-26T20:12:51.008Z",
+  "unit": {
+    "passed": 67,
+    "failed": 0
+  },
+  "syntax": "PASS",
+  "frontendLint": "PASS",
+  "productionBuild": "PASS",
+  "integration": {
+    "passed": 6,
+    "failed": 2,
+    "failures": [
+      {
+        "test": "real Gemini classifies grounded match questions",
+        "cause": "AI_HTTP_429: provider daily free-tier request limit 500"
+      },
+      {
+        "test": "real Gemini produces grounded batch commentary",
+        "cause": "AI_HTTP_429: provider daily free-tier request limit 500"
+      }
+    ],
+    "isolatedDatabaseFixtures": true
+  },
+  "browser": {
+    "passed": 3,
+    "failed": 0,
+    "cases": [
+      "moderation outage preserves draft",
+      "chat rate-limit countdown",
+      "provider quota countdown"
+    ]
+  },
+  "secretFile": {
+    "ignored": true,
+    "tracked": false
+  },
+  "note": "External failures remain failures. No unchecked moderation or fabricated match answers introduced."
+}

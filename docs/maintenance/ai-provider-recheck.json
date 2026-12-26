@@ -1,0 +1,67 @@
+{
+  "at": "2026-12-26T20:12:05.524Z",
+  "results": [
+    {
+      "purpose": "interactive",
+      "status": "UNAVAILABLE",
+      "code": "AI_HTTP_429",
+      "quotas": [
+        {
+          "event": "ai_provider_quota",
+          "retryAfterMs": 60000,
+          "limits": [
+            {
+              "metric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+              "id": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+              "value": "500"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "requests": 1,
+        "attempts": 1,
+        "retries": 0,
+        "failures": 1,
+        "failureCodes": {
+          "AI_HTTP_429": 1
+        },
+        "moderationCacheHits": 0,
+        "active": 0,
+        "queued": 0,
+        "moderationCacheEntries": 0
+      }
+    },
+    {
+      "purpose": "background",
+      "status": "UNAVAILABLE",
+      "code": "AI_HTTP_429",
+      "quotas": [
+        {
+          "event": "ai_provider_quota",
+          "retryAfterMs": 60000,
+          "limits": [
+            {
+              "metric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+              "id": "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+              "value": "500"
+            }
+          ]
+        }
+      ],
+      "metrics": {
+        "requests": 1,
+        "attempts": 1,
+        "retries": 0,
+        "failures": 1,
+        "failureCodes": {
+          "AI_HTTP_429": 1
+        },
+        "moderationCacheHits": 0,
+        "active": 0,
+        "queued": 0,
+        "moderationCacheEntries": 0
+      }
+    }
+  ]
+}

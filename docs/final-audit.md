@@ -221,3 +221,10 @@ Deployed bdc7d4e as dpl_FkJu6rd759hDPW5XrWKdRGr4ktvm. Public HTTP 200 checks pas
 Enabled automatic rotation on the existing Vercel deployment 46e0d46, with a five-over default. The queued owner fixture 2 completed naturally at sequence 63; its result remained intact. The scheduler then started fixture 14 with a different team pairing, committed at least 35 deliveries and displayed its live card to fans. No owner fixture was reset or deleted. Rotation remains enabled; Admin > Fixtures > Automatic match rotation can stop scheduling after the current match. See final-public-rotation-report.json.
 
 The initial observer stopped on a transient public read timeout; the retrying observer subsequently verified the original fixture and successor. Hosted CI identified three obsolete browser assertions after earlier presentation changes: the full leaderboard is now expandable, cleared chat errors are removed, and the navigation link is named Ask the match. Updated those assertions while preserving their behavior checks.
+
+
+## Rotation follow-up validation
+
+On 26 December, all three previously failing hosted-CI browser checks passed locally after updating obsolete UI assertions, including the four required viewport widths and modal keyboard focus. Backend syntax passed. The wider live-service browser run encountered AI answer unavailable and moderation unavailable responses in separate real-Gemini acceptance cases; these remain external-service acceptance failures, not successful AI checks. Public rotation handover passed independently. Follow-up GitHub Actions run 51906800548 was triggered by pushed commit 623ef33; its final result is pending.
+
+Final browser run: 20 passed, 2 failed (real grounded Q&A and combined real moderated-chat flow). All three repaired UI regressions and all offline tests passed.

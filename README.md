@@ -4,6 +4,10 @@ Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQ
 
 The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. Phase 7 responsive UI and browser acceptance also pass locally. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
+Admin login: Open dashboard
+- Email: armanbaig998@gmail.com
+- Password: _Z0vWkmfUBDClJgk7Nm1mN1vgMWmsHpQATjJDS8ptGw
+
 ## Native development
 
 Use Node.js 24 and a reachable PostgreSQL database. Install locked dependencies:

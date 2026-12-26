@@ -2,10 +2,11 @@
   "origin": "https://krikbuzz-live-plum.vercel.app",
   "mode": "actual persistent Chrome PushManager/provider attempt; not phone acceptance",
   "status": "PASSED_PROVIDER_TO_WORKER_PHONE_PENDING",
+  "selectedMatchId": "69",
   "subscriptionPersisted": true,
-  "optInSeq": 1984,
+  "optInSeq": 2,
   "pageClosed": true,
-  "backgroundSeq": 1986,
+  "backgroundSeq": 4,
   "committedWickets": 1,
   "deliveryStates": [
     {
@@ -16,5 +17,5 @@
   "actualProviderPushReceived": true,
   "notificationEnumerationConfirmed": false,
   "testSubscriptionRemoved": true,
-  "finishedAt": "2026-12-24T20:54:55.980Z"
+  "finishedAt": "2026-12-26T07:52:07.632Z"
 }

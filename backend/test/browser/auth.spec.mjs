@@ -12,11 +12,29 @@ import { openProducer } from "../../src/services/demoProducer.mjs";
 import { externalTestConfig } from "../../src/config/externalTests.mjs";
 import { hashPassword } from "../../src/auth/security.mjs";
 import { matchFacts } from '../../src/services/matchFacts.mjs';
+import AxeBuilder from '@axe-core/playwright';
+import {mkdirSync,writeFileSync} from 'node:fs';
 
 let schema, db;
 const children = [];
 const apiPort = 16500, webPort = 16573;
 const origin = `http://127.0.0.1:${webPort}`;
+test('QA exact viewport and axe WCAG audit',async({browser})=>{
+    const phase=process.env.QA_PHASE||'final',results=[];
+    const context=await browser.newContext({reducedMotion:'reduce'});
+    try{
+        const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.name));
+        for(const [width,height] of [[320,568],[375,667],[390,844],[768,1024],[1440,900]]){
+            await page.setViewportSize({width,height});await page.goto(origin);await expect(page.locator('.match-card').first()).toBeVisible();
+            const audit=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();
+            const row={width,height,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),violations:audit.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,selectors:v.nodes.map(n=>n.target)}))};
+            results.push(row);await page.screenshot({path:test.info().outputPath(`qa-${width}x${height}.png`),fullPage:true});
+        }
+        mkdirSync(new URL(`../../../docs/qa/${phase}/`,import.meta.url),{recursive:true});
+        writeFileSync(new URL(`../../../docs/qa/${phase}/accessibility.json`,import.meta.url),JSON.stringify({environment:'isolated local Chromium',viewports:results,runtimeErrors:errors},null,2)+'\n');
+        expect(errors).toEqual([]);expect(results.filter(r=>r.overflow)).toEqual([]);expect(results.flatMap(r=>r.violations)).toEqual([]);
+    }finally{await context.close();}
+});
 test.beforeAll(async () => {
     schema = `browser_test_${randomBytes(12).toString("hex")}`;
     await pool.query(`CREATE SCHEMA ${schema}`);

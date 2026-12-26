@@ -1,0 +1,40 @@
+{
+  "phase": "baseline",
+  "environment": "production read-only HTTPS/WSS",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "clients": 50,
+  "status": "FAIL",
+  "startedAt": "2026-12-26T11:30:10.095Z",
+  "clock": {
+    "method": "lowest-RTT server midpoint; upper latency includes half-RTT uncertainty",
+    "offset": -418.5,
+    "uncertainty": 110.5
+  },
+  "healthExact": true,
+  "startSeq": 60414,
+  "demoExists": true,
+  "demoListed": false,
+  "allConnected": true,
+  "endSeq": 60414,
+  "monitorDurationMs": 120528,
+  "generatedDeliveries": 0,
+  "expectedMessages": 0,
+  "receivedMessages": 0,
+  "missingMessages": 0,
+  "duplicateMessages": 0,
+  "outOfOrder": 0,
+  "unexpectedDisconnections": 0,
+  "reconnectionRounds": 0,
+  "latencyUpperMs": {
+    "samples": 0,
+    "average": null,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "maximum": null
+  },
+  "maxInterBallGapMs": null,
+  "deliverySuccessPercent": null,
+  "reason": "DEMO_DID_NOT_ADVANCE",
+  "finishedAt": "2026-12-26T11:32:13.930Z"
+}

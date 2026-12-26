@@ -1,0 +1,19 @@
+{
+  "phase": "baseline",
+  "group": "integration",
+  "results": [
+    {
+      "id": "integration",
+      "group": "integration",
+      "status": "FAIL",
+      "exitCode": 1,
+      "startedAt": "2026-12-26T11:28:51.878Z",
+      "durationMs": 126556,
+      "tests": 22,
+      "passed": 20,
+      "failed": 2,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/integration.log"
+    }
+  ]
+}

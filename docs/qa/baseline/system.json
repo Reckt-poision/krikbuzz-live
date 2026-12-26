@@ -1,0 +1,241 @@
+{
+  "phase": "baseline",
+  "environment": "isolated local schema and actual child HTTP server; real Upstash and Gemini for moderation",
+  "cases": [
+    {
+      "id": "health-exact",
+      "status": "PASS"
+    },
+    {
+      "id": "signup-real-argon2-no-secrets",
+      "status": "PASS"
+    },
+    {
+      "id": "duplicate-email",
+      "status": "PASS"
+    },
+    {
+      "id": "signup-admin-injection",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-email",
+      "status": "PASS"
+    },
+    {
+      "id": "wrong-password",
+      "status": "PASS"
+    },
+    {
+      "id": "missing-token-simulate",
+      "status": "PASS"
+    },
+    {
+      "id": "fan-cannot-simulate",
+      "status": "PASS"
+    },
+    {
+      "id": "tampered-token-rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "expired-token-http-rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "malformed-json",
+      "status": "PASS"
+    },
+    {
+      "id": "cors-disallowed-origin",
+      "status": "PASS"
+    },
+    {
+      "id": "sql-injection-match-param",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-history-cursors",
+      "status": "PASS"
+    },
+    {
+      "id": "ws-origin-rejection",
+      "status": "PASS"
+    },
+    {
+      "id": "prediction-real-http",
+      "status": "PASS"
+    },
+    {
+      "id": "independent-scoring-90-durable-balls",
+      "status": "PASS"
+    },
+    {
+      "id": "admin-simulate-real-http",
+      "status": "PASS"
+    },
+    {
+      "id": "restart-persists-user-ball-prediction-points-chat",
+      "status": "PASS"
+    },
+    {
+      "id": "stress-1-clients",
+      "status": "PASS"
+    },
+    {
+      "id": "stress-10-clients",
+      "status": "PASS"
+    },
+    {
+      "id": "stress-50-clients",
+      "status": "PASS"
+    },
+    {
+      "id": "stress-100-clients",
+      "status": "PASS"
+    },
+    {
+      "id": "stress-200-clients",
+      "status": "PASS"
+    }
+  ],
+  "stress": [
+    {
+      "clients": 1,
+      "status": "PASS",
+      "deliveries": 6,
+      "expectedMessages": 6,
+      "receivedMessages": 6,
+      "missing": 0,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "latencyMs": {
+        "average": 30.833333333333332,
+        "p50": 37,
+        "p95": 39,
+        "p99": 39,
+        "max": 39
+      },
+      "durationMs": 6282,
+      "clientAndProducerProcessCpuPercent": 0.49351032332854183,
+      "initialClientRssBytes": 79126528,
+      "finalClientRssBytes": 79572992,
+      "serverCpuPercent": 0.49351032332854183,
+      "serverRssBytes": 148774912,
+      "resourceScope": "separate backend child CPU/RSS plus client/producer driver; PostgreSQL/Redis host usage excluded"
+    },
+    {
+      "clients": 10,
+      "status": "PASS",
+      "deliveries": 6,
+      "expectedMessages": 60,
+      "receivedMessages": 60,
+      "missing": 0,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "latencyMs": {
+        "average": 34.6,
+        "p50": 26,
+        "p95": 88,
+        "p99": 89,
+        "max": 89
+      },
+      "durationMs": 6486,
+      "clientAndProducerProcessCpuPercent": 1.4339618475485159,
+      "initialClientRssBytes": 79577088,
+      "finalClientRssBytes": 66736128,
+      "serverCpuPercent": 2.4053553571781556,
+      "serverRssBytes": 77455360,
+      "resourceScope": "separate backend child CPU/RSS plus client/producer driver; PostgreSQL/Redis host usage excluded"
+    },
+    {
+      "clients": 50,
+      "status": "PASS",
+      "deliveries": 6,
+      "expectedMessages": 300,
+      "receivedMessages": 300,
+      "missing": 0,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "latencyMs": {
+        "average": 44.31,
+        "p50": 38,
+        "p95": 88,
+        "p99": 89,
+        "max": 90
+      },
+      "durationMs": 6417,
+      "clientAndProducerProcessCpuPercent": 1.4648449294120058,
+      "initialClientRssBytes": 66813952,
+      "finalClientRssBytes": 67739648,
+      "serverCpuPercent": 2.664771094994181,
+      "serverRssBytes": 78344192,
+      "resourceScope": "separate backend child CPU/RSS plus client/producer driver; PostgreSQL/Redis host usage excluded"
+    },
+    {
+      "clients": 100,
+      "status": "PASS",
+      "deliveries": 6,
+      "expectedMessages": 600,
+      "receivedMessages": 600,
+      "missing": 0,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "latencyMs": {
+        "average": 54.935,
+        "p50": 35,
+        "p95": 113,
+        "p99": 115,
+        "max": 115
+      },
+      "durationMs": 6533,
+      "clientAndProducerProcessCpuPercent": 1.194010165343313,
+      "initialClientRssBytes": 67739648,
+      "finalClientRssBytes": 70451200,
+      "serverCpuPercent": 3.107487994419135,
+      "serverRssBytes": 81162240,
+      "resourceScope": "separate backend child CPU/RSS plus client/producer driver; PostgreSQL/Redis host usage excluded"
+    },
+    {
+      "clients": 200,
+      "status": "PASS",
+      "deliveries": 6,
+      "expectedMessages": 1200,
+      "receivedMessages": 1200,
+      "missing": 0,
+      "duplicates": 0,
+      "outOfOrder": 0,
+      "latencyMs": {
+        "average": 49.251666666666665,
+        "p50": 46,
+        "p95": 115,
+        "p99": 118,
+        "max": 118
+      },
+      "durationMs": 6541,
+      "clientAndProducerProcessCpuPercent": 2.385005069511737,
+      "initialClientRssBytes": 70451200,
+      "finalClientRssBytes": 76128256,
+      "serverCpuPercent": 5.733185263249367,
+      "serverRssBytes": 88039424,
+      "resourceScope": "separate backend child CPU/RSS plus client/producer driver; PostgreSQL/Redis host usage excluded"
+    }
+  ],
+  "independentScoring": {
+    "deliveries": 90,
+    "innings": 3
+  },
+  "persistence": {
+    "users": 1,
+    "balls": 90,
+    "predictions": 1,
+    "scored": 1,
+    "chat": 1,
+    "duplicateScoring": false
+  },
+  "passed": 24,
+  "failed": 0,
+  "blocked": 0,
+  "status": "PASS",
+  "finishedAt": "2026-12-26T11:44:31.192Z"
+}

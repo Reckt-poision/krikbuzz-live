@@ -1,0 +1,19 @@
+{
+  "phase": "baseline",
+  "group": "browser",
+  "results": [
+    {
+      "id": "browser",
+      "group": "browser",
+      "status": "FAIL",
+      "exitCode": 1,
+      "startedAt": "2026-12-26T11:32:49.364Z",
+      "durationMs": 126276,
+      "tests": 25,
+      "passed": 24,
+      "failed": 1,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/browser.log"
+    }
+  ]
+}

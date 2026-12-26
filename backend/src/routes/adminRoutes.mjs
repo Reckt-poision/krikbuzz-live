@@ -18,21 +18,35 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
             (SELECT COUNT(*)::int FROM balls) AS deliveries,(SELECT COUNT(*)::int FROM predictions) AS predictions,
             (SELECT COUNT(*)::int FROM chat_messages) AS approved_messages,
             (SELECT COUNT(*)::int FROM ai_jobs WHERE status!='done') AS pending_ai_jobs`)).rows[0];
-        const row=(await db.query("SELECT m.public_id,m.last_seq,m.producer_heartbeat_at,m.last_ball_at,m.game_state,t1.name AS team1_name,t2.name AS team2_name FROM matches m JOIN teams t1 ON t1.id=m.team1_id JOIN teams t2 ON t2.id=m.team2_id WHERE m.public_id='demo'")).rows[0];
-        const demo=row?{public_id:row.public_id,last_seq:Number(row.last_seq),producer_heartbeat_at:row.producer_heartbeat_at,last_ball_at:row.last_ball_at,
-            producerHealthy:Boolean(row.producer_heartbeat_at&&Date.now()-new Date(row.producer_heartbeat_at).getTime()<6000),
-            team1:row.team1_name,team2:row.team2_name,innings:row.game_state?.displayInnings||1,cycle:row.game_state?.cycle||1,score:row.game_state?scoreSnapshot(row.game_state):null}:null;
+        const rows=(await db.query(`SELECT m.id,m.public_id,m.status,m.simulation_managed,m.simulation_enabled,m.last_seq,m.max_overs,m.venue,
+            m.producer_heartbeat_at,m.last_ball_at,m.game_state,t1.name AS team1_name,t2.name AS team2_name
+            FROM matches m JOIN teams t1 ON t1.id=m.team1_id JOIN teams t2 ON t2.id=m.team2_id
+            WHERE m.public_id='demo' OR (m.status='live' AND NOT m.is_test)
+            ORDER BY (m.public_id IS DISTINCT FROM 'demo') DESC,m.id DESC`)).rows;
+        const snapshot=row=>row?{id:row.id,public_id:row.public_id||String(row.id),status:row.status,simulation_managed:row.simulation_managed,
+            simulation_enabled:row.simulation_enabled,max_overs:row.max_overs,venue:row.venue,last_seq:Number(row.last_seq),
+            producer_heartbeat_at:row.producer_heartbeat_at,last_ball_at:row.last_ball_at,
+            producerHealthy:Boolean((!row.simulation_managed||row.simulation_enabled)&&row.producer_heartbeat_at&&Date.now()-new Date(row.producer_heartbeat_at).getTime()<6000),
+            team1:row.team1_name,team2:row.team2_name,innings:row.game_state?.displayInnings||1,cycle:row.game_state?.cycle||1,
+            target:row.game_state?.target??null,score:row.game_state?scoreSnapshot(row.game_state):null}:null;
+        const demo=snapshot(rows.find(row=>row.public_id==='demo'));
+        const rotation=(await db.query('SELECT enabled,max_overs,current_match_id,started_matches FROM match_rotation WHERE id=1')).rows[0];
+        const activeMatch=snapshot(rows.find(row=>row.public_id!=='demo')||(!rotation?.enabled?rows.find(row=>row.public_id==='demo'):null));
         const ai=(await db.query('SELECT GREATEST((SELECT MAX(created_at) FROM commentary),(SELECT MAX(created_at) FROM innings_summaries)) AS last_completed_at')).rows[0];
         const heartbeat=(await db.query("SELECT last_seen_at,completed_jobs,failed_attempts,last_error_code FROM worker_heartbeats WHERE kind='ai' ORDER BY last_seen_at DESC LIMIT 1")).rows[0];
         Object.assign(ai,{workerAlive:Boolean(heartbeat&&Date.now()-new Date(heartbeat.last_seen_at).getTime()<15000),heartbeatAt:heartbeat?.last_seen_at||null,
             completedJobs:heartbeat?.completed_jobs||0,failedAttempts:heartbeat?.failed_attempts||0,lastErrorCode:heartbeat?.last_error_code||null});
-        res.json({counts,demo,ai,database:'connected',...health(),errors:errors()});
+        res.json({counts,demo,activeMatch,rotation,ai,database:'connected',...health(),errors:errors()});
     }));
     router.get('/records',handle(async(req,res)=>{
         const [teams,players,matches,actions]=await Promise.all([
-            db.query('SELECT id,name,short_name FROM teams ORDER BY id'),
+            db.query(`SELECT id,name,short_name,
+                EXISTS(SELECT 1 FROM matches WHERE team1_id=teams.id OR team2_id=teams.id) AS has_fixtures,
+                EXISTS(SELECT 1 FROM matches m WHERE (m.team1_id=teams.id OR m.team2_id=teams.id)
+                    AND (m.status!='scheduled' OR m.simulation_managed OR EXISTS(SELECT 1 FROM innings WHERE match_id=m.id))) AS squad_locked
+                FROM teams ORDER BY id`),
             db.query('SELECT id,name,team_id,role FROM players ORDER BY id'),
-            db.query(`SELECT id,public_id,team1_id,team2_id,status,venue,is_test,max_overs,simulation_managed,simulation_enabled,last_seq,producer_heartbeat_at,
+            db.query(`SELECT id,public_id,team1_id,team2_id,status,venue,is_test,auto_generated,max_overs,simulation_managed,simulation_enabled,last_seq,producer_heartbeat_at,
                 (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team1_id) AS team1_players,
                 (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team2_id) AS team2_players FROM matches ORDER BY id DESC LIMIT 100`),
             db.query('SELECT a.id,a.action,a.target_id,a.created_at,u.name AS actor FROM admin_actions a JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 50')]);
@@ -99,19 +113,27 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[]}={}){
         });res.json({match});
     }));
     router.post('/demo/delivery',handle(async(req,res)=>{
+        if(!fields(req.body,['match_id'])||(req.body.match_id!==undefined&&!id(req.body.match_id)))return invalid(res);
         const queued=await inTransaction(db,async client=>{
-            const row=(await client.query("SELECT id,last_seq,producer_heartbeat_at,producer_heartbeat_at>clock_timestamp()-INTERVAL '6 seconds' AS healthy FROM matches WHERE public_id='demo' FOR UPDATE")).rows[0];
+            await client.query('SELECT pg_advisory_xact_lock(836243,1)');
+            const row=(await client.query(`SELECT id,public_id,simulation_managed,simulation_enabled,last_seq,
+                producer_heartbeat_at>clock_timestamp()-INTERVAL '6 seconds' AS healthy
+                FROM matches WHERE (public_id IS DISTINCT FROM 'demo' AND status='live' AND NOT is_test)
+                OR (public_id='demo' AND NOT EXISTS(SELECT 1 FROM match_rotation WHERE enabled))
+                ORDER BY (public_id IS DISTINCT FROM 'demo') DESC,id DESC LIMIT 1 FOR UPDATE`)).rows[0];
             if(!row)return null;
-            if(!row.healthy)return {unavailable:true};
+            if(req.body.match_id!==undefined&&Number(req.body.match_id)!==row.id)return {changed:true};
+            if(!row.healthy||(row.simulation_managed&&!row.simulation_enabled))return {unavailable:true};
             await client.query('UPDATE matches SET tick_requested=TRUE WHERE id=$1',[row.id]);
-            await audit(client,req,'request_demo_delivery',row.id);
-            return {requested:true,targetSeq:Number(row.last_seq)+1};
+            await audit(client,req,row.public_id==='demo'?'request_demo_delivery':'request_fixture_delivery',row.id);
+            return {requested:true,matchId:row.id,targetSeq:Number(row.last_seq)+1};
         });
-        if(!queued||queued.unavailable)return res.status(503).json({detail:'The demo producer is offline. Restore the simulator before requesting a delivery.',code:'DEMO_PRODUCER_UNAVAILABLE'});
+        if(queued?.changed)return res.status(409).json({detail:'The active match has changed. Refresh before requesting a delivery.',code:'ACTIVE_MATCH_CHANGED'});
+        if(!queued||queued.unavailable)return res.status(503).json({detail:'No running match simulator is available. Resume the active fixture or wait for the simulator to reconnect.',code:'DEMO_PRODUCER_UNAVAILABLE'});
         res.status(202).json(queued);
     }));
     router.get('/chat',handle(async(req,res)=>{
-        const messages=(await db.query(`SELECT c.id,c.user_id,c.match_id,c.text,c.created_at,u.name,
+        const messages=(await db.query(`SELECT c.id,c.user_id,c.match_id,c.text,c.created_at,u.name,u.role AS user_role,
             r.user_id IS NOT NULL AS restricted FROM chat_messages c JOIN users u ON u.id=c.user_id
             LEFT JOIN chat_restrictions r ON r.user_id=c.user_id ORDER BY c.id DESC LIMIT 100`)).rows;
         res.json({messages});

@@ -66,8 +66,14 @@ test('custom fixtures prepare squads, run independently, pause/resume, replay an
     const row=async matchId=>(await db.query('SELECT * FROM matches WHERE id=$1',[matchId])).rows[0];
     await until(async()=>Number((await row(id)).last_seq)>=2);
     assert.equal(Number((await row(second.body.match.id)).last_seq),0);
+    assert.equal((await request('admin/overview')).body.activeMatch.id,id,'Overview follows the same active custom match');
+    assert.equal((await request('admin/demo/delivery',{match_id:second.body.match.id})).status,409,'A stale dashboard must not advance another match');
+    const controlled=await request('admin/demo/delivery',{match_id:id});
+    assert.equal(controlled.status,202);assert.equal(controlled.body.matchId,id);
+    await until(async()=>Number((await row(id)).last_seq)>=controlled.body.targetSeq);
     assert.equal((await request(path,{action:'pause'})).status,200);
     const paused=Number((await row(id)).last_seq);await delay(1400);assert.equal(Number((await row(id)).last_seq),paused);
+    assert.equal((await request('admin/demo/delivery',{match_id:id})).status,503,'Paused fixtures cannot queue a hidden delivery');
     const pausedState=await row(id);
     assert.equal((await request(path,{action:'start'})).status,200);
     // Resumption writes no ball itself and must preserve its RNG/scoring state.

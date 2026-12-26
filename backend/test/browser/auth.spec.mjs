@@ -470,6 +470,56 @@ test('admin overview is server-protected and visible after administrator login',
 });
 
 
+test('admin management search, rotation settings, reviewed restrictions and activity export work',async({browser})=>{
+    test.setTimeout(60000);
+    const password='Admin management acceptance 123!';
+    await db.query("INSERT INTO users(username,name,email,password_hash,role) VALUES ('Management Admin','Management Admin','management-admin@example.test',$1,'admin')",[await hashPassword(password)]);
+    const fan=(await db.query("SELECT id FROM users WHERE email='browser0@example.test'")).rows[0];
+    const demo=(await db.query("SELECT id FROM matches WHERE public_id='demo'")).rows[0];
+    await db.query('INSERT INTO chat_messages(match_id,user_id,text) VALUES ($1,$2,$3)',[demo.id,fan.id,'Reviewed administration fixture message']);
+    const context=await browser.newContext({viewport:{width:1440,height:1000}});
+    try{
+        const page=await context.newPage();await page.goto(origin+'/admin');
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('management-admin@example.test');await page.getByLabel('Password',{exact:true}).fill(password);
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByRole('button',{name:'Teams & players',exact:true}).click();
+        await page.getByRole('searchbox',{name:'Search teams'}).fill('Delhi');
+        await expect(page.locator('.admin-roster')).toHaveCount(1);await expect(page.locator('.admin-roster')).toContainText('Delhi Capitals');
+        await page.getByRole('button',{name:'Fixtures',exact:true}).click();
+        await page.getByLabel('Default overs per rotating innings').fill('6');
+        const saved=page.waitForResponse(r=>r.url().endsWith('/admin/rotation')&&r.request().method()==='PUT');
+        await page.getByRole('button',{name:'Save settings',exact:true}).click();expect((await(await saved).json()).rotation.max_overs).toBe(6);
+        await page.getByRole('button',{name:'Enable automatic rotation',exact:true}).click();
+        await expect(page.getByRole('button',{name:'Stop after current match',exact:true})).toBeVisible();
+        await page.getByRole('button',{name:'Stop after current match',exact:true}).click();await expect(page.getByRole('button',{name:'Enable automatic rotation',exact:true})).toBeVisible();
+        await page.getByRole('combobox',{name:'Fixture status',exact:true}).selectOption('completed');
+        await expect(page.locator('.admin-fixture-list>li')).toHaveCount(0);
+        await page.getByLabel('Show archived demo and test fixtures').check();await page.getByRole('combobox',{name:'Fixture status',exact:true}).selectOption('all');
+        await expect(page.locator('.admin-fixture-list')).toContainText('Protected demo');
+        await page.getByRole('button',{name:'Moderation',exact:true}).click();
+        await page.getByRole('searchbox',{name:'Search chat'}).fill('Reviewed administration fixture');
+        const message=page.locator('.admin-chat-list>li');await expect(message).toHaveCount(1);
+        await message.getByRole('button',{name:`Restrict chat for fan ${fan.id}`,exact:true}).click();
+        await page.getByLabel('Review reason').fill('Reviewed restriction in isolated acceptance fixture');
+        await page.getByRole('button',{name:'Confirm restriction',exact:true}).click();await expect(message).toContainText('Chat restricted');
+        expect((await db.query('SELECT user_id FROM chat_restrictions WHERE user_id=$1',[fan.id])).rowCount).toBe(1);
+        await message.getByRole('button',{name:`Restore chat for fan ${fan.id}`,exact:true}).click();await page.getByLabel('Review reason').fill('Reviewed restoration in isolated acceptance fixture');
+        await page.getByRole('button',{name:'Confirm restoration',exact:true}).click();await expect(message).toContainText('Chat permitted');
+        expect((await db.query('SELECT user_id FROM chat_restrictions WHERE user_id=$1',[fan.id])).rowCount).toBe(0);
+        await page.getByRole('button',{name:'Activity log',exact:true}).click();await page.getByRole('searchbox',{name:'Search activity'}).fill('Management Admin');
+        const downloadReady=page.waitForEvent('download');await page.getByRole('button',{name:'Export activity CSV',exact:true}).click();
+        const download=await downloadReady;expect(download.suggestedFilename()).toBe('krikbuzz-admin-activity.csv');
+        const {readFile}=await import('node:fs/promises');const csv=await readFile(await download.path(),'utf8');
+        expect(csv).toContain('"Time","Administrator","Action","Record"');expect(csv).toContain('restore_chat');expect(csv).not.toContain('password_hash');
+        for(const tab of ['Teams & players','Fixtures','Moderation','Activity log']){
+            await page.getByRole('button',{name:tab,exact:true}).click();await expect(page.locator('.admin-management .admin-card').first()).toBeVisible();
+            for(const width of [320,375,768,1440]){await page.setViewportSize({width,height:1000});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${tab} at ${width}`).toBe(true);}
+            await page.screenshot({path:test.info().outputPath(`admin-${tab.split(' ')[0]}.png`),fullPage:true});
+        }
+    }finally{await context.close();}
+});
+
 test('admin-created fixtures appear to an existing fan and support simulation controls',async({browser})=>{
     test.setTimeout(60000);
     const password='Fixture simulation acceptance 123!';

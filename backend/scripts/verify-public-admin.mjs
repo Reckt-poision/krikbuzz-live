@@ -25,9 +25,10 @@ try{
     const queued=await response.json();
     if(!Number.isSafeInteger(queued.targetSeq))throw new Error('PUBLIC_DELIVERY_ACK_INVALID');
     report.acknowledgedSeq=queued.targetSeq;
+    report.matchId=queued.matchId;
     await expect(page.getByRole('status').filter({hasText:`Delivery #${queued.targetSeq} committed.`})).toBeVisible({timeout:15000});
     report.confirmedInDashboard=true;
-    const stored=await page.request.get(`${origin}/api/matches/demo/balls?since=${queued.targetSeq-1}&limit=200`);
+    const stored=await page.request.get(`${origin}/api/matches/${queued.matchId||'demo'}/balls?since=${queued.targetSeq-1}&limit=200`);
     report.persistedBall=stored.ok()&&(await stored.json()).balls.some(ball=>ball.seq===queued.targetSeq);
     report.mobileWidths=[];
     for(const width of [320,375,390,430,768,1024,1440]){
@@ -38,12 +39,47 @@ try{
     await page.screenshot({path:fileURLToPath(new URL('../load-results/final-public-admin-refined-desktop.png',import.meta.url)),fullPage:true});
     await page.setViewportSize({width:375,height:812});
     await page.screenshot({path:fileURLToPath(new URL('../load-results/final-public-admin-refined-mobile.png',import.meta.url)),fullPage:true});
+    report.sections=[];
+    for(const section of ['Teams & players','Fixtures','Moderation','Activity log']){
+        await page.getByRole('button',{name:section,exact:true}).click();
+        await expect(page.locator('.admin-management .admin-card').first()).toBeVisible();
+        if(section==='Teams & players'){
+            await expect(page.getByRole('group',{name:'Create team',exact:true})).toBeVisible();
+            await expect(page.getByRole('button',{name:'Add player',exact:true})).toBeVisible();
+            await page.getByRole('searchbox',{name:'Search teams'}).fill('Delhi');
+            await expect(page.locator('.admin-roster').first()).toContainText('Delhi');
+        }
+        if(section==='Fixtures'){
+            await expect(page.getByRole('button',{name:'Save settings',exact:true})).toBeVisible();
+            await expect(page.getByRole('button',{name:'Create fixture',exact:true})).toBeVisible();
+            await page.getByRole('searchbox',{name:'Search fixtures'}).fill('NO_SUCH_FIXTURE_ACCEPTANCE');
+            await expect(page.locator('.admin-fixture-list>li')).toHaveCount(0);
+            await page.getByRole('searchbox',{name:'Search fixtures'}).fill('');
+            await expect(page.locator('.admin-fixture-list>li').first()).toBeVisible();
+            await page.getByRole('button',{name:/^View innings for fixture/}).first().click();
+            const details=page.getByRole('region',{name:'Selected fixture innings'});
+            await expect(details).toBeVisible();
+            await details.getByRole('button',{name:/^Innings \d/}).first().click();
+            await expect(details.getByRole('table',{name:'Player figures'})).toBeVisible();report.fixtureInspection=true;
+        }
+        if(section==='Activity log'){
+            const downloaded=page.waitForEvent('download');
+            await page.getByRole('button',{name:'Export activity CSV',exact:true}).click();
+            const download=await downloaded;report.auditExport=download.suggestedFilename()==='krikbuzz-admin-activity.csv';
+        }
+        for(const width of [320,375,768,1440]){
+            await page.setViewportSize({width,height:1000});
+            if(!await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))throw new Error('PUBLIC_MANAGEMENT_OVERFLOW');
+        }
+        report.sections.push(section);
+    }
+    report.darkTheme=await page.locator('.admin-card').first().evaluate(element=>getComputedStyle(element).backgroundColor==='rgb(18, 31, 48)');
     for(const name of ['Teams & players','Fixtures','Moderation','Activity log']){
         await page.getByRole('button',{name,exact:true}).click();
         await expect(page.locator('.admin-management .admin-card')).toBeVisible();
     }
     report.managementTabsVisible=true;report.runtimeErrors=runtimeErrors;
-    report.status=report.persistedBall&&report.confirmedInDashboard&&runtimeErrors===0?'PASSED':'FAILED';
+    report.status=report.persistedBall&&report.confirmedInDashboard&&report.fixtureInspection&&report.auditExport&&report.darkTheme&&runtimeErrors===0?'PASSED':'FAILED';
     if(report.status!=='PASSED')process.exitCode=1;
 }catch(error){report.status='FAILED';report.category=/^[A-Z0-9_]+$/.test(error.message)?error.message:error.name;process.exitCode=1;}
 finally{

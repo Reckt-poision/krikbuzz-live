@@ -52,9 +52,14 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[],aiStatu
                     AND (m.status!='scheduled' OR m.simulation_managed OR EXISTS(SELECT 1 FROM innings WHERE match_id=m.id))) AS squad_locked
                 FROM teams ORDER BY id`),
             db.query('SELECT id,name,team_id,role FROM players ORDER BY id'),
-            db.query(`SELECT id,public_id,team1_id,team2_id,status,venue,is_test,auto_generated,max_overs,simulation_managed,simulation_enabled,last_seq,producer_heartbeat_at,
+            db.query(`SELECT id,public_id,team1_id,team2_id,status,venue,is_test,auto_generated,max_overs,simulation_managed,simulation_enabled,simulation_queued_at,last_seq,producer_heartbeat_at,
+                CASE WHEN simulation_queued_at IS NOT NULL AND status='scheduled' THEN
+                    (SELECT COUNT(*)::int FROM matches q WHERE q.simulation_queued_at IS NOT NULL AND q.status='scheduled'
+                        AND NOT q.is_test AND q.public_id IS DISTINCT FROM 'demo'
+                        AND (q.simulation_queued_at,q.id)<=(matches.simulation_queued_at,matches.id)) END AS simulation_queue_position,
                 (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team1_id) AS team1_players,
-                (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team2_id) AS team2_players FROM matches ORDER BY id DESC LIMIT 100`),
+                (SELECT COUNT(*)::int FROM players WHERE team_id=matches.team2_id) AS team2_players FROM matches
+                ORDER BY CASE status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END,simulation_queued_at NULLS LAST,id DESC LIMIT 100`),
             db.query('SELECT a.id,a.action,a.target_id,a.created_at,u.name AS actor FROM admin_actions a JOIN users u ON u.id=a.actor_id ORDER BY a.id DESC LIMIT 50')]);
         const rotation=(await db.query('SELECT enabled,max_overs,current_match_id,started_matches FROM match_rotation WHERE id=1')).rows[0];
         res.json({teams:teams.rows,players:players.rows,matches:matches.rows,actions:actions.rows,rotation});
@@ -112,7 +117,7 @@ export function createAdminRouter(db,auth,{health=()=>({}),errors=()=>[],aiStatu
         });if(!match)return conflict(res);res.json({match});
     }));
     router.post('/fixtures/:id/simulation',handle(async(req,res)=>{
-        if(!id(req.params.id)||!fields(req.body,['action'])||!['start','pause','prepare'].includes(req.body?.action))return invalid(res);
+        if(!id(req.params.id)||!fields(req.body,['action'])||!['start','pause','prepare','queue','unqueue'].includes(req.body?.action))return invalid(res);
         const match=await inTransaction(db,async client=>{
             const result=await controlFixtureSimulation(client,Number(req.params.id),req.body.action);
             await audit(client,req,`${req.body.action}_fixture_simulation`,req.params.id);return result;

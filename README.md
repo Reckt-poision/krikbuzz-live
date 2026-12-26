@@ -87,6 +87,12 @@ npm --prefix backend run test:smoke
 
 Regular tests exercise the HTTP layer, real Argon2id/JWT libraries, pure scoring and browser cursor/reconnect logic. They do not require PostgreSQL. The baseline schema check rolls back its fixtures. Integration tests create unique schemas, exercise real transactions, 50 WebSocket clients, concurrent replay, reconnect, notification loss, backpressure and hub restart, then remove their data. Set `REDIS_TEST_URL` to run the additional real Redis test; it uses unique channels and a TCP proxy to interrupt/recover subscriber connections without stopping or flushing Redis. That test is skipped when the variable is absent. CI supplies PostgreSQL and Redis; hosted core checks and a fresh production-image container stack pass. See [hosted CI evidence](docs/phase8-ci.md). The smoke command starts temporary API/Vite processes and verifies proxied replay/ready without starting the simulator.
 
+## Custom fixture simulations
+
+In **Admin dashboard ? Fixtures**, prepare squads only when players are missing. A ready fixture offers **Start simulation** when the pitch is free, or **Queue next** while another fixture is live. Next-up requests persist in order, take priority over random rotation and start automatically after the current match, even with rotation off. A paused current match must be resumed before the queue can advance. **Cancel queue** removes the priority request; automatic rotation can still select that upcoming fixture later.
+
+Once play starts, fans see the match and score in Match Centre. Pause/resume preserves committed deliveries and the saved simulation state.
+
 ## Administrator access and credentials
 
 Open the production [admin dashboard](https://krikbuzz-live-arena.vercel.app/admin) and sign in with the existing cloud administrator account.

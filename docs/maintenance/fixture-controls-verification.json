@@ -1,0 +1,52 @@
+{
+  "at": "2026-12-26T20:58:36.725Z",
+  "feature": "Custom fixture next-up controls",
+  "status": "LOCAL_VERIFIED",
+  "changes": [
+    "Durable FIFO queue with queue/cancel actions",
+    "Immediate start when idle; one custom live fixture retained",
+    "Manual selections precede random rotation and survive worker restart with rotation disabled",
+    "Paused matches and completed scorecards preserved",
+    "Ready squads, queue position, pending states and responsive controls",
+    "Live/upcoming fixtures retained ahead of newer archived results"
+  ],
+  "migration": "016_fixture_simulation_queue.sql",
+  "localMigrationApplied": true,
+  "validation": {
+    "unit": {
+      "passed": 67,
+      "failed": 0
+    },
+    "integration": {
+      "passed": 5,
+      "failed": 0,
+      "isolatedPostgresSchemas": true
+    },
+    "browser": {
+      "passed": 4,
+      "failed": 0,
+      "cases": [
+        "Admin overview authorization",
+        "Management search, rotation, restrictions, export",
+        "Fan visibility, squads, simulation and scorecards",
+        "Queue, cancel, worker start, live fan scores, pause/resume"
+      ],
+      "queueViewports": [
+        320,
+        375,
+        1440
+      ],
+      "scopedAxeViolations": 0
+    },
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "production": {
+    "status": "PENDING_DEPLOYMENT"
+  },
+  "notes": [
+    "Testing did not create or queue owner production fixtures.",
+    "A cancelled priority request may still be chosen by enabled automatic rotation.",
+    "A paused current fixture must resume and finish before queued matches start."
+  ]
+}

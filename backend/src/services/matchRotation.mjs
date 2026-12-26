@@ -7,8 +7,16 @@ export async function advanceMatchRotation(db){
         // Same lock order as manual controls. Safe across daemon instances/restarts.
         await client.query('SELECT pg_advisory_xact_lock(836243,1)');
         const rotation=(await client.query('SELECT * FROM match_rotation WHERE id=1 FOR UPDATE')).rows[0];
-        if(!rotation?.enabled)return null;
+        const requested=(await client.query(`SELECT id FROM matches WHERE simulation_queued_at IS NOT NULL
+            AND status='scheduled' AND NOT is_test AND public_id IS DISTINCT FROM 'demo'
+            ORDER BY simulation_queued_at,id LIMIT 1`)).rows[0];
+        if(!rotation?.enabled&&!requested)return null;
         if((await client.query("SELECT id FROM matches WHERE public_id IS DISTINCT FROM 'demo' AND NOT is_test AND status='live' LIMIT 1")).rowCount)return null;
+        if(requested){
+            await controlFixtureSimulation(client,requested.id,'start');
+            await client.query('UPDATE match_rotation SET current_match_id=$1,started_matches=started_matches+1,updated_at=clock_timestamp() WHERE id=1',[requested.id]);
+            return requested.id;
+        }
         const teams=(await client.query(`SELECT t.id FROM teams t WHERE
             (SELECT COUNT(*) FROM players WHERE team_id=t.id)>=11
             AND t.name NOT ILIKE 'Verification %' AND t.name NOT ILIKE 'Acceptance %'

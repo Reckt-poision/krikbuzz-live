@@ -12,6 +12,7 @@ import { openProducer } from "../../src/services/demoProducer.mjs";
 import { externalTestConfig } from "../../src/config/externalTests.mjs";
 import { hashPassword } from "../../src/auth/security.mjs";
 import { matchFacts } from '../../src/services/matchFacts.mjs';
+import {controlFixtureSimulation} from '../../src/services/fixtureSimulation.mjs';
 import AxeBuilder from '@axe-core/playwright';
 import {mkdirSync,writeFileSync} from 'node:fs';
 
@@ -823,4 +824,50 @@ test('failed browser push setup shows recovery and in-app alerts receive only fu
         await region.getByRole('button',{name:'Disable in-app wicket alerts',exact:true}).click();
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }finally{await owner.close();await context.close();}
+});
+
+
+test('next-up fixture controls queue, cancel and start automatically without rotation',async({browser})=>{
+    test.setTimeout(60000);
+    const password='Queue operator acceptance 123!';
+    await db.query("INSERT INTO users(username,name,email,password_hash,role) VALUES ('Queue operator','Queue operator','queue-operator@example.test',$1,'admin')",[await hashPassword(password)]);
+    const teams=(await db.query("SELECT team1_id,team2_id FROM matches WHERE public_id='demo'")).rows[0];
+    const ids=[];
+    for(const venue of ['Paused current fixture','Next-up chosen fixture'])ids.push((await db.query('INSERT INTO matches(team1_id,team2_id,max_overs,venue) VALUES ($1,$2,1,$3) RETURNING id',[teams.team1_id,teams.team2_id,venue])).rows[0].id);
+    const [current,next]=ids;
+    await inTransaction(db,async client=>{await controlFixtureSimulation(client,current,'start');await controlFixtureSimulation(client,current,'pause');});
+    const admin=await browser.newContext({viewport:{width:375,height:900}}),fans=await browser.newContext();let worker;
+    try{
+        const fan=await fans.newPage();await fan.goto(origin);
+        const page=await admin.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.name));await page.goto(origin+'/admin');
+        await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('queue-operator@example.test');await page.getByLabel('Password',{exact:true}).fill(password);
+        await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('button',{name:'Fixtures',exact:true}).click();
+        const controls=page.getByLabel(`Simulation controls for fixture ${next}`);
+        await expect(controls.getByText('Squads ready',{exact:true})).toBeVisible();await expect(controls.getByRole('button',{name:'Prepare simulation squads',exact:true})).toHaveCount(0);
+        await expect(controls.getByRole('button',{name:'Queue next',exact:true})).toBeEnabled();
+        let releaseQueue,holdQueue=true;const queueGate=new Promise(resolve=>{releaseQueue=resolve;});
+        await page.route(`**/api/admin/fixtures/${next}/simulation`,async route=>{if(holdQueue){holdQueue=false;await queueGate;}await route.continue();});
+        await controls.getByRole('button',{name:'Queue next',exact:true}).click();
+        try{await expect(controls.getByRole('button',{name:/^Updating fixture/})).toBeDisabled();}finally{releaseQueue();}
+        await expect(controls.getByText('Queued #1',{exact:true})).toBeVisible();
+        expect((await db.query('SELECT simulation_queued_at FROM matches WHERE id=$1',[next])).rows[0].simulation_queued_at).not.toBeNull();
+        expect((await db.query('SELECT enabled FROM match_rotation')).rows[0].enabled).toBe(false);
+        for(const width of [320,375,1440]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+        const axe=await new AxeBuilder({page}).include('.admin-fixture-controls').withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(axe.violations).toEqual([]);
+        await page.screenshot({path:test.info().outputPath('next-up-queued.png'),fullPage:true});
+        await controls.getByRole('button',{name:'Cancel queue',exact:true}).click();await expect(controls.getByRole('button',{name:'Queue next',exact:true})).toBeEnabled();
+        expect((await db.query('SELECT simulation_queued_at FROM matches WHERE id=$1',[next])).rows[0].simulation_queued_at).toBeNull();
+        await controls.getByRole('button',{name:'Queue next',exact:true}).click();await expect(controls.getByText('Queued #1',{exact:true})).toBeVisible();
+        await inTransaction(db,client=>controlFixtureSimulation(client,current,'start'));
+        const owner=await openProducer(db,current);expect(Boolean(owner)).toBe(true);
+        try{let steps=0;while((await db.query('SELECT status FROM matches WHERE id=$1',[current])).rows[0].status!=='completed'){expect(++steps).toBeLessThan(100);await owner.step();}}finally{await owner.close();}
+        worker=spawn(process.execPath,[fileURLToPath(new URL('../../src/workers/simulator.mjs',import.meta.url))],{windowsHide:true,stdio:'ignore',env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,SIMULATOR_INTERVAL_MS:'1000'}});
+        await expect(controls.getByRole('button',{name:'Pause simulation',exact:true})).toBeVisible({timeout:15000});
+        const card=fan.locator(`[data-match-id="${next}"]`);await expect(card).toContainText('LIVE MATCH');await expect(card.locator('.card-score')).toContainText(/\d+\/\d+/);
+        await controls.getByRole('button',{name:'Pause simulation',exact:true}).click();await expect(controls.getByRole('button',{name:'Resume simulation',exact:true})).toBeVisible();
+        const paused=Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[next])).rows[0].last_seq);await delay(1400);expect(Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[next])).rows[0].last_seq)).toBe(paused);
+        await controls.getByRole('button',{name:'Resume simulation',exact:true}).click();await expect.poll(async()=>Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[next])).rows[0].last_seq)).toBeGreaterThan(paused);
+        expect(errors).toEqual([]);
+    }finally{if(worker?.exitCode===null){const ended=once(worker,'exit');worker.kill();await ended;}await db.query('UPDATE matches SET is_test=TRUE,simulation_enabled=FALSE,simulation_queued_at=NULL WHERE id=ANY($1::int[])',[ids]);await admin.close();await fans.close();}
 });

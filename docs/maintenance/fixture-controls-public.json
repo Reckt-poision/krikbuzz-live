@@ -1,0 +1,32 @@
+{
+  "at": "2026-12-26T21:04:26.219Z",
+  "origin": "https://krikbuzz-live-arena.vercel.app",
+  "status": "PASS",
+  "applicationRecordWrites": false,
+  "homepageStatus": 200,
+  "fixtureControlsBundle": {
+    "queue": true,
+    "cancel": true,
+    "ready": true
+  },
+  "healthExact": true,
+  "adminLoginStatus": 200,
+  "recordsQueueFields": true,
+  "selectedFixture": {
+    "id": 423,
+    "status": "scheduled",
+    "ready": true,
+    "queued": false
+  },
+  "anonymousQueueStatus": 401,
+  "database": {
+    "migrationCount": 16,
+    "queueMigrationApplied": true
+  },
+  "websocket": {
+    "ready": true,
+    "replayBalls": 2,
+    "liveBalls": 5,
+    "orderErrors": 0
+  }
+}

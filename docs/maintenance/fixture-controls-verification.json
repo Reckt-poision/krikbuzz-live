@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-26T20:58:36.725Z",
+  "at": "2026-12-26T21:05:51.998Z",
   "feature": "Custom fixture next-up controls",
   "status": "LOCAL_VERIFIED",
   "changes": [
@@ -36,13 +36,52 @@
         375,
         1440
       ],
-      "scopedAxeViolations": 0
+      "scopedAxeViolations": 0,
+      "scopedAxeViewport": 1440
     },
     "lint": "PASS",
     "build": "PASS"
   },
   "production": {
-    "status": "PENDING_DEPLOYMENT"
+    "status": "VERIFIED",
+    "project": "krikbuzz-live-arena",
+    "projectId": "prj_ORpfX4WMCJKncGWfScEZQZ4kbMvj",
+    "previousTargetDeletedByOwner": true,
+    "database": {
+      "readOnlyVerified": true,
+      "matchesBeforeRestore": 429,
+      "migrationsBeforeRestore": 15
+    },
+    "url": "https://krikbuzz-live-arena.vercel.app",
+    "deploymentId": "dpl_HfaY2PLu8XtfJZjnUrg582vuJLPi",
+    "appCommit": "d5a5dbf",
+    "homepageStatus": 200,
+    "adminLoginStatus": 200,
+    "migrationCount": 16,
+    "queueMigrationApplied": true,
+    "fixture423": {
+      "status": "scheduled",
+      "ready": true,
+      "button": "Queue next",
+      "enabled": true
+    },
+    "readOnlyBrowser": {
+      "status": "PASS",
+      "widths": [
+        320,
+        375,
+        1440
+      ],
+      "overflow": false,
+      "runtimeErrors": 0
+    },
+    "liveProbe": {
+      "ready": true,
+      "replayBalls": 2,
+      "liveBalls": 5,
+      "orderErrors": 0
+    },
+    "initialLiveProbe": "Timed out; original failure retained in fixture-controls-public-initial.json. Subsequent diagnostic and exact recheck passed after all three daemons were observed ready. No cause claimed from that timing alone."
   },
   "notes": [
     "Testing did not create or queue owner production fixtures.",

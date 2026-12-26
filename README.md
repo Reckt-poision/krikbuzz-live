@@ -87,6 +87,25 @@ npm --prefix backend run test:smoke
 
 Regular tests exercise the HTTP layer, real Argon2id/JWT libraries, pure scoring and browser cursor/reconnect logic. They do not require PostgreSQL. The baseline schema check rolls back its fixtures. Integration tests create unique schemas, exercise real transactions, 50 WebSocket clients, concurrent replay, reconnect, notification loss, backpressure and hub restart, then remove their data. Set `REDIS_TEST_URL` to run the additional real Redis test; it uses unique channels and a TCP proxy to interrupt/recover subscriber connections without stopping or flushing Redis. That test is skipped when the variable is absent. CI supplies PostgreSQL and Redis; hosted core checks and a fresh production-image container stack pass. See [hosted CI evidence](docs/phase8-ci.md). The smoke command starts temporary API/Vite processes and verifies proxied replay/ready without starting the simulator.
 
+## Administrator access and credentials
+
+Open the production [admin dashboard](https://krikbuzz-live-plum.vercel.app/admin) and sign in with the existing cloud administrator account.
+
+| Login field | Where to find your value |
+| --- | --- |
+| Email | `email` in your local `.vercel/admin-access.json` |
+| Password | `password` in your local `.vercel/admin-access.json` |
+
+Open that private file in your local editor; it is ignored by Git and is not included in the repository. Actual administrator passwords are intentionally excluded from this README. Share access with hackathon judges privately rather than publishing the credentials.
+
+The cloud account belongs to the deployed database. To create a separate administrator for your local database on Windows, run:
+
+```sh
+npm --prefix backend run configure:admin
+```
+
+Then sign in at `http://localhost:5173/admin` with the credentials you chose. Public signup creates fan accounts only; administrator permissions are enforced on the server. See [security setup](docs/security.md) for details.
+
 ## Accounts
 
 Use **Sign in → Create an account** in the navbar. Signup always creates a fan; refresh signs you out because tokens stay in memory. Tokens expire after at most 60 minutes. Authenticated fan/admin identities are available at `GET /api/auth/me`. Public scorecards and WebSocket reads remain anonymous.

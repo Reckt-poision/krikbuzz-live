@@ -1,0 +1,19 @@
+{
+  "status": "PASSED",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "commit": "a074de7",
+  "startedAt": "2026-12-26T06:49:04.301Z",
+  "firstMatchId": "39",
+  "featuredTeamsMatch": true,
+  "teamScoresVisible": true,
+  "playerFiguresVisible": true,
+  "fanFeaturesScoped": true,
+  "fixedDemoPaused": true,
+  "activeFixtureProgressed": true,
+  "stage": "FINISHED",
+  "nextMatchId": "40",
+  "dashboardFollowsSuccessor": true,
+  "mobileNoOverflow": true,
+  "noRuntimeErrors": true,
+  "finishedAt": "2026-12-26T06:50:56.714Z"
+}

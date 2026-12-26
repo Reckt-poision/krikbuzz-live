@@ -10,6 +10,16 @@ Voice Ask requests microphone access after **Record question**. Choose **Stop re
 
 The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. Phase 7 responsive UI and browser acceptance also pass locally. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
+## Current hosted setup
+
+- **Live app:** https://krikbuzz-live-arena.vercel.app
+- **Admin dashboard:** https://krikbuzz-live-arena.vercel.app/admin
+- **Production database:** the existing Neon PostgreSQL database, connected through the sensitive Vercel variable `DATABASE_URL_UNPOOLED` with verified TLS. The restored deployment preserves its records and has all 16 migrations applied.
+- **Vercel account:** the owner-selected `hacthon1` scope, project `krikbuzz-live-arena`. Neon is connected directly through environment configuration; a Vercel Storage integration listing is not required for this connection.
+- **Local development:** `backend/.env` retains the separate native PostgreSQL configuration. Cloud restoration does not replace that local database.
+
+See [deployment verification](docs/maintenance/fixture-controls-verification.json) for the restored site's admin, fixture controls, schema and live-stream checks. GitHub automatic deployments require a GitHub Login Connection on the new Vercel account; the current deployment was published directly with Vercel CLI. Connection strings, API keys and signing secrets remain outside Git.
+
 ## Native development
 
 Use Node.js 24 and a reachable PostgreSQL database. Install locked dependencies:
@@ -174,4 +184,4 @@ The protected dashboard at `/admin` includes operational data, unused team/playe
 
 Administrator setup on Windows: `npm --prefix backend run configure:admin`, then sign in at `/admin`. Generate private VAPID keys once with `npm --prefix backend run configure:push`. See [architecture](docs/architecture.md), [security](docs/security.md), [deployment](docs/deployment.md), [performance](docs/performance-report.md) and the [demo script](docs/demo-walkthrough.md).
 
-Current public URL: **https://krikbuzz-live-arena.vercel.app**. Cloud admin access is documented in [security setup](docs/security.md); its private credentials file is `.vercel/admin-access.json`. Do not paste that file into chat. Gemini currently has a verified exhausted daily quota. The replacement Vercel project runs under the owner-selected hacthon account; see [migration verification](docs/maintenance/new-account-http-verification.json) and [the current audit](docs/final-audit.md).
+Current public URL: **https://krikbuzz-live-arena.vercel.app**. Cloud admin access is documented in [security setup](docs/security.md); its private credentials file is `.vercel/admin-access.json`. Do not paste that file into chat. Gemini currently has a verified exhausted daily quota. The replacement Vercel project runs under the owner-selected hacthon account; see [restored deployment verification](docs/maintenance/fixture-controls-verification.json) and [the current audit](docs/final-audit.md).

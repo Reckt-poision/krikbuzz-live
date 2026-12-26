@@ -374,3 +374,17 @@ All 57 unit tests, focused real PostgreSQL Ask/commentary integration, lint and 
 ## Public friendly Ask acceptance
 
 Deployed bdc7d4e as dpl_FkJu6rd759hDPW5XrWKdRGr4ktvm. Public HTTP 200 checks passed for Hello, the owner's mixed greeting/getting-started wording, hello plus current score, and unsupported invented-result refusal. The mixed-statistics reply retained a stored snapshot sequence (33,809); greetings and app guidance had no match-statistic snapshot header. Real Gemini classified the feature-help and mixed-statistic requests. No open-ended model-generated match numbers were introduced. See final-friendly-ask-report.json.
+
+
+## Automatic random match rotation
+
+Added durable singleton rotation settings (migration 014) and a serialized scheduler in the existing simulator daemon. After active non-demo fixtures complete, it starts one random eligible scheduled fixture; when no ready fixtures remain, it creates a new random pairing from full regular squads, avoiding the previous pairing when at least three teams qualify. Verification/acceptance squads are excluded from automatic creation. Fresh starts use the randomized fixture seed. Explicit fixture overs are respected; otherwise the rotation default applies. Completed match records and results are preserved. Any live/paused non-demo fixture prevents rotation from bypassing manual control.
+
+Admin Fixtures exposes enable/stop-after-current controls and default overs; changes are role-protected and audited. Disabling rotation leaves the current match intact. Local PostgreSQL tests passed for queue priority, random next pairing, concurrent duplicate protection, paused/disabled behavior, completion preservation and an independent restarted worker creating/scoring the next fixture without viewers. Four related integration checks, admin browser regression, lint/build passed. Native database received only additive migration 014. Public rollout/owner-authorized activation follows 46e0d46.
+
+
+## Public automatic rotation acceptance
+
+Enabled automatic rotation on the existing Vercel deployment 46e0d46, with a five-over default. The queued owner fixture 2 completed naturally at sequence 63; its result remained intact. The scheduler then started fixture 14 with a different team pairing, committed at least 35 deliveries and displayed its live card to fans. No owner fixture was reset or deleted. Rotation remains enabled; Admin > Fixtures > Automatic match rotation can stop scheduling after the current match. See final-public-rotation-report.json.
+
+The initial observer stopped on a transient public read timeout; the retrying observer subsequently verified the original fixture and successor. Hosted CI identified three obsolete browser assertions after earlier presentation changes: the full leaderboard is now expandable, cleared chat errors are removed, and the navigation link is named Ask the match. Updated those assertions while preserving their behavior checks.

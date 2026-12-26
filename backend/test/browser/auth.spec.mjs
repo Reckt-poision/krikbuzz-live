@@ -172,6 +172,7 @@ test("two fans submit one prediction per over and see live settled leaderboard",
         const scores=(await db.query('SELECT u.name,p.points FROM predictions p JOIN users u ON u.id=p.user_id WHERE p.innings=$1 AND p.over_no=1 ORDER BY p.user_id',[state.innings])).rows;
         expect(scores.length).toBe(2);
         for(const page of pages) {
+            await page.getByText(/^View full leaderboard \(/).click();
             const board=page.getByRole('list',{name:'Live leaderboard'});
             await expect(board).toBeVisible();
             for(const score of scores) await expect(board.getByRole('listitem').filter({hasText:score.name})).toContainText(`${score.points} points`);
@@ -294,7 +295,7 @@ test('whole-page mobile layout, sticky score, navigation and modal focus work at
                 await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Predictions'}).click();
                 await expect(toggle).toHaveAttribute('aria-expanded','false');
             }
-            await page.getByRole('navigation',{name:'Match sections'}).getByRole('link',{name:'Ask',exact:true}).click();
+            await page.getByRole('navigation',{name:'Match sections'}).getByRole('link',{name:'Ask the match',exact:true}).click();
             expect((await page.getByRole('complementary',{name:'Current demo score'}).boundingBox()).y).toBe(0);
             const trigger=page.locator('.match-card .view-button').first();
             await trigger.click();const dialog=page.getByRole('dialog');await expect(dialog).toBeVisible();
@@ -322,7 +323,7 @@ test('loading and empty feeds, retry recovery and expired sessions remain unders
         release();await expect(page.getByText('No deliveries yet.')).toBeVisible();
         const chat=page.getByRole('region',{name:'Fan chat'});
         await expect(chat.getByRole('alert')).toContainText('history unavailable');
-        failChat=false;await expect(chat.getByRole('alert')).toHaveText('',{timeout:6000});await expect(chat).toContainText('No messages yet.');
+        failChat=false;await expect(chat.getByRole('alert')).toHaveCount(0,{timeout:6000});await expect(chat).toContainText('No messages yet.');
         await page.getByRole('button',{name:'Sign in',exact:true}).click();
         await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');
         await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();await expect(page.getByRole('button',{name:'Sign out'})).toBeVisible();

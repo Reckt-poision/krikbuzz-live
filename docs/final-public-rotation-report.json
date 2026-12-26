@@ -1,0 +1,27 @@
+{
+  "status": "PASSED",
+  "deployedCommit": "46e0d46",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "startedAt": "2026-12-26T05:57:27.955Z",
+  "enabledByOwnerRequest": true,
+  "settings": {
+    "enabled": true,
+    "max_overs": 5,
+    "current_match_id": 14,
+    "started_matches": 2
+  },
+  "stage": "FINISHED",
+  "firstMatchId": "2",
+  "firstMaxOvers": 5,
+  "firstSeq": 63,
+  "firstResultAvailable": true,
+  "firstWinner": 3,
+  "firstFinalSeq": 63,
+  "rotationStartedMatches": 2,
+  "nextMatchId": 14,
+  "nextSeq": 35,
+  "differentPair": true,
+  "completedResultPreserved": true,
+  "successorVisibleToFans": true,
+  "finishedAt": "2026-12-26T05:57:35.280Z"
+}

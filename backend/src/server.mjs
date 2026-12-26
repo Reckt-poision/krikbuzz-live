@@ -1,3 +1,7 @@
+import {createAdminRouter} from './routes/adminRoutes.mjs';
+import {createSummaryRouter} from './routes/summaryRoutes.mjs';
+import {createPushRouter} from './routes/pushRoutes.mjs';
+import {createVoiceRouter} from './routes/voiceRoutes.mjs';
 import pool from "./config/db.mjs";
 import { createHttpApp, installErrorHandlers } from "./http.mjs";
 import { createRealtimeHub } from "./services/realtime.mjs";
@@ -21,13 +25,20 @@ import { createDemoRouter } from "./routes/matchStateRoutes.mjs";
 import { createPredictionRouter } from "./routes/predictionRoutes.mjs";
 import { createChatRouter } from "./routes/chatRoutes.mjs";
 import { createGemini } from "./services/gemini.mjs";
+import {externalTestConfig} from './config/externalTests.mjs';
 import { createAskRouter } from "./routes/askRoutes.mjs";
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://127.0.0.1:5173")
     .split(",").map(origin => origin.trim()).filter(Boolean);
-const app = createHttpApp({ allowedOrigins, logger: entry => console.log(JSON.stringify(entry)) });
+const recentErrors=[];
+function operationalLog(entry){
+    const category=['redis_retry','redis_subscribe_retry','realtime_reconcile_retry'].includes(entry.event)?entry.event:entry.status>=500?'http_server_error':null;
+    if(category){recentErrors.push({category,at:new Date().toISOString()});if(recentErrors.length>20)recentErrors.shift();}
+    console.log(JSON.stringify(entry));
+}
+const app = createHttpApp({ allowedOrigins, logger: operationalLog });
 const auth = createAuth({ db: pool, tokens: createTokenService({
     secret: process.env.JWT_SECRET,
     issuer: process.env.JWT_ISSUER || "krikbuzz-live",
@@ -35,10 +46,25 @@ const auth = createAuth({ db: pool, tokens: createTokenService({
 }) });
 app.use("/api/auth", auth.router);
 app.use("/api/matches", createPredictionRouter(pool, auth));
+app.use('/api/matches',createSummaryRouter(pool));
+app.use('/api/matches',createPushRouter(pool,auth));
 let bus;
-const aiProvider=createGemini();
-app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));
-app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
+const aiProvider=createGemini({purpose:'interactive',onQuota:entry=>console.error(JSON.stringify({...entry,purpose:'interactive'}))});
+app.use('/api/voice',createVoiceRouter({provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
+app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider,onFailure:category=>console.error(JSON.stringify({event:'chat_ai_failure',category}))}));
+app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id),onFailure:category=>console.error(JSON.stringify({event:'ask_ai_failure',category}))}));
+function aiStatus(){const c=externalTestConfig();return {configured:Boolean(c.apiKey&&c.model),model:c.interactiveModel||c.model,rotationConfirmed:c.rotationConfirmed,cooldownMs:aiProvider.cooldownRemainingMs(),metrics:aiProvider.stats()};}
+async function aiCheck(userId){
+    const slot=await bus.takeChatSlot(`admin-ai:${userId}`);if(!slot.allowed)return {status:'busy',code:'AI_BUSY'};
+    const checks=[];
+    for(const kind of ['moderation','intent'])try{
+        const result=kind==='moderation'?await aiProvider.moderate('hi'):await aiProvider.json('Classify this question as score. Return the supplied intent enum only.',{question:'What is the current score?'},{type:'OBJECT',properties:{intent:{type:'STRING',enum:['score']}},required:['intent']});
+        if(kind==='moderation'?!result.allowed:result.intent!=='score')throw new Error('AI_INVALID_OUTPUT');
+        checks.push({kind,status:'ok'});
+    }catch(error){checks.push({kind,status:'unavailable',code:/^AI_[A-Z0-9_]+$/.test(error.message)?error.message:'AI_UNAVAILABLE'});}
+    return {status:checks.every(c=>c.status==='ok')?'ok':'unavailable',checks,...aiStatus()};
+}
+app.use('/api/admin',createAdminRouter(pool,auth,{health:()=>({redisReady:bus.ready(),connections:hub.metrics().activeConnections}),errors:()=>recentErrors,aiStatus,aiCheck}));
 app.use("/api", auth.guardWrites);
 app.use("/api/matches", createDemoRouter(pool));
 app.use("/api/teams", teamRouter);
@@ -54,10 +80,10 @@ const server = app.listen(port, () => {
     console.log(`Server running on port ${port}`);
 });
 
-bus = createRedisBus({ logger: entry => console.error(JSON.stringify(entry)) });
+bus = createRedisBus({ logger: operationalLog });
 const hub = createRealtimeHub({ server, db: pool, bus, allowedOrigins,
-    logger: entry => console.error(JSON.stringify(entry)) });
-app.get("/api/realtime", (req, res) => res.json({ ...hub.metrics(), redisReady: bus.ready() }));
+    logger: operationalLog });
+app.get("/api/realtime", (req, res) => res.set('Cache-Control','no-store').json({ ...hub.metrics(), redisReady: bus.ready(),serverTime:new Date().toISOString() }));
 
 let lastBall = undefined;
 
@@ -216,7 +242,7 @@ app.post("/api/simulator/start", async (req, res) => {
 
         // Find the match associated with this innings
         const inningsResult = await pool.query(
-            `SELECT i.match_id, m.public_id, m.status FROM innings i
+            `SELECT i.match_id, m.public_id, m.status, m.simulation_managed FROM innings i
              JOIN matches m ON m.id=i.match_id WHERE i.id = $1`,
             [inningsId]
         );
@@ -229,7 +255,7 @@ app.post("/api/simulator/start", async (req, res) => {
         }
 
         const matchId = inningsResult.rows[0].match_id;
-        if (inningsResult.rows[0].public_id === "demo" || inningsResult.rows[0].status === "completed") {
+        if (inningsResult.rows[0].public_id === "demo" || inningsResult.rows[0].simulation_managed || inningsResult.rows[0].status === "completed") {
             return res.status(409).json({
                 detail: "Completed matches cannot restart; the demo requires the Phase 2 controlled producer",
                 code: "SIMULATOR_UNAVAILABLE"

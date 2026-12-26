@@ -1,0 +1,104 @@
+{
+  "status": "VERIFIED local real Redis load",
+  "transport": "Real Redis + PostgreSQL",
+  "environment": "local isolated schema; not public deployment",
+  "clients": 50,
+  "newBalls": 100,
+  "targetIntervalMs": 2000,
+  "sameHostClock": true,
+  "timestampBasis": "stored occurredAt near commit",
+  "publishedEvents": 233,
+  "publishRetries": 0,
+  "aiRetries": 14,
+  "aiFailureCategories": {
+    "AI_UNGROUNDED_COMMENTARY": 13,
+    "AI_HTTP_429": 1
+  },
+  "aiBatches": 26,
+  "aiClaimedBatchSizes": [
+    1,
+    1,
+    1,
+    4,
+    5,
+    2,
+    4,
+    2,
+    10,
+    10,
+    10,
+    10,
+    8,
+    1,
+    5,
+    1,
+    5,
+    1,
+    1,
+    7,
+    10,
+    4,
+    4,
+    4,
+    1,
+    1
+  ],
+  "aiQuota": {
+    "event": "ai_provider_quota",
+    "retryAfterMs": 60000,
+    "limits": [
+      {
+        "metric": "generativelanguage.googleapis.com/generate_content_free_tier_requests",
+        "id": "GenerateRequestsPerMinutePerProjectPerModel-FreeTier",
+        "value": "15"
+      }
+    ]
+  },
+  "latencyMs": {
+    "samples": 4950,
+    "average": 62.5579797979798,
+    "p50": 56,
+    "p95": 112,
+    "p99": 128,
+    "max": 142
+  },
+  "maxInterBallGapMs": 2018,
+  "reconnectedClients": 10,
+  "reconnectionSessions": 10,
+  "maxCatchupMs": 12,
+  "exactClientDeliveries": 5000,
+  "expectedMessages": 5000,
+  "deliverySuccessPercent": 100,
+  "missingMessages": 0,
+  "duplicateMessages": 0,
+  "outOfOrder": 0,
+  "replayGapDeliveries": 5,
+  "hub": {
+    "connections": 60,
+    "sentBalls": 5000,
+    "replayedBalls": 50,
+    "recoveredBalls": 4950,
+    "reconciliations": 1889,
+    "slowDisconnects": 0,
+    "errors": 0,
+    "maxLiveCommitToSendMs": 142,
+    "instanceId": "b64dff32-3027-44f2-b30b-743fe02f48bb",
+    "activeConnections": 50,
+    "subscribedMatches": 1
+  },
+  "distinctModelSentences": 93,
+  "aiCommentary": 100,
+  "aiProvider": {
+    "requests": 27,
+    "attempts": 28,
+    "retries": 2,
+    "failures": 1,
+    "failureCodes": {
+      "AI_HTTP_429": 1
+    },
+    "active": 0,
+    "queued": 0
+  },
+  "publishedBalls": 100,
+  "finishedAt": "2026-12-26T12:06:48.810Z"
+}

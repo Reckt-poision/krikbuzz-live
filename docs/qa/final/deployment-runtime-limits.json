@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "meaning": "Authenticated read-only deployment inspection executed; not a realtime acceptance PASS",
+  "deploymentId": "dpl_AzDZV1jHuVAaus2msvfyWcb5LSYa",
+  "applicationRevision": "0ea0c4d",
+  "runtime": "container",
+  "memoryMb": 2048,
+  "invocationTimeoutSeconds": 300,
+  "fluidCompute": true,
+  "sources": ["vercel inspect --json", "authenticated GET /v9/projects for the linked project"],
+  "causality": "The configured duration and recorded 300-second invocation lifetimes do not establish the cause of the much earlier observed socket stall. No runtime-root-cause claim is made."
+}

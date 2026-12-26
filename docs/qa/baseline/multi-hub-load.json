@@ -1,0 +1,81 @@
+{
+  "status": "VERIFIED local real Redis load",
+  "transport": "Real Redis + PostgreSQL",
+  "environment": "local isolated schema; not public deployment",
+  "clients": 50,
+  "newBalls": 100,
+  "targetIntervalMs": 2000,
+  "sameHostClock": true,
+  "timestampBasis": "stored occurredAt near commit",
+  "hubProcessIds": [
+    22976,
+    26236
+  ],
+  "initialClientsPerHub": [
+    25,
+    25
+  ],
+  "singleProducerVerified": true,
+  "crossHubPredictionUniqueness": true,
+  "publishedEvents": 139,
+  "publishRetries": 0,
+  "crossProcessAiLeaseVerified": true,
+  "aiBoundary": "fake provider; not real AI acceptance",
+  "crossHubChatDeliveries": 250,
+  "crossHubChatRateLimitVerified": true,
+  "redisInterruption": true,
+  "redisInterruptedAtSeq": 45,
+  "redisRestoredAtSeq": 48,
+  "deliveriesDuringRedisInterruption": 3,
+  "restartedHubProcessId": 26312,
+  "latencyMs": {
+    "samples": 4895,
+    "p50": 56,
+    "p95": 110,
+    "p99": 115,
+    "max": 213
+  },
+  "maxInterBallGapMs": 2029,
+  "reconnectedClients": 25,
+  "reconnectionSessions": 35,
+  "maxCatchupMs": 185,
+  "exactClientDeliveries": 5000,
+  "finalHubs": [
+    {
+      "connections": 10,
+      "sentBalls": 380,
+      "replayedBalls": 30,
+      "recoveredBalls": 320,
+      "reconciliations": 665,
+      "slowDisconnects": 0,
+      "errors": 0,
+      "maxLiveCommitToSendMs": 113,
+      "instanceId": "1536ac55-5d13-4175-b3e1-a3bb03fdae11",
+      "activeConnections": 10,
+      "subscribedMatches": 1,
+      "notifications": 45,
+      "redisReady": true,
+      "pid": 26312
+    },
+    {
+      "connections": 50,
+      "sentBalls": 3995,
+      "replayedBalls": 75,
+      "recoveredBalls": 3165,
+      "reconciliations": 1888,
+      "slowDisconnects": 0,
+      "errors": 0,
+      "maxLiveCommitToSendMs": 210,
+      "instanceId": "aa22c6fe-d49e-42b5-8e1b-e9461b959ab4",
+      "activeConnections": 40,
+      "subscribedMatches": 1,
+      "notifications": 134,
+      "redisReady": true,
+      "pid": 26236
+    }
+  ],
+  "redisRecovered": true,
+  "crossHubLeaderboardVerified": true,
+  "publishedBalls": 100,
+  "finishedAt": "2026-12-26T11:32:15.987Z"
+}

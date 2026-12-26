@@ -1,0 +1,19 @@
+{
+  "phase": "baseline",
+  "group": "unit",
+  "results": [
+    {
+      "id": "unit-coverage",
+      "group": "unit",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T11:29:09.384Z",
+      "durationMs": 3911,
+      "tests": 63,
+      "passed": 63,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/unit-coverage.log"
+    }
+  ]
+}

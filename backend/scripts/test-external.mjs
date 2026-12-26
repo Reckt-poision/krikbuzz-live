@@ -12,6 +12,7 @@ try {
         throw new Error("backend/.env must not be tracked");
     }
     const config = externalTestConfig();
+    if(!config.rotationConfirmed)throw new Error('Missing configuration in ignored backend/.env: AI_KEY_ROTATION_CONFIRMED=true');
     const missing = [["REDIS_TEST_URL", config.redisUrl], ["LLM_API_KEY", config.apiKey], ["LLM_MODEL", config.model]]
         .filter(([, value]) => !value).map(([name]) => name);
     if (missing.length) throw new Error(`Missing configuration in ignored backend/.env: ${missing.join(", ")}`);

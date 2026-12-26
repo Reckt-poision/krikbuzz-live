@@ -1,0 +1,19 @@
+{
+  "phase": "baseline",
+  "group": "load",
+  "results": [
+    {
+      "id": "multi-hub-load",
+      "group": "load",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T11:28:51.878Z",
+      "durationMs": 204119,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/multi-hub-load.log"
+    }
+  ]
+}

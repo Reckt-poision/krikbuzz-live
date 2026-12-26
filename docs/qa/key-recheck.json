@@ -1,0 +1,52 @@
+{
+  "checkedAt": "2026-12-26T12:55:38.190Z",
+  "configurationPresent": {
+    "key": true,
+    "model": true,
+    "rotationConfirmed": true
+  },
+  "credentialsSource": "ignored backend/.env only",
+  "models": [
+    {
+      "purpose": "background",
+      "model": "gemini-3.1-flash-lite-preview",
+      "status": "PASS"
+    },
+    {
+      "purpose": "interactive",
+      "model": "gemini-3.1-flash-lite",
+      "status": "PASS"
+    }
+  ],
+  "status": "PASS",
+  "featureTests": {
+    "status": "PASS",
+    "tests": 3,
+    "passed": 3,
+    "failed": 0,
+    "groundedQuestions": 9,
+    "naturalCommentaryBalls": 30,
+    "summaryHighlights": 3,
+    "durationMs": 161059,
+    "log": "backend/load-results/qa/key-recheck-features.log"
+  },
+  "deployment": {
+    "status": "READY",
+    "id": "dpl_C99hhhUvEeGL1ptVWSwMPTw7Rjm1",
+    "origin": "https://krikbuzz-live-plum.vercel.app",
+    "credentialsSyncedSecurely": true
+  },
+  "publicHealth": "PASS",
+  "publicGemini": {
+    "status": "PASS",
+    "httpStatus": 200,
+    "operation": "stateless stored-match question",
+    "applicationRecordsModified": false,
+    "temporaryRateLimitSlotConsumed": true,
+    "snapshotSeq": 62327,
+    "grounded": true,
+    "responseShapeValid": true
+  },
+  "completedAt": "2026-12-26T13:01:23.054Z",
+  "releaseGateUnchanged": "Existing public WebSocket continuity issue remains open; no realtime fix claimed from credential replacement."
+}

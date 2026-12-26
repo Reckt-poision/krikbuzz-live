@@ -1,0 +1,79 @@
+{
+  "status": "VERIFIED local real Redis load",
+  "transport": "Real Redis + PostgreSQL",
+  "environment": "local isolated schema; not public deployment",
+  "clients": 50,
+  "newBalls": 100,
+  "targetIntervalMs": 2000,
+  "sameHostClock": true,
+  "timestampBasis": "stored occurredAt near commit",
+  "hubProcessIds": [
+    26792,
+    22224
+  ],
+  "initialClientsPerHub": [
+    25,
+    25
+  ],
+  "singleProducerVerified": true,
+  "crossHubPredictionUniqueness": true,
+  "publishedEvents": 139,
+  "publishRetries": 0,
+  "crossProcessAiLeaseVerified": true,
+  "aiBoundary": "fake provider; not real AI acceptance",
+  "crossHubChatDeliveries": 250,
+  "crossHubChatRateLimitVerified": true,
+  "redisInterruption": true,
+  "redisInterruptedAtSeq": 45,
+  "redisRestoredAtSeq": 48,
+  "deliveriesDuringRedisInterruption": 3,
+  "restartedHubProcessId": 26940,
+  "latencyMs": {
+    "samples": 4895,
+    "p50": 96,
+    "p95": 266,
+    "p99": 440,
+    "max": 444
+  },
+  "maxInterBallGapMs": 2069,
+  "reconnectedClients": 25,
+  "reconnectionSessions": 35,
+  "maxCatchupMs": 170,
+  "exactClientDeliveries": 5000,
+  "finalHubs": [
+    {
+      "connections": 10,
+      "sentBalls": 380,
+      "replayedBalls": 30,
+      "recoveredBalls": 90,
+      "reconciliations": 139,
+      "slowDisconnects": 0,
+      "errors": 0,
+      "maxLiveCommitToSendMs": 137,
+      "activeConnections": 10,
+      "subscribedMatches": 1,
+      "notifications": 46,
+      "redisReady": true,
+      "pid": 26940
+    },
+    {
+      "connections": 50,
+      "sentBalls": 3995,
+      "replayedBalls": 75,
+      "recoveredBalls": 795,
+      "reconciliations": 394,
+      "slowDisconnects": 0,
+      "errors": 0,
+      "maxLiveCommitToSendMs": 444,
+      "activeConnections": 40,
+      "subscribedMatches": 1,
+      "notifications": 135,
+      "redisReady": true,
+      "pid": 22224
+    }
+  ],
+  "redisRecovered": true,
+  "crossHubLeaderboardVerified": true,
+  "publishedBalls": 100,
+  "finishedAt": "2026-12-24T15:06:42.176Z"
+}

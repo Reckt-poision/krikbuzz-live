@@ -1,0 +1,48 @@
+{
+  "databaseClock": {
+    "offset": -425,
+    "uncertainty": 109
+  },
+  "stampDifferences": [
+    {
+      "seq": "61068",
+      "producer_to_db_ms": "2.377000"
+    },
+    {
+      "seq": "61067",
+      "producer_to_db_ms": "2.981000"
+    },
+    {
+      "seq": "61066",
+      "producer_to_db_ms": "2.570000"
+    },
+    {
+      "seq": "61065",
+      "producer_to_db_ms": "2.677000"
+    },
+    {
+      "seq": "61064",
+      "producer_to_db_ms": "2.284000"
+    },
+    {
+      "seq": "61063",
+      "producer_to_db_ms": "3.351000"
+    },
+    {
+      "seq": "61062",
+      "producer_to_db_ms": "2.476000"
+    },
+    {
+      "seq": "61061",
+      "producer_to_db_ms": "2.131000"
+    },
+    {
+      "seq": "61060",
+      "producer_to_db_ms": "2.043000"
+    },
+    {
+      "seq": "61059",
+      "producer_to_db_ms": "2.233000"
+    }
+  ]
+}

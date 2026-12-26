@@ -2,11 +2,54 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
-The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. Phase 7 responsive UI and browser acceptance also pass locally. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
+Run `npm run qa` for the supported audit suite and regenerated reports: [QA report](QA_REPORT.md), [test results](TEST_RESULTS.json), [bugs](BUG_REPORT.md), [performance](PERFORMANCE_REPORT.md) and [AI evaluation](AI_EVALUATION_REPORT.md). It includes actual PostgreSQL/Upstash/Gemini integration, browsers, two-hub load, isolated restart tests and read-only public checks. Real-provider tests intentionally pace requests against the shared project quota and take several minutes. Missing provider capacity remains a failed or blocked gate. See the immutable baseline in `docs/qa/baseline`; production user records are never used as write fixtures.
 
-Admin login: Open dashboard
-- Email: armanbaig998@gmail.com
-- Password: _Z0vWkmfUBDClJgk7Nm1mN1vgMWmsHpQATjJDS8ptGw
+Production builds include offline public scorecards and recent deliveries. Serve `frontend/dist` through the backend using `FRONTEND_DIST`; Vite development intentionally does not register a service worker. Supported browsers offer installation. Cached scores are clearly labelled and network actions wait for synchronization. See [offline acceptance and limitations](docs/final-offline-checkpoint.md).
+
+Voice Ask requests microphone access after **Record question**. Choose **Stop recording**, then **Transcribe recording** to explicitly send the bounded audio clip to Gemini. Review and correct the text, choose **Use transcript**, then submit the question. Audio remains in memory and is not saved by this app. Unsupported or permission-denied browsers retain text input. Physical microphone and phone acceptance remain separate device checks.
+
+The project preserves its existing React/Express stack. Current feature status and limitations are listed below; historical phase reports are retained as dated evidence. Implemented functionality does not imply every live provider or device gate currently passes.
+
+## Current hosted setup
+
+- **Live app:** [Open Krikbuzz Live Arena](https://krikbuzz-live-arena.vercel.app)
+- **Admin dashboard:** [Open the admin dashboard](https://krikbuzz-live-arena.vercel.app/admin)
+- **Production database:** the existing Neon PostgreSQL database, connected through the sensitive Vercel variable `DATABASE_URL_UNPOOLED` with verified TLS. The restored deployment preserves its records and has all 16 migrations applied.
+- **Vercel account:** the owner-selected `hacthon1` scope, project `krikbuzz-live-arena`. Neon is connected directly through environment configuration; a Vercel Storage integration listing is not required for this connection.
+- **Local development:** `backend/.env` retains the separate native PostgreSQL configuration. Cloud restoration does not replace that local database.
+
+See [deployment verification](docs/maintenance/fixture-controls-verification.json) for the restored site's admin, fixture controls, schema and live-stream checks. GitHub automatic deployments require a GitHub Login Connection on the new Vercel account; the current deployment was published directly with Vercel CLI. Connection strings, API keys and signing secrets remain outside Git.
+
+## Free-tier availability target
+
+The live-link target is **31 January 2027**. Automatic background AI is paused; chat and Ask remain available on demand. No paid service has been enabled. The current always-on Vercel workers do **not** fit a full January in the free worker allowance, so availability through that date is not yet established. The brief's allowed free hosts and cold-start rules are needed before selecting a compliant alternative. See [free-tier plan and presentation controls](docs/free-tier-availability-plan.md).
+
+## Submission documentation
+
+- [Submission checklist and blockers](SUBMISSION_CHECKLIST.md)
+- [Architecture, data model and trade-offs](ARCHITECTURE.md)
+- [AI usage log and provider status](AI_USAGE_LOG.md)
+- Environment templates: [backend](backend/.env.example), [frontend](frontend/.env.example), [Compose](.env.example). These contain placeholders, not production credentials.
+
+## Feature status
+
+| Feature | Latest evidence and current limitation |
+| --- | --- |
+| Auth and roles | Tested in unit, integration and browsers; restored public admin login passes. Server roles remain enforced. |
+| Live feed and scorecards | Stored legal-ball scoring and ordered history pass recorded tests. Fresh anonymous browsing shows an advancing demo. |
+| WebSocket replay | Earlier 50-client public gate passed on the previous replacement project; recreated host has a smaller ordered replay/live check. Full load has not been rerun on that recreated project. |
+| Predictions and leaderboard | Previous real storage/concurrency/browser tests pass; not freshly exercised by writing judge predictions to production in this audit. |
+| Fixture controls | Queue, cancel, preparation, automatic start, pause/resume and fan visibility pass isolated integration/browser tests; fixture #423's public Queue next button is enabled. |
+| Fan chat / freeform Ask | A replacement key from a different project passes both model checks and nine real grounded freeform questions. Production configuration is updated; full post-deployment chat checks were deferred to conserve quota. Standard questions use stored SQL facts. |
+| AI commentary / recaps / voice | Thirty grounded commentary lines pass with the replacement key. Automatic commentary/highlights are currently paused to reserve quota; saved content and factual fallback remain. Fresh recap/voice checks are deferred. |
+| Offline PWA | Earlier offline public-scorecard tests pass; private data and offline mutations are excluded. |
+| Wicket notifications | Earlier real Chrome push receipt passed. Phone, Brave/iOS and physical device coverage is incomplete. |
+
+## Test logins and reviewer access
+
+Live scorecards need no login. For fan features, choose **Sign in / Create an account** and register your own fan account; there is no shared production password in these instructions. Administrator access must be supplied privately. The existing private local access file is `.vercel/admin-access.json`.
+
+Automated browser tests create isolated, disposable users such as `browser0@example.test` and `browser1@example.test` inside their own PostgreSQL schema. These are test fixtures, not production judge accounts; run `npm --prefix backend run test:browser` rather than trying those identities on the live site. If the submission requires a pre-provisioned reviewer account, that access handoff is still pending. Never publish a real administrator password as a test login.
 
 ## Native development
 
@@ -40,7 +83,7 @@ npm run dev:ai
 
 Open http://localhost:5173. The API defaults to port 5000. Vite proxies `/api` and `/ws` to that port. For another backend port, set `API_PROXY_TARGET` in `frontend/.env.local`; see `frontend/.env.example`. `VITE_*` values are public browser configuration, so never put secrets in them.
 
-For native event transport, run Redis separately and set `REDIS_URL` in `backend/.env` (default `redis://127.0.0.1:6379/0`). Compose supplies Redis and the publisher automatically. The API reconciles committed balls from PostgreSQL every 500 ms even if Redis or the publisher is unavailable; unpublished outbox rows remain pending for retry.
+For native event transport, run Redis separately and set `REDIS_URL` in `backend/.env` (default `redis://127.0.0.1:6379/0`). Compose supplies Redis and the publisher automatically. The API reconciles committed balls from PostgreSQL every 100 ms even if Redis or the publisher is unavailable; unpublished outbox rows remain pending for retry.
 
 Health: `GET http://localhost:5000/api/health` returns HTTP 200 and exactly `{"status":"ok"}`. This is application liveness, not database readiness.
 
@@ -85,6 +128,31 @@ npm --prefix backend run test:smoke
 
 Regular tests exercise the HTTP layer, real Argon2id/JWT libraries, pure scoring and browser cursor/reconnect logic. They do not require PostgreSQL. The baseline schema check rolls back its fixtures. Integration tests create unique schemas, exercise real transactions, 50 WebSocket clients, concurrent replay, reconnect, notification loss, backpressure and hub restart, then remove their data. Set `REDIS_TEST_URL` to run the additional real Redis test; it uses unique channels and a TCP proxy to interrupt/recover subscriber connections without stopping or flushing Redis. That test is skipped when the variable is absent. CI supplies PostgreSQL and Redis; hosted core checks and a fresh production-image container stack pass. See [hosted CI evidence](docs/phase8-ci.md). The smoke command starts temporary API/Vite processes and verifies proxied replay/ready without starting the simulator.
 
+## Custom fixture simulations
+
+In **Admin dashboard / Fixtures**, prepare squads only when players are missing. A ready fixture offers **Start simulation** when the pitch is free, or **Queue next** while another fixture is live. Next-up requests persist in order, take priority over random rotation and start automatically after the current match, even with rotation off. A paused current match must be resumed before the queue can advance. **Cancel queue** removes the priority request; automatic rotation can still select that upcoming fixture later.
+
+Once play starts, fans see the match and score in Match Centre. Pause/resume preserves committed deliveries and the saved simulation state.
+
+## Administrator access and credentials
+
+Open the production [admin dashboard](https://krikbuzz-live-arena.vercel.app/admin) and sign in with the existing cloud administrator account.
+
+| Login field | Where to find your value |
+| --- | --- |
+| Email | `email` in your local `.vercel/admin-access.json` |
+| Password | Retrieve `password` from your private local `.vercel/admin-access.json`; never commit it. |
+
+The administrator password above is included at the project owner?s explicit request. Anyone with repository access can use it, and it remains in Git history. The local `.vercel/admin-access.json` file is still ignored by Git.
+
+The cloud account belongs to the deployed database. To create a separate administrator for your local database on Windows, run:
+
+```sh
+npm --prefix backend run configure:admin
+```
+
+Then sign in at `http://localhost:5173/admin` with the credentials you chose. Public signup creates fan accounts only; administrator permissions are enforced on the server. See [security setup](docs/security.md) for details.
+
 ## Accounts
 
 Use **Sign in → Create an account** in the navbar. Signup always creates a fan; refresh signs you out because tokens stay in memory. Tokens expire after at most 60 minutes. Authenticated fan/admin identities are available at `GET /api/auth/me`. Public scorecards and WebSocket reads remain anonymous.
@@ -113,14 +181,14 @@ The old bare `/ws` connection now requires `matchId`; legacy simulator broadcast
 
 See [implementation status](docs/implementation-status.md), [decisions](docs/decisions.md) and [API contract](docs/api-contract.md).
 
-The current acceptance audit is in [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Upstash/Gemini tests read `REDIS_TEST_URL`, `LLM_API_KEY` and `LLM_MODEL` exclusively from ignored `backend/.env`; `npm --prefix backend run test:external` prints redacted results or missing variable names. Phase 3 real Redis acceptance is now verified locally; Gemini moderation, commentary coverage and grounded Q&A pass locally. The deployment target is now [Vercel](docs/vercel.md); earlier Railway settings are superseded; the private origin is [Reckt-poision/krikbuzz-live](https://github.com/Reckt-poision/krikbuzz-live). The project is uploaded; hosted core checks and the production-container smoke test pass. Public deployment is pending.
+The current acceptance audit is in [docs/final-audit.md](docs/final-audit.md). Tests read private configuration exclusively from ignored `backend/.env` and print only redacted results. On Windows, `npm --prefix backend run configure:ai` offers masked local key entry after rotation confirmation while preserving database and other settings. Never send keys in chat. Real Redis, admin, replay and offline PWA checks have local evidence; natural commentary and G2 now have real Gemini acceptance. Web Push has local database/service-worker/UI tests; public deployment and actual-device gates remain incomplete. The target is [Vercel with Neon](docs/vercel.md), and the existing public repository is [Reckt-poision/krikbuzz-live](https://github.com/Reckt-poision/krikbuzz-live). Public deployment is live at https://krikbuzz-live-arena.vercel.app; public AI quota and acceptance/device gates remain open.
 
 Phase 3 redacted evidence: [load report](docs/phase3-load-report.json) and [realtime verification](docs/phase3-realtime.md). The local real Upstash run delivered 5000 exact messages to 50 clients, with a maximum sampled connected latency of 158 ms and exact catch-up for ten reconnecting clients. This does not establish a public deployment SLA.
 
-[Phase 5 chat verification](docs/phase5-chat.md): real Gemini abuse rejection, Redis rolling limits and two-fan browser flow pass locally. The user-authorized Flash-Lite model setting and credentials remain in ignored backend/.env. Phase 6 commentary/Q&A pass locally; Phase 7 product quality passes locally; Phase 8 public deployment remains waiting for the Vercel account, existing hosted PostgreSQL linkage and public-runtime verification. Railway is no longer the target.
+[Phase 5 chat verification](docs/phase5-chat.md) and the older Phase 6/7 reports preserve historical evidence under the previous specification. They do not establish completion of the owner's expanded final roadmap or validate a newly rotated provider key. Cloud account/database linkage and public-runtime verification remain pending. Railway is no longer the target.
 
 
-[Phase 7 UI acceptance](docs/phase7-ui.md) includes four-width layout checks and a full two-fan flow. Preview the [320px mobile layout](docs/screenshots/phase7-320.png) and [1440px desktop layout](docs/screenshots/phase7-1440.png); screenshots use synthetic test fixtures. Follow the [demo walkthrough](docs/demo-walkthrough.md) for the hackathon. No live public URL is available yet.
+[Phase 7 UI acceptance](docs/phase7-ui.md) includes four-width layout checks and a full two-fan flow. Preview the [320px mobile layout](docs/screenshots/phase7-320.png) and [1440px desktop layout](docs/screenshots/phase7-1440.png); screenshots use synthetic test fixtures. Follow the [demo walkthrough](docs/demo-walkthrough.md) for the hackathon. The current public URL is https://krikbuzz-live-arena.vercel.app.
 
 ```mermaid
 flowchart LR
@@ -138,3 +206,13 @@ flowchart LR
 
 
 [Vercel deployment setup](docs/vercel.md): vercel.json declares a container web service and three independent Daemons. Dockerfile.vercel uses the existing backend/frontend and a private-file bootstrap; the local backend/.env stays ignored and is never bundled. Connect Vercel and Neon, then link the existing Neon project/branch before a production deployment. The backend supports the private direct-URL integration variable without replacing local database settings. The native local database and earlier CI measurements are preserved.
+
+
+The owner-supplied [final roadmap](docs/final-roadmap.md) now supersedes the old phase numbering. [Current audit](docs/final-audit.md) records the visible-demo diagnosis and remaining submission requirements. Start core local processes with `npm run dev` after stopping older project terminals. Open http://127.0.0.1:5173. AI stays paused until a fresh, unshared key is configured in ignored backend/.env and the owner sets `AI_KEY_ROTATION_CONFIRMED=true`; then `npm run dev -- --with-ai` includes the AI worker. Never paste replacement keys into chat.
+
+The protected dashboard at `/admin` includes operational data, unused team/player creation, scheduled non-demo fixtures, innings/scorecards, chat restrictions and an audit trail. Sign in using a separately provisioned administrator account. Server checks reject fans and anonymous users; no public admin registration or built-in admin password exists. See docs/auth.md and the final audit for verification and remaining limitations.
+
+
+Administrator setup on Windows: `npm --prefix backend run configure:admin`, then sign in at `/admin`. Generate private VAPID keys once with `npm --prefix backend run configure:push`. See [architecture](docs/architecture.md), [security](docs/security.md), [deployment](docs/deployment.md), [performance](docs/performance-report.md) and the [demo script](docs/demo-walkthrough.md).
+
+Current public URL: **https://krikbuzz-live-arena.vercel.app**. Cloud admin access is documented in [security setup](docs/security.md); its private credentials file is `.vercel/admin-access.json`. Do not paste that file into chat. The previous Gemini project exhausted its quota; the replacement key from a different project passes limited checks. Further AI tests are paused to reserve hackathon capacity. The replacement Vercel project runs under the owner-selected hacthon account; see [restored deployment verification](docs/maintenance/fixture-controls-verification.json) and [the current audit](docs/final-audit.md).

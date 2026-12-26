@@ -1,0 +1,19 @@
+{
+  "phase": "final",
+  "group": "integration",
+  "results": [
+    {
+      "id": "integration",
+      "group": "integration",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T12:18:35.153Z",
+      "durationMs": 247640,
+      "tests": 23,
+      "passed": 23,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/final/integration.log"
+    }
+  ]
+}

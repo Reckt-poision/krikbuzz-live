@@ -75,7 +75,7 @@ export const createInnings = async (req, res) => {
         }
 
         const matchData = match.rows[0];
-        if (matchData.public_id === "demo") {
+        if ((matchData.public_id === "demo" || matchData.simulation_managed)) {
             return res.status(409).json({ detail: "Demo state is managed by its producer", code: "DEMO_MANAGED" });
         }
 

@@ -1,0 +1,18 @@
+{
+  "status": "PASSED",
+  "widths": [
+    320,
+    375,
+    768,
+    1024,
+    1440
+  ],
+  "deployedCommit": "532c25b",
+  "noRetryButton": true,
+  "noGlobalCounter": true,
+  "headers": {
+    "/": "no-store",
+    "/admin": "no-store",
+    "/sw.js": "no-store"
+  }
+}

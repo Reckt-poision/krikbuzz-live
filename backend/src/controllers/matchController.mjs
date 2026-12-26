@@ -1,22 +1,12 @@
 import pool from "../config/db.mjs";
 import { calculateMatchResult } from "../services/matchResult.mjs";
 import { publicMatch } from "../services/publicMatch.mjs";
+import { listedMatches } from "../services/matchListing.mjs";
 
 // Get all matches
 export const getMatches = async (req, res) => {
     try {
-        const result = await pool.query(`
-            SELECT
-                m.*,
-                t1.name AS team1_name,
-                t2.name AS team2_name
-            FROM matches m
-            JOIN teams t1 ON m.team1_id = t1.id
-            JOIN teams t2 ON m.team2_id = t2.id
-            WHERE m.status != 'cancelled'
-              AND m.is_test = FALSE
-            ORDER BY m.id DESC
-        `);
+        const result = {rows:await listedMatches(pool)};
 
         const inningsResult = await pool.query(
             "SELECT * FROM innings WHERE match_id = ANY($1::int[])",
@@ -29,7 +19,7 @@ export const getMatches = async (req, res) => {
             inningsByMatch.get(key).push(innings);
         }
 
-        res.json(result.rows.map(match => publicMatch({
+        res.set('Cache-Control','no-store').json(result.rows.map(match => publicMatch({
                 ...match,
                 winner_team_id: match.status === "completed"
                     ? calculateMatchResult(match, inningsByMatch.get(Number(match.id)) ?? []).winner_team_id
@@ -112,7 +102,7 @@ export const updateMatchStatus = async (req, res) => {
         }
 
         let calculatedWinner = null;
-        if (matchResult.rows[0].public_id === "demo") {
+        if ((matchResult.rows[0].public_id === "demo" || matchResult.rows[0].simulation_managed)) {
             return res.status(409).json({ detail: "Demo state is managed by its producer", code: "DEMO_MANAGED" });
         }
         if (status === "completed") {

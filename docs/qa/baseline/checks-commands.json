@@ -1,0 +1,45 @@
+{
+  "phase": "baseline",
+  "group": "checks",
+  "results": [
+    {
+      "id": "lint",
+      "group": "checks",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T11:28:51.878Z",
+      "durationMs": 12797,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/lint.log"
+    },
+    {
+      "id": "contract",
+      "group": "checks",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T11:29:04.685Z",
+      "durationMs": 2306,
+      "tests": 5,
+      "passed": 5,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/contract.log"
+    },
+    {
+      "id": "build",
+      "group": "checks",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T11:29:06.993Z",
+      "durationMs": 2326,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/build.log"
+    }
+  ]
+}

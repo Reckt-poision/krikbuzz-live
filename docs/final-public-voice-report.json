@@ -1,0 +1,10 @@
+{
+  "status": "PASSED_PUBLIC_TRANSCRIPTION_AND_ASK",
+  "deployedCommit": "e072fc1",
+  "physicalMicrophoneVerified": false,
+  "fixture": "locally synthesized spoken question",
+  "transcriptionStatus": 200,
+  "transcript": "Who is the top scorer?",
+  "askStatus": 200,
+  "answerSeq": "31588"
+}

@@ -1,0 +1,9 @@
+{
+  "provider": "Neon",
+  "nativeConfigurationPreserved": true,
+  "directEndpoint": true,
+  "tlsEncrypted": true,
+  "certificateAuthorized": true,
+  "migrations": 12,
+  "demoPresent": true
+}

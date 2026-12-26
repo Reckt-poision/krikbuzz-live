@@ -83,6 +83,8 @@ async function request(t, handler, rows, body = {}, params = { id: 7, match_id: 
     });
     const res = {
         statusCode: 200,
+        headers: {},
+        set(name,value) { this.headers[name.toLowerCase()]=value;return this; },
         status(code) { this.statusCode = code; return this; },
         json(payload) { this.body = payload; return this; }
     };
@@ -114,6 +116,7 @@ test("result endpoint corrects stale winners using the scores", async t => {
 test("match list also masks a stale winner for missing innings", async t => {
     const res = await request(t, getMatches, [[match], [first]]);
     assert.equal(res.body[0].winner_team_id, null);
+    assert.equal(res.headers['cache-control'],'no-store');
 });
 
 test("status endpoint rejects completing a one-innings match", async t => {

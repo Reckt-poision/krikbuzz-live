@@ -1,0 +1,9 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "mode": "public real browser with injected silent first socket",
+  "status": "PASSED",
+  "recoveredWithinMs": 12497,
+  "connections": 2,
+  "exactContiguousReplay": true,
+  "finishedAt": "2026-12-24T20:19:59.869Z"
+}

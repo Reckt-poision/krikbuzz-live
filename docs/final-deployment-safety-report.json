@@ -1,0 +1,9 @@
+{
+  "environment": "Vercel deployment dry run",
+  "exitCode": 0,
+  "sourceFilesInspected": 252,
+  "privateEnvironmentOrVercelProfilePaths": 0,
+  "gitRepositoryPrivate": true,
+  "nativeConfigurationPreserved": true,
+  "credentialsPrinted": false
+}

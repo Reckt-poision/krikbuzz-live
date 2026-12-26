@@ -1,15 +1,18 @@
-# Hackathon demo walkthrough
+# Two-to-three minute demo script
 
-This is a local walkthrough. There is no public deployment URL yet. Matches are simulated; the independent producer keeps generating persisted deliveries even without viewers.
+The public deployment is https://krikbuzz-live-arena.vercel.app; local rehearsal remains http://localhost:5173. Public AI quota and acceptance/device gates are still open. Do not describe local tests or mocked browser permissions as public/device proof.
 
-1. Follow README setup, migration and seed commands. Start API, frontend, simulator, publisher and AI worker in separate terminals using the five `dev:*` commands. Keep PostgreSQL/Redis reachable and configure Gemini privately in ignored backend/.env. Open http://localhost:5173.
-2. Open a second independent browser profile/context as another fan. Create separate accounts or sign in. Refresh intentionally signs a fan out; tokens remain in memory.
-3. Show the sticky demo score, legal overs, run rate and recent outcomes. During a chase, show the target. Explain that global innings and delivery sequences continue across simulated cycles.
-4. Before an over starts, each fan selects one runs bucket. Show the submitted/locked state, complete an over and show settled points on both leaderboards. A partial final over is void. A missed submission must wait for the next open window.
-5. Send a friendly chat message and show it to both fans. Explain the five-per-ten-second rolling limit and AI moderation. Rejected/unchecked text never enters public chat; provider unavailability appears as a retryable error.
-6. Show fallback commentary changing to labelled AI-selected grounded text when the independent worker completes. Gemini chooses among verified ball-only lines; fallback is not presented as AI. Provider quota can delay commentary while scores continue.
-7. Ask “Who is the top scorer?” or “What is the current score?” Show the current-innings answer and snapshot delivery number. Ask for an invented final score and show the refusal.
-8. Disconnect one browser, let deliveries continue, then reconnect. Show the stale/reconnecting label and restored score after ordered replay. Use the automated replay report for exact sequence evidence.
-9. Resize to mobile and use the keyboard to navigate sections and open/close a scorecard. Show loading/error recovery when appropriate. The screenshots in screenshots/ are synthetic acceptance fixtures, not a public runtime capture.
+| Time | Demonstration |
+|---|---|
+| 0:00-0:20 | Open incognito without signing in. Show the advancing simulated demo score, legal overs, run rate, target and fresh connection status. Open a second device and show identical deliveries. |
+| 0:20-0:45 | Sign in as two fans. Predict the next over, show locked submission and later settled points, personal rank and top three fans. |
+| 0:45-1:05 | Send friendly chat visible on both screens; show abuse rejected and explain the five-per-ten-second limit. Provider failures remain visible errors. |
+| 1:05-1:30 | Show a labelled natural AI line and exactly three saved highlights from a completed innings. Ask for the stored top scorer, then an invented future score to demonstrate refusal. |
+| 1:30-1:50 | Disconnect one browser while the other keeps advancing. Reconnect and show ordered recovery; quote exact sequence counts only from the corresponding measured report. |
+| 1:50-2:15 | Show an installed production PWA's saved scorecard offline, with clear cached status. Return online and recover missed balls. |
+| 2:15-2:40 | On a supported phone, explicitly enable wicket notifications and background the app; demonstrate a real delivered wicket. Use voice input, review/edit its transcript and explicitly submit the question. These steps require actual device acceptance before the final demo. |
+| 2:40-3:00 | Sign in as admin at /admin. Show producer/AI heartbeats, current scores and audited controls. Close all fan views to explain viewer-independent scoring; cite the local 50-fan/100-ball report as local evidence. |
 
-Local evidence: 13 browser tests, real PostgreSQL/Upstash/Gemini checks and the 50-client/100-ball AI coverage report. The private GitHub project is uploaded, hosted CI and production containers pass, and the target has changed to Vercel with an existing hosted PostgreSQL database. Remaining blockers: Vercel account/project and hosted database linkage, public URL and public SLA measurement. Combined provider quota under sustained production traffic remains a deployment capacity check.
+Start all native services with `npm run dev -- --with-ai` after private configuration, stopping older instances first to avoid port conflicts. Alternatively keep the existing five individual commands. Use `npm --prefix backend run configure:admin` in a local terminal to choose administrator credentials; none are hardcoded. Web Push needs the production service worker and secure browser support; the development server does not register it.
+
+Latest status and failed/blocked checks are in final-audit.md. A public URL and cloud owner admin account now exist. The private access file is .vercel/admin-access.json; no credential is printed here. Real phone push and microphone acceptance remain pending. The owner has made the repository public. Complete the credential/history cleanup and remaining submission checks before declaring a final release.

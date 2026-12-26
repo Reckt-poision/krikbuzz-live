@@ -1,0 +1,22 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "mode": "managed publisher restart; production client and SQL fallback",
+  "status": "PASSED",
+  "startSeq": 2310,
+  "beforeRestartSeq": 2314,
+  "restartRequested": true,
+  "newPublisherReady": true,
+  "publisherProcessChanged": true,
+  "afterRestartSeq": 2320,
+  "producerHealthy": true,
+  "exactContiguous": true,
+  "acceptedDeliveries": 10,
+  "maxGenerationGapMs": 2092,
+  "ballNotificationsPublished": 7,
+  "streamStates": [
+    "connecting",
+    "synchronizing",
+    "live"
+  ],
+  "finishedAt": "2026-12-24T21:06:20.497Z"
+}

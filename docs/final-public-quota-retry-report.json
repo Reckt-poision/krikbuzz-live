@@ -1,0 +1,50 @@
+{
+  "status": "PASSED_BOUNDED_QUOTA_RETRY",
+  "deployedCommit": "8993622408ee23681f9e5c21990a4012386f1689",
+  "deployment": "dpl_AhDSCCsUWKpWeKdE5QAvM36Z7wSk",
+  "historicalBeforeFix": {
+    "database_bytes": 119889920,
+    "balls": 13133,
+    "pending_jobs": 13476,
+    "n_tup_upd": 83299882,
+    "n_dead_tup": 130517
+  },
+  "before": {
+    "at": "2026-12-25T03:23:00.976Z",
+    "database_bytes": "120250368",
+    "balls": "13199",
+    "pending_jobs": "13545",
+    "n_tup_upd": "83953974",
+    "n_dead_tup": "14"
+  },
+  "after": {
+    "at": "2026-12-25T03:23:47.837Z",
+    "database_bytes": "120340480",
+    "balls": "13221",
+    "pending_jobs": "13567",
+    "n_tup_upd": "83954014",
+    "n_dead_tup": "54"
+  },
+  "jobRowUpdates": 40,
+  "ballsCommitted": 22,
+  "workers": [
+    {
+      "kind": "publisher",
+      "last_error_code": null,
+      "heartbeat_age_seconds": 4
+    },
+    {
+      "kind": "ai",
+      "last_error_code": "AI_HTTP_429",
+      "heartbeat_age_seconds": 0
+    }
+  ],
+  "notes": "Cumulative PostgreSQL statistics, not an exact per-query audit. No records deleted; pending jobs preserved. Real Gemini acceptance remains quota-blocked.",
+  "health": {
+    "endpoint": "/api/health",
+    "status": 200,
+    "body": {
+      "status": "ok"
+    }
+  }
+}

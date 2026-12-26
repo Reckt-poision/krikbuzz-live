@@ -1,0 +1,45 @@
+{
+  "phase": "final",
+  "group": "public",
+  "results": [
+    {
+      "id": "public-read-only",
+      "group": "public",
+      "status": "FAIL",
+      "exitCode": 1,
+      "startedAt": "2026-12-26T12:22:17.211Z",
+      "durationMs": 134210,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/final/public-read-only.log"
+    },
+    {
+      "id": "public-ai",
+      "group": "public",
+      "status": "FAIL",
+      "exitCode": 1,
+      "startedAt": "2026-12-26T12:24:31.426Z",
+      "durationMs": 150595,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/final/public-ai.log"
+    },
+    {
+      "id": "lighthouse",
+      "group": "public",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T12:27:02.023Z",
+      "durationMs": 18167,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/final/lighthouse.log"
+    }
+  ]
+}

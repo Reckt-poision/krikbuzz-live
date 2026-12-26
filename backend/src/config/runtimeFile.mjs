@@ -1,7 +1,7 @@
 import {writeFileSync,chmodSync,lstatSync} from 'node:fs';
 import {parse} from 'dotenv';
 
-export const privateConfigKeys=['LLM_API_KEY','LLM_MODEL','REDIS_TEST_URL'];
+export const privateConfigKeys=['LLM_API_KEY','LLM_MODEL','LLM_INTERACTIVE_MODEL','REDIS_TEST_URL','AI_KEY_ROTATION_CONFIRMED','VAPID_PUBLIC_KEY','VAPID_PRIVATE_KEY','VAPID_SUBJECT'];
 
 // Source values are read from ignored backend/.env before upload. The platform
 // transports an encrypted sensitive variable; providers still read only a file.

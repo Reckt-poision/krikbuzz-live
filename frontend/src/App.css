@@ -270,7 +270,7 @@
   display: flex;
 }
 
-.stat-card h3 {
+.stat-card h2 {
   color: #9baabd;
   font-size: 12px;
   font-weight: 500;
@@ -360,7 +360,7 @@ footer .brand {
 }
 
 .copyright {
-  color: #68768a;
+  color: #a7b4c6;
 }
 
 /* RESPONSIVE */
@@ -843,3 +843,7 @@ footer .brand {
 .scorecard-table tr:hover {
   background: rgba(255, 255, 255, 0.04);
 }
+.team-innings-score { font-size:22px; font-weight:800; color:#5ce2b4; margin:8px 0; }
+.team-innings-score small { font-size:13px; font-weight:500; color:#99acbd; }
+.featured-figures { margin-top:24px; border-top:1px solid #304451; padding-top:16px; }
+.featured-figures > summary { cursor:pointer; color:#6be5b7; font-weight:700; padding:10px 0; }

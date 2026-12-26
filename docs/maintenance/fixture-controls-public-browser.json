@@ -1,0 +1,24 @@
+{
+  "at": "2026-12-26T21:05:11.777Z",
+  "origin": "https://krikbuzz-live-arena.vercel.app",
+  "status": "PASS",
+  "fixture": 423,
+  "applicationRecordWrites": false,
+  "enabledAction": "Queue next",
+  "redundantPrepareButtons": 0,
+  "viewports": [
+    {
+      "width": 320,
+      "overflow": false
+    },
+    {
+      "width": 375,
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "overflow": false
+    }
+  ],
+  "runtimeErrors": []
+}

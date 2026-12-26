@@ -1,0 +1,12 @@
+{
+  "status": "PASSED",
+  "deployedCommit": "f855db6",
+  "widths": [
+    320,
+    375,
+    768,
+    1440
+  ],
+  "cards": 10,
+  "pagingWorks": true
+}

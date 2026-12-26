@@ -1,0 +1,14 @@
+{
+  "matchId": 4,
+  "status": "PASSED",
+  "innings": [
+    {
+      "number": 1,
+      "battingAndBowlingVisible": true
+    },
+    {
+      "number": 2,
+      "battingAndBowlingVisible": true
+    }
+  ]
+}

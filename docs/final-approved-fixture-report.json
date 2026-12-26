@@ -1,0 +1,18 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "matchId": 4,
+  "status": "PASSED",
+  "deployedCommit": "23bf79a",
+  "mode": "owner-approved existing custom fixture activation and anonymous fan verification",
+  "preparedPlayers": 6,
+  "startSeq": 1,
+  "currentSeq": 4,
+  "producerHealthy": true,
+  "advancing": true,
+  "existingPlayersPreserved": true,
+  "featuredOnFanPage": true,
+  "liveStreamVisible": true,
+  "noOverflow": true,
+  "finishedAt": "2026-12-25T04:15:28.234Z",
+  "deployment": "dpl_GPFuNEQ7x37gtyFKbL5jKMj3Ydr7"
+}

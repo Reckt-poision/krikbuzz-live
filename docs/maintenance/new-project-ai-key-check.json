@@ -1,0 +1,39 @@
+{
+  "at": "2026-12-26T21:24:08.358Z",
+  "credentialsSource": "ignored backend/.env",
+  "valuesRedacted": true,
+  "results": [
+    {
+      "purpose": "interactive",
+      "status": "PASS",
+      "cleanMessageAllowed": true,
+      "metrics": {
+        "requests": 1,
+        "attempts": 1,
+        "retries": 0,
+        "failures": 0,
+        "failureCodes": {},
+        "moderationCacheHits": 0,
+        "active": 0,
+        "queued": 0,
+        "moderationCacheEntries": 1
+      }
+    },
+    {
+      "purpose": "background",
+      "status": "PASS",
+      "cleanMessageAllowed": true,
+      "metrics": {
+        "requests": 1,
+        "attempts": 1,
+        "retries": 0,
+        "failures": 0,
+        "failureCodes": {},
+        "moderationCacheHits": 0,
+        "active": 0,
+        "queued": 0,
+        "moderationCacheEntries": 1
+      }
+    }
+  ]
+}

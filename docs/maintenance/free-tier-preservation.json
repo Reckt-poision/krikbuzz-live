@@ -1,0 +1,27 @@
+{
+  "at": "2026-12-26T21:32:58.327Z",
+  "targetDate": "2027-01-31",
+  "costPolicy": "FREE_ONLY",
+  "daemons": [
+    {
+      "name": "ai",
+      "status": "ready",
+      "aliveInstances": 0
+    },
+    {
+      "name": "publisher",
+      "status": "ready",
+      "aliveInstances": 1
+    },
+    {
+      "name": "simulator",
+      "status": "ready",
+      "aliveInstances": 1
+    }
+  ],
+  "health": 200,
+  "producerHealthy": true,
+  "aiCallsFromVerification": 0,
+  "continuousCurrentPlanFitsJanuary": false,
+  "nextDependency": "Brief-approved free hosting list and cold-start acceptance"
+}

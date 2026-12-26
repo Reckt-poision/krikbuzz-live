@@ -1,0 +1,63 @@
+{
+  "phase": "final",
+  "environment": "production read-only HTTPS/WSS",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "clients": 50,
+  "status": "FAIL",
+  "profile": "external HTTP wake diagnostic control",
+  "startedAt": "2026-12-26T12:28:26.322Z",
+  "clock": {
+    "method": "lowest-RTT server midpoint; upper latency includes half-RTT uncertainty",
+    "offset": -423.5,
+    "uncertainty": 114.5
+  },
+  "healthExact": true,
+  "startSeq": 61383,
+  "demoExists": true,
+  "demoListed": true,
+  "allConnected": true,
+  "wakeFailures": 1,
+  "endSeq": 61441,
+  "monitorDurationMs": 120572,
+  "generatedDeliveries": 58,
+  "expectedMessages": 2900,
+  "receivedMessages": 1939,
+  "missingMessages": 961,
+  "duplicateMessages": 0,
+  "outOfOrder": 0,
+  "unexpectedDisconnections": 0,
+  "reconnectionRounds": 2,
+  "reconnectionEvidence": [
+    {
+      "kind": "ordinary",
+      "clients": 10,
+      "disconnectedAtSeq": 61393,
+      "reconnectedAtSeq": 61398,
+      "missedDeliveries": 5
+    },
+    {
+      "kind": "innings",
+      "clients": 10,
+      "disconnectedAtSeq": 61403,
+      "reconnectedAtSeq": 61408,
+      "missedDeliveries": 5
+    },
+    {
+      "kind": "over",
+      "clients": 10,
+      "disconnectedAtSeq": 61410
+    }
+  ],
+  "socketErrors": 0,
+  "latencyUpperMs": {
+    "samples": 1526,
+    "average": 1046.767365661861,
+    "p50": 297,
+    "p95": 8356,
+    "p99": 14662,
+    "maximum": 14919
+  },
+  "maxInterBallGapMs": 2104,
+  "deliverySuccessPercent": 66.86206896551724,
+  "finishedAt": "2026-12-26T12:30:40.491Z"
+}

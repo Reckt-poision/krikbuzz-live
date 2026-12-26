@@ -1,0 +1,63 @@
+{
+  "at": "2026-12-26T20:46:26.643Z",
+  "project": "krikbuzz-live-arena",
+  "scope": "hacthon1",
+  "projectId": "prj_Y84IZEeP5uQmw1lZLzpjYafdIbbF",
+  "deploymentId": "dpl_FZ3fV2tAp5HuFiAXLChpLERTNo9t",
+  "url": "https://krikbuzz-live-arena.vercel.app",
+  "hostingStatus": "VERIFIED",
+  "database": "existing Neon preserved",
+  "migrations": 15,
+  "signingSecret": "preserved",
+  "privateConfig": "uploaded through stdin; values redacted",
+  "unitTests": {
+    "passed": 67,
+    "failed": 0
+  },
+  "backendSyntax": "PASS",
+  "http": {
+    "homepage": 200,
+    "health": 200,
+    "adminLogin": 200,
+    "adminOverview": 200,
+    "storedQuestionsPassed": 3
+  },
+  "websocket": {
+    "evidence": "docs/qa/migration/public.json",
+    "status": "PASS",
+    "clients": 50,
+    "durationMs": 120465,
+    "messages": 2900,
+    "expectedMessages": 2900,
+    "missing": 0,
+    "duplicates": 0,
+    "outOfOrder": 0,
+    "unexpectedDisconnections": 0,
+    "reconnectRounds": 3,
+    "maxLatencyUpperMs": 832
+  },
+  "ai": {
+    "status": "BLOCKED",
+    "cause": "AI_HTTP_429 daily quota"
+  },
+  "githubAutoDeploy": {
+    "status": "BLOCKED",
+    "cause": "new Vercel account needs GitHub Login Connection; CLI deployment succeeded"
+  },
+  "oldProject": {
+    "id": "prj_yePVTAP6FLJO8YG29ZWwuVI1p8X3",
+    "name": "krikbuzz-live",
+    "status": "PENDING_OLD_ACCOUNT_AUTH",
+    "databaseOrIntegrationDeletionAuthorized": false
+  },
+  "browser": {
+    "viewports": [
+      375,
+      1440
+    ],
+    "httpStatus": 200,
+    "overflow": false,
+    "pageErrors": 0
+  },
+  "configuredServiceSecretMatches": 0
+}

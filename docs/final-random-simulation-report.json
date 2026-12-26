@@ -1,0 +1,12 @@
+{
+  "status": "PASSED",
+  "sampleMatches": 100,
+  "oversPerInnings": 10,
+  "winners": {
+    "batting-first": 53,
+    "chasing": 47,
+    "tie": 0
+  },
+  "distinctResults": 41,
+  "notes": "Sample of the actual scoring engine with fresh random seeds. No winner/margin is forced; repeated results remain possible. First-start seed, duplicate-start and resume behavior verified separately against PostgreSQL."
+}

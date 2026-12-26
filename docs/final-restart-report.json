@@ -1,0 +1,10 @@
+{
+  "environment": "native local browser; not public",
+  "nativeApiRestart": true,
+  "apiStoppedSeconds": 6.5,
+  "seqBefore": 285,
+  "seqAfter": 290,
+  "producerContinued": true,
+  "browserRecovered": true,
+  "apiProcessId": 12660
+}

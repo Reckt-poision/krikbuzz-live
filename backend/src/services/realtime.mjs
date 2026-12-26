@@ -1,14 +1,16 @@
 import { WebSocketServer, WebSocket } from "ws";
+import {randomUUID} from 'node:crypto';
 
 // Notifications are wake-ups, never the source of truth. Each connection has one
 // serialized sender; its bounded queue is a high-water cursor into durable SQL.
 export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
-    reconcileMs = 500, pageSize = 200, maxBufferedBytes = 1024 * 1024,
+    reconcileMs = 100, pageSize = 200, maxBufferedBytes = 1024 * 1024,
     sendTimeoutMs = 5000, heartbeatMs = 30000, logger = () => {} }) {
     const groups = new Map();
+    const instanceId=randomUUID();
     const metrics = { connections: 0, sentBalls: 0, replayedBalls: 0,
         recoveredBalls: 0, reconciliations: 0, slowDisconnects: 0, errors: 0, maxLiveCommitToSendMs: 0 };
-    let closed = false, reconciling = false;
+    let closed = false, reconciling = false,lastReconcileAt=0;
     const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 4096,
         verifyClient: ({ origin }, done) => done(!origin || allowedOrigins.includes(origin), 403, "Origin is not allowed") });
 
@@ -69,7 +71,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
                 }
             }
             if (!peer.ready && !peer.stopped) {
-                await send(peer, { type: "ready", matchId: peer.group.publicId, lastSeq: peer.cursor });
+                await send(peer, { type: "ready", matchId: peer.group.publicId, lastSeq: peer.cursor,hubInstanceId:instanceId });
                 peer.ready = true;
             }
         } catch (error) {
@@ -102,6 +104,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     async function reconcile() {
         if (closed || reconciling || !groups.size) return;
         reconciling = true;
+        lastReconcileAt=Date.now();
         try {
             const active = [...groups.values()].filter(group => group.peers.size);
             if (!active.length) return;
@@ -124,7 +127,21 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
         metrics.connections++;
         ws.on("error", () => {});
         ws.on("pong", () => { peer.alive = true; });
-        ws.on("message", () => close(peer, 1008, "Read-only connection"));
+        ws.on('message',raw=>{
+            if(peer.stopped)return;
+            let message;try{if(raw.length>64)throw new Error();message=JSON.parse(raw);}catch{return close(peer,1008,'Read-only connection');}
+            if(!message||message.type!=='ping'||Object.keys(message).length!==1)return close(peer,1008,'Read-only connection');
+            const now=Date.now();
+            if(!peer.pingWindow||now-peer.pingWindow>=2000){peer.pingWindow=now;peer.pingCount=0;}
+            if(++peer.pingCount>20)return close(peer,1008,'Heartbeat rate exceeded');
+            peer.alive=true;
+            if(now-lastReconcileAt>=100)void reconcile();
+            if(peer.initialized&&peer.ready&&!peer.pongSending){
+                peer.pongSending=true;
+                void send(peer,{type:'pong',matchId:peer.group.publicId,serverTime:new Date().toISOString(),maxServerFanoutMs:metrics.maxLiveCommitToSendMs})
+                    .catch(()=>close(peer,1011,'Heartbeat failed')).finally(()=>{peer.pongSending=false;});
+            }
+        });
         ws.on("close", () => { peer.stopped = true; peer.group?.peers.delete(peer); });
         void (async () => {
             try {
@@ -181,7 +198,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     timer.unref(); heartbeat.unref();
     return {
         wss, reconcile,
-        metrics: () => ({ ...metrics, activeConnections: wss.clients.size, subscribedMatches: groups.size }),
+        metrics: () => ({ ...metrics, instanceId,activeConnections: wss.clients.size, subscribedMatches: groups.size }),
         async close() {
             closed = true;
             clearInterval(timer); clearInterval(heartbeat);

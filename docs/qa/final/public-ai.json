@@ -1,0 +1,36 @@
+{
+  "environment": "production read-only public API",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "cases": [
+    {
+      "id": "production-ten-consecutive-real-commentary",
+      "status": "PASS",
+      "expected": 10,
+      "actual": 10
+    },
+    {
+      "id": "production-fresh-three-ai-highlights",
+      "status": "FAIL"
+    }
+  ],
+  "startedAt": "2026-12-26T12:24:31.461Z",
+  "startSeq": 61270,
+  "readRetries": 2,
+  "observedEndSeq": 61340,
+  "targetSeq": 61280,
+  "naturalCommentarySequences": [
+    61271,
+    61272,
+    61273,
+    61274,
+    61275,
+    61276,
+    61277,
+    61278,
+    61279,
+    61280
+  ],
+  "freshSummary": null,
+  "status": "FAIL",
+  "finishedAt": "2026-12-26T12:27:02.009Z"
+}

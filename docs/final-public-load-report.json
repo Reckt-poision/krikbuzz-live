@@ -1,0 +1,46 @@
+{
+  "environment": "public Vercel HTTPS/WSS from owner Windows host in India",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "clients": 50,
+  "newBalls": 100,
+  "status": "TRANSPORT_PASSED_AI_BLOCKED",
+  "clockAssumption": "Vercel service and simulator clocks synchronized; web/client clock offset bounded by HTTP round trip",
+  "clock": {
+    "roundTripMs": 275,
+    "minOffsetMs": -156,
+    "maxOffsetMs": 119
+  },
+  "startSeq": 1495,
+  "targetSeq": 1595,
+  "applicationHeartbeatMs": 250,
+  "maxServerFanoutMs": 216,
+  "offlineSeconds": 30,
+  "distinctPublicHubInstances": 5,
+  "exactClientDeliveries": 5000,
+  "reconnectingClients": 50,
+  "replayedDeliveries": 1091,
+  "maxInterBallGapMs": 2121,
+  "latencyMs": {
+    "samples": 3909,
+    "rawMax": 356,
+    "conservativeUpperMax": 475,
+    "conservativeP95": 400
+  },
+  "deliveriesAfterAllTestClientsClosed": 3,
+  "producerHealthy": true,
+  "connectionsAfterTest": 0,
+  "naturalCommentary": 0,
+  "summaryCount": 3,
+  "transportStatus": "PASSED",
+  "aiAcceptance": "NOT_RUN_PROVIDER_DAILY_QUOTA",
+  "closeCodes": {
+    "1006": 150
+  },
+  "readyClients": 50,
+  "peerErrors": 0,
+  "finalCursorRange": {
+    "min": 1595,
+    "max": 1595
+  },
+  "finishedAt": "2026-12-24T20:41:22.514Z"
+}

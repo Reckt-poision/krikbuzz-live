@@ -1,0 +1,165 @@
+{
+  "status": "PASS",
+  "rows": [
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 507,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300008,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 331,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300001,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 498,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 336,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 336,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300001,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 337,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300001,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 368,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 451,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300001,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 382,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 382,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 436,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300001,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 384,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 714,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 715,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 889,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 903,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300001,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 914,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 150,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300001,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 940,
+      "requestPath": "/ws"
+    },
+    {
+      "errorCode": "",
+      "functionDurationMs": 300002,
+      "httpStatus": 101,
+      "peakMemoryMb": 265,
+      "functionCpuTimeMs": 972,
+      "requestPath": "/ws"
+    }
+  ]
+}

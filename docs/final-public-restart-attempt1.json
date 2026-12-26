@@ -1,0 +1,10 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "mode": "managed publisher restart; production client and SQL fallback",
+  "status": "FAILED",
+  "startSeq": 1234,
+  "beforeRestartSeq": 1237,
+  "restartRequested": true,
+  "category": "RESTART_ACCEPTANCE_TIMEOUT",
+  "finishedAt": "2026-12-24T20:29:52.516Z"
+}

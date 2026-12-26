@@ -1,0 +1,32 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "status": "PASSED",
+  "deployedCommit": "c5b8cc0",
+  "mode": "real public administrator browser and committed delivery",
+  "credentialsRedacted": true,
+  "acknowledgedSeq": 31,
+  "matchId": 58,
+  "confirmedInDashboard": true,
+  "persistedBall": true,
+  "mobileWidths": [
+    320,
+    375,
+    390,
+    430,
+    768,
+    1024,
+    1440
+  ],
+  "sections": [
+    "Teams & players",
+    "Fixtures",
+    "Moderation",
+    "Activity log"
+  ],
+  "fixtureInspection": true,
+  "auditExport": true,
+  "darkTheme": true,
+  "managementTabsVisible": true,
+  "runtimeErrors": 0,
+  "finishedAt": "2026-12-26T07:29:34.983Z"
+}

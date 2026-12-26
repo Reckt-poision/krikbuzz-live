@@ -1,0 +1,19 @@
+{
+  "phase": "final",
+  "group": "browser",
+  "results": [
+    {
+      "id": "browser",
+      "group": "browser",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T12:00:33.299Z",
+      "durationMs": 92413,
+      "tests": 28,
+      "passed": 28,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/final/browser.log"
+    }
+  ]
+}

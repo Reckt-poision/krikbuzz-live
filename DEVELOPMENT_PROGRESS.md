@@ -1,5 +1,9 @@
 # Krikbuzz Live development progress
 
+Latest checkpoint: production offline reload and exact five-ball recovery passed locally, with no private cache entries and no Chromium installability errors. Full browser suite: 13 passed, 3 real-Gemini skips. Unit checks: 44 passed. See [offline checkpoint](docs/final-offline-checkpoint.md) and [report](docs/final-offline-report.json). G1 ball transport and protected admin management also have local evidence; public deployment, natural AI commentary, G2, push and device acceptance remain incomplete. Owner confirmed rotation, but the ignored configuration file still failed its rotation-flag check.
+
+ACTIVE: Owner final roadmap supplied 24 December 2026 supersedes the phase numbering below. See docs/final-roadmap.md and docs/final-audit.md. New Phase 1 audit and Phase 2 visible demo repair are in progress; the older tables are historical acceptance under the previous specification. New natural AI commentary, admin management, G1/G2 and bonuses are not marked complete. Gemini use is blocked pending owner-confirmed rotation of keys shared in chat.
+
 Updated: 24 December 2026. Stack: React/JavaScript, Express/Node, PostgreSQL, ws, Redis and Gemini. The attached roadmap is adapted to this stack.
 
 Current phase: **Phases 0-7 verified locally or on CI; Phase 8 target is Vercel, pending account/database linkage and public verification**. M1-M7 have local evidence. Hosted core checks and production-image container startup/restart replay pass. Vercel deployment and the public latency gate remain unresolved. Sections below the current tables preserve earlier audit history; their former blockers and next steps are superseded by the latest phase entries.
@@ -184,3 +188,283 @@ The user selected Neon. No Neon project has been created or modified. Prepared s
 Run https://github.com/Reckt-poision/krikbuzz-live/actions/runs/51586048264 passed core checks and both container matrix jobs on c6ea2ea. The Vercel image exercised the runtime private-file bootstrap using an empty synthetic payload, concurrent idempotent startup, built assets, direct/proxied WebSockets, viewer-independent scoring and exact recovery after API restart. The original production image also passed. Machine evidence: docs/phase8-vercel-ci-report.json. These are runner-local PostgreSQL/Redis checks, not Vercel platform deployment, live Neon or real-provider AI tests. The later Neon adapter passed all 43 local tests and a real native PostgreSQL migration/auth/role integration check; a new hosted run will cover that final code change.
 
 A driver-level compatibility check confirmed pg requires its explicit enableChannelBinding option in addition to retaining the URL query setting. The direct-connection adapter now enables it; an actual pg.Client construction test confirms TLS remains enabled and channel binding is selected. This is an offline driver/configuration test, not a live Neon authentication claim.
+
+
+## Final roadmap: audit and visible demo repair checkpoint
+
+Root cause: native API was healthy but demo seq=0 with no heartbeat; simulator/publisher were not running. Started the existing workers and observed persisted scores in two actual browser contexts. Added heartbeat/error/last-sync/retry feedback and removed the generic LIVE COVERAGE marketing label. The worker now advances cycles without viewers. Real browser evidence: 30-second offline interval, 15 missed balls replayed, zero duplicates/missing sequences, cycle 2 to 3, three more deliveries after all browsers closed, and maximum stored gap 2135 ms across 135 balls. See docs/final-live-report.json. This is native evidence, not a public deployment. Desktop/mobile screenshots are in ignored backend/load-results/.
+
+Added npm run dev supervision for API/frontend/simulator/publisher, port checks and shutdown propagation. AI is opt-in only after owner-confirmed rotation. Added an initial protected admin overview endpoint/UI with server-side admin enforcement and controlled tick requests. Playwright fixture verifies anonymous 401, fan 403, administrator login, live overview and the controlled-delivery button. This limited dashboard remains PARTIAL; fixture/team management, chat restrictions, action auditing and operational error history remain outstanding.
+
+Validation so far: 43 regular tests, lint/build and targeted admin browser acceptance passed. No previously exposed or newly pasted key was used; provider calls now require AI_KEY_ROTATION_CONFIRMED=true in ignored backend/.env. No owner admin credential was invented or committed. Local/CI evidence remains distinct from public results. Next independent work: complete admin management and final runtime acceptance, then G1, summaries and bonuses, with real AI acceptance gated on key rotation and public acceptance gated on account/project linkage.
+
+Native restart acceptance passed after correcting a failed supervisor assumption: 6.5 seconds of API downtime, sequence 285 to 290, producer continuity and browser recovery. Source: docs/final-restart-report.json. Phase 1/2 checkpoint: 35b6f77; admin remains limited/partial, and all public/cloud/AI-rotation gates remain open.
+
+
+## Final roadmap checkpoint - 24 December 2026, continued
+
+- G1 ball transport verified locally with two independent hubs, real Upstash Redis, 25 initial clients per hub, 100 committed balls and 5000 exact deliveries. Maximum live sample 505 ms. Hub failover/restart and a three-ball Redis connectivity interruption passed. See docs/final-multi-hub-report.json. Cross-feature/public acceptance remains pending.
+- Admin dashboard expanded with audited operations, unused teams/players, non-demo fixtures, score/innings inspection, redacted operational errors and chat restrictions fenced against pending moderation. Isolated PostgreSQL integration and administrator browser checks passed. No owner records were modified by acceptance fixtures.
+- Bounded initial commentary history implemented; full cursor replay remains available without a limit.
+- Voice permission/listening/stop/cancel/edit/review/explicit-submit flows implemented and browser-tested with a fake recognizer. Real microphone/device acceptance is pending; no completion claim.
+- Local lint/build and all 43 unit checks passed. PostgreSQL/Redis integration: 8 passed, 2 real-Gemini cases skipped. The initial run's migration-count expectation was updated for additive migration 008, then the whole integration suite passed. Browser suite initially had one ambiguous selector after voice addition (11 passed, 3 provider-dependent skipped); named status/error regions fixed it, and all 3 affected admin/voice/Ask checks subsequently passed.
+- Gemini remains disabled until owner confirms a fresh, unshared key was placed directly in ignored backend/.env. Latest chat-pasted key was neither copied nor invoked. Public Vercel/Neon linkage and provider/device gates remain genuine blockers, not passes.
+
+
+## 25 December: M6 natural commentary and G2 checkpoint
+
+Natural model commentary with source-bound validation, batch retries and legacy labels implemented. Exactly-three-highlight innings summaries now trigger durably, persist history and broadcast to the UI. A real AI-worker heartbeat is available in admin. All 49 local units, lint/build and 15 actual-service integration tests passed. The 100-ball real Gemini/Redis load produced 100 validated natural lines and 5000 exact deliveries, max 202 ms locally; see docs/final-natural-report.json. Browser run: 16/17 passed initially, one ambiguous status selector fixed and the complete real two-fan scenario passed on rerun. Full rerun pending. Provider quota failures and rejected drafts are preserved in docs/final-audit.md. Vercel/Neon/public/device gates remain open; web push implementation is next.
+
+
+## 25 December: Web Push and final local regression
+
+Real Web Push implementation added with private VAPID setup, persistent opt-in, committed wicket jobs, retries/expiry, production service-worker deduplication and unsubscribe. Personal prediction rank/top three and masked admin setup added. 50 units, 19 browser cases, 16 integration cases (real Gemini/Redis/PostgreSQL), lint/build and zero-vulnerability runtime audit passed. Migration 012/auth independently verified after the integration run. Native worker populated 275 natural lines and 12 summaries before its test-only pause; it has resumed with periodic indexed summary backfill. Device push/voice and public deployment remain unverified. Hosted 68e3eca run 51652679470 passed; final commit needs fresh CI. Owner authorized routine cloud resource/deployment operations, but actual Vercel/Neon authentication is still absent. Documentation and a draft demo/submission package are prepared.
+
+
+## 25 December: public deployment checkpoint with failures preserved
+
+Vercel authenticated, project/GitHub linked, free Neon resource provisioned, verified direct TLS and 12 migrations/seed. Public URL https://krikbuzz-live-plum.vercel.app serves a healthy advancing demo. Real public admin login/heartbeat and offline PWA recovery passed. Combined public load received 5000 exact deliveries but failed latency during rollouts and covered only 13/100 natural AI lines. Cloud Gemini reports its 500/day free request quota exhausted; paid quota action is pending. Client stalled-socket recovery is implemented/tested and deployed; stable transport rerun is in progress. Push provider attempt was denied by headless Chromium; no phone success claimed. Three Hobby workers exhaust free monthly memory in 5.8 days, blocking the January uptime target without a plan change. No paid upgrade, destructive database action, repository publication, release or final submission occurred. See docs/final-audit.md and preserved public attempt reports.
+
+
+## 25 December: corrected public gates and review checkpoint
+
+Public 50-fan/100-ball transport PASSED: 5000 exact deliveries, five hub IDs, max conservative live latency 475 ms / server fan-out 216 ms, max normal gap 2121 ms, forced reconnect recovery and scoring after all test fans closed. Added 250 ms heartbeats, burst tolerance, 100 ms reconciliation and environment-separated Redis identities. Earlier failed measurements remain in docs. Managed publisher restart verified with a new process heartbeat and seven subsequent notifications published. Genuine public Web Push reached the service worker after the page closed, with a first-attempt sent state / HTTP 201; phone display remains pending. Fresh public offline recovery passed six exact missed balls. Hosted 869280d run 51664418695 passed core and both container variants; provider skips remain explicit. Review package/evidence is prepared without secrets. Final acceptance still requires Gemini quota action, hosting-capacity approval for January, physical phone/microphone/mobile-network checks and judge/source/submission authorization. No paid upgrade or final submission performed.
+
+
+## 25 December morning: quota-safe AI backlog
+
+Fixed full-queue write amplification on Gemini 429 responses; only claimed jobs retry, and all AI job runners pause claims during the shared provider cooldown. No pending jobs or match records removed. All 52 units, three targeted PostgreSQL integration tests and lint passed. Commit 8993622 deployed to the existing public Vercel URL. Fresh public transport/database measurement is saved separately; provider quota, January hosting and physical-device acceptance remain open.
+
+Post-deploy: 40 job row updates / approximately 47 seconds with 22 new balls; fresh 50-fan/20-ball transport passed 1,000 exact deliveries, 487 ms measured upper latency bound and 2,081 ms max gap. AI and publisher heartbeats fresh. Hosted run 51716315574 pending at this checkpoint; no CI success claimed prematurely.
+
+
+## Admin refinement and delivery confirmation
+
+Implemented a dedicated, responsive admin control room with focused management sections. Delivery requests now return a target sequence and are confirmed against committed state; offline producers return an actionable 503, pending clicks are disabled and success feedback survives refresh. Commit 772e62a passed 52 units, the admin PostgreSQL integration, three browser regressions, lint and build. Public verification follows the production rollout. Earlier quota-retry hosted run 51716315574 and docs run 51716658035 both completed successfully.
+
+Public admin acceptance passed on deployed 772e62a: delivery #13,692 confirmed and persisted, all management tabs available, no horizontal overflow at seven widths and zero browser runtime errors. See docs/final-public-admin-delivery-report.json. Hosted CI 51718428315 remains pending at this checkpoint.
+
+
+## Admin fixture simulations and public match visibility
+
+Owner-created fixtures now refresh into an already-open match centre automatically. Added durable per-fixture start/pause/resume controls, explicit preparation of missing simulation squad players, 1-20 overs selection for new T20 fixtures and real score/recent-delivery views over the existing ordered WebSocket transport. Each custom match ends after two innings; the recurring demo keeps its existing cycles. Up to four custom fixtures run independently in the existing simulator daemon. Additive migration 013 preserves all records. Legacy scoring/status routes cannot race managed simulations.
+
+Local verification: 52 unit tests passed, four PostgreSQL integrations passed (including 1000-ball demo regression, fixture worker/replay/completion, auth and admin). Existing admin and reconnect browser cases passed; the new fan/admin fixture workflow passed after correcting a test combobox selector. The first unit run exposed an HTTP mock missing the new no-store header method and a wall-clock pacing test flake; the mock now verifies the header and the pacing check uses controlled timers. Lint and build passed. Production deployment/public fixture lifecycle verification is in progress on 857ba3d.
+
+Public fixture lifecycle PASSED on deployed 857ba3d: new fixture discovered by an already-open fan page, explicit squad preparation, live WebSocket scorecard, pause with stable sequence, resume, exactly two innings, ordered persisted deliveries and a valid final result. The verification fixture alone was flagged as test and its records retained. Owner fixtures were not changed. Public migration count is now 13. Hosted run 51721817694 remains pending at this checkpoint.
+
+
+## Existing mixed-squad fixture startup repaired
+
+A real owner fixture combined a partially populated Punjab squad with the complete Rajasthan squad used by the demo. Preparation incorrectly rejected the already-complete established squad and rolled back all additions. Complete squads are now reused without modification; started incomplete squads remain protected. Active custom matches also appear above the demo on the fan homepage with an automatic live delivery stream. Mixed-squad integration, fan-browser regression, lint and build passed on 23bf79a. Deployed to Vercel, then activated owner-approved latest fixture 4: six missing simulation players added, existing players preserved, delivery sequence 1 to 4 verified, producer healthy and anonymous mobile fan page/live stream visible without overflow. The older duplicate scheduled fixture was left unchanged. See docs/final-approved-fixture-report.json.
+
+
+## Custom scorecard loading repair
+
+Separated custom-fixture WebSocket startup, delivery history and stored player figures so a slow scorecard request cannot block the stream or history. Added bounded request timeouts, distinct loading/error states and retry/refresh controls. Replaced the compact player list with batting and bowling tables, extras, fall of wickets and an innings picker. A real-browser regression deliberately held the scorecard response: the stream and delivery list became live before release, then all 11 batting rows and bowling table rendered. Targeted browser check, lint and production build passed on 552be37. Public verification follows the rollout.
+
+Public verification completed: live fixture player tables, recent deliveries, pause/resume, two-innings completion and ordered persisted history passed on the rerun. The initial public check loaded both tables but timed out in a later lifecycle request; retained as final-public-scorecard-attempt1.json. Actual owner fixture 4 completed normally, and both innings batting/bowling scorecards opened from View Result (final-public-owner-scorecard-report.json). Hosted CI 51723551125 passed on deployed 552be37.
+
+
+## Varied custom simulation outcomes
+
+Fixed shared default RNG seed on first fixture start. New custom matches now receive a random 32-bit seed; duplicate starts and resumes preserve persisted RNG/scoring state, and completed results remain unchanged. All 52 unit checks, syntax and real PostgreSQL fixture lifecycle/seed regression passed. A 100-match sample using the actual scoring engine at ten overs produced 53 batting-first wins, 47 chasing wins and 41 distinct winner/margin combinations. This is sample evidence, not a guarantee of alternating winners or unique margins. Commit 01b0fe8 deployed successfully to the canonical public Vercel URL as dpl_HBz6p78LouwLnxBrLQ7y6s5DcGnp; public health returned 200.
+
+
+## Presentation-ready live status strip
+
+Reworked the sticky demo strip into clearly spaced match, score and connection sections. Uses current innings 1/2 instead of the internal global counter, tabular score, fixed two-decimal run rate, compact sync time with full timestamp tooltip, connection indicator, styled refresh/retry and match navigation. Responsive rows and independent warning area prevent concatenated status labels. Lint/build passed on 9db51aa; public viewport verification follows rollout.
+
+Public layout verification passed at 320, 375, 768, 1024 and 1440 px with no strip overflow; refresh/retry event works. Desktop/mobile screenshots inspected. Deployed 9db51aa as dpl_49zNdm5hJLoMoQPhVAYihjnXeyXB. See final-live-strip-report.json.
+
+
+## Emerald live strip and page freshness
+
+Polished the match strip with an emerald/navy background, a compact live status pill, icon navigation and clearer score grouping. Internal global innings and manual retry button remain removed. Confirmed canonical Vercel source already omitted old global/retry text before this update; an open older tab can still hold its loaded code. HTML and service-worker script responses now explicitly use no-store for subsequent online loads. Lint/build and five HTTP contract checks passed on 532c25b. Public viewport and cache-header verification follows rollout.
+
+Public verification passed across five widths; no global counter or retry button present. Root/admin HTML and service-worker script return no-store. Deployed as dpl_6jWErKC2njnLPmaXSMXAgoh2Fb8e. Screenshots inspected; final-emerald-strip-report.json records checks.
+
+
+## Innings highlights presentation
+
+Rebuilt the recap panel to match the dark emerald theme, with clear Innings labels, a featured latest recap, distinct older cards, numbered highlights and compact timestamps. Styled Latest/Older/Refresh controls retain existing server pagination and real event updates. Polling/error/archive indicators describe actual state; queued summaries remain available in an expandable notice without implying provider completion. Existing loading/history/dedup browser regression, lint and build passed. Public Vercel verification passed Latest/Older navigation and 320/375/768/1440 px layouts. A final CSS adjustment prevents global page-footer rules from expanding mobile recap timestamps. See final-recap-presentation-report.json.
+
+
+## Fan controls and wicket alert repair
+
+Restyled notifications/predictions with emerald action buttons, explicit permission/fan guidance, device alert state, and a compact top-three leaderboard with expandable full ranking. Added direct sign-in actions. Alerts now verify the browser device against an authenticated owner-scoped server subscription; stale browser endpoints no longer show a false enabled state. Opt-in can await the service worker starting instead of incorrectly requiring an installed desktop app. Permission remains explicit. Existing subscriptions can be disabled when changing accounts. Public server push configuration was verified enabled.
+
+Actual PostgreSQL push lifecycle/ownership tests, two focused browser controls/state tests, lint and build passed. The broad fan-flow test initially failed on its old expectation that the full ranking was always expanded; updated to explicitly expand it. No real Gemini success inferred from these UI checks. Real provider push and public visual verification follow deployment 97c0c33.
+
+Fresh public background-push check PASSED_PROVIDER_TO_WORKER_PHONE_PENDING on deployed 97c0c33: subscription persisted at sequence 30,626, page closed at 30,627, a subsequent committed wicket delivered on attempt one, and a genuine provider PushEvent receipt was observed in the service worker. Device/OS notification enumeration was not confirmed; no physical-phone display claim. The test subscription was removed. See final-public-push-refinement-report.json. Public fan controls passed four viewport widths with no horizontal overflow; no provider credentials printed or committed.
+
+
+## Cross-platform notification diagnostics
+
+Owner reports no visible notifications across laptop/phone Chrome/Brave. Cloud query showed one active subscription, 30 first-attempt sent deliveries and a fresh publisher heartbeat; those counts do not establish device display. Removed forced silent mode from future real wicket notifications, leaving presentation to browser/OS policy. Added an explicit Send test notification action using ServiceWorkerRegistration.showNotification and a message that this device-only test does not verify background delivery. Added Chrome/Edge/Android permissions, Brave push messaging and iPhone/iPad Home Screen setup guidance. Unsupported-mode messaging explains installation/private-mode limitations. No attempt to bypass permissions.
+
+Browser opt-in/device test regression and production service-worker deduplication/open-match regression passed; lint/build passed. Official platform guidance checked: Brave Privacy Settings (Use Google Services for Push Messaging) and WebKit Web Push on iOS/iPadOS. Actual physical-device display remains pending the owner device test. Commit 5a674e8 deployed to canonical Vercel URL. Actual Chrome accepted the device-test display request and deployed service worker no longer forces silent mode; physical-device display remains unverified. See final-device-alert-test-report.json.
+
+
+## Scorecard refresh resilience and community panel redesign
+
+Fresh public APIs returned 200 in approximately 225-370 ms; owner screenshot nevertheless showed saved data with failed refresh banners. Raised custom fixture request deadlines from 5 to 15 seconds, coalesced duplicate in-flight public reads across featured/modal views and reduced player-figure polling to five seconds. Old-innings figures are withheld across innings transitions. Existing figures/history remain visible with an accurate delayed-refresh note; initial failures retain an error and retry. Successful refresh clears the note and updates the displayed timestamp. No stored figures are fabricated.
+
+Redesigned fan chat, commentary and Ask/voice controls with dark emerald cards, chat avatars, styled suggestion buttons, inputs, source badges, compact display-innings labels and sign-in action. Added colored fixture outcome chips and proper refresh buttons. Browser regressions passed for chat draft/error behavior, voice review/permission denial, fixture controls and a forced HTTP 503 figures outage followed by recovery while preserving the batting table. Lint/build passed. Production rollout on 06de8fb in progress; provider quota remains independent of UI styling.
+
+
+## Public scorecard recovery and community presentation checkpoint
+
+Deployed 06de8fb. Custom fixture reads now share in-flight public requests across featured/modal views, allow a 15-second deadline and refresh player figures every five seconds. A background failure retains saved figures with a delayed-sync timestamp notice; initial failure remains an explicit error, and success clears the notice. Live deliveries and new innings remain independent, and old innings figures are withheld after a transition. The forced HTTP 503 browser test verified retained batting figures and recovery; chat draft/error and voice controls also passed, as did lint/build.
+
+Fan chat, commentary, Ask suggestions/voice/input controls and fixture deliveries use the dark emerald presentation. New actual public fixture lifecycle passed player figures, ordered stream, pause/resume, two innings, result and mobile layout. Public chat and commentary loaded successfully; community controls passed 320/375/768/1440 px checks, direct chat sign-in and zero page runtime errors. Reports: final-public-scorecard-refresh-report.json and final-community-presentation-report.json. Only the newly created verification fixture was hidden with its records preserved. No real Gemini acceptance is inferred from UI verification; provider quota remains an independent gate.
+
+
+## Match centre moved to the top
+
+Moved live/upcoming/completed counters and the existing Match Centre grid directly below the welcome heading, ahead of custom/featured scores and all fan features. Added semantic region labels and a match-centre anchor. Lint and production build passed on f17ca49. Public ordering verification follows deployment.
+
+Deployed f17ca49 to the canonical Vercel URL; public browser verification confirmed welcome/counters/match-centre/featured/chat order and no overflow at 375/1440 px.
+
+
+## Commentary below featured match
+
+Moved the combined Ball-by-ball commentary / Ask the match panel immediately below the featured match, ahead of highlights, notifications, predictions and chat. Kept its offline action guard in a separate fieldset. Lint/build passed on 82cc16f.
+
+Public browser verified one combined commentary/Ask panel directly after the featured section on deployed 82cc16f.
+
+
+## Recorded voice fallback
+
+Added an explicit recorded-question path when browser speech recognition is unavailable or fails. Recording is permission-based, stops before 30 seconds, releases microphone tracks, and stays local until Transcribe recording is pressed. Browser recordings normalize to bounded mono 16kHz PCM WAV. A dedicated rate/concurrency-limited endpoint validates WAV headers and size, invokes the existing Gemini provider and returns a transcript for review; raw audio is neither saved nor logged. Cancel fences late callbacks and aborts transcription. Use transcript fills the question without submitting it. Answers continue to use stored match facts and refusals.
+
+All 54 unit tests, lint/build and two browser voice cases passed: browser speech review/cancel/permission and recorded fallback using a fake microphone with actual browser WAV conversion and mocked transcription. A separate actual Gemini test successfully transcribed a locally synthesized spoken question, Who is the top scorer? (final-voice-provider-report.json). This is a known spoken fixture, not a physical microphone acceptance claim. Official Gemini audio documentation verified for inline audio and transcription. Production verification follows e072fc1 deployment.
+
+Public verification passed on deployed e072fc1: normalized spoken test fixture POST /api/voice/transcribe returned 200 and correct transcript; the real browser reviewed/used that transcript and Ask returned 200 at stored sequence 31,588. No physical microphone acceptance claimed. See final-public-voice-report.json.
+
+
+## Bonus features applied to selected custom matches
+
+Added Interactive match selection for voice/Ask, commentary and wicket alerts. Custom commentary opens its own ordered WebSocket; demo events cannot enter the selected custom feed. Switching match remounts question/voice state. Device subscription metadata includes match ID, with explicit disable/re-enable for switching an existing browser subscription (one match per device endpoint). Future committed wicket filtering is verified against a real PostgreSQL custom fixture, including no demo leakage.
+
+Public-only custom scorecard snapshots retain up to five visited fixtures and twelve recent outcomes, restore match cards offline after a shell reload, clearly label saved/non-live state and disable refresh while offline. No credentials/account fields are persisted. Completed current-innings scorecard views can also save a snapshot. All 55 unit tests, lint/build, push integration and production PWA cases passed. New browser checks cover selected custom question routing, offline reload with player table, disabled offline actions and reconnect delivery recovery; existing demo offline and service-worker dedup tests passed. An older loading assertion was broadened to allow the newly available saved table, and an exact select label was corrected to its combobox role before the passing run.
+
+
+## Selected-match bonus feature verification
+
+Deployed 7a50dad as dpl_3ybmat7CpbuZ4dUXTEFyPNa3oSKM. Interactive match selection now scopes commentary/voice Ask and wicket alerts to demo or managed custom fixtures. Custom commentary uses an independent ordered stream; answer/voice state remounts on selection. A browser endpoint remains subscribed to one selected match at a time, with explicit disable/re-enable when switching. Existing server subscription ownership checks apply.
+
+Custom scorecards save bounded public snapshots for up to five visited fixtures, including current player figures and twelve outcomes, and restore saved cards after an offline shell reload. Fields are whitelisted; no tokens, credentials or account data are cached. Offline state is labelled as saved/non-live, refresh is disabled, and online replay/figures recover. Initial or changed innings are not filled with another innings' figures.
+
+Validation: 55 unit checks, actual PostgreSQL custom future-wicket isolation, browser selected-match routing, demo/custom production offline reload and reconnect, provider-event deduplication, recorded voice regression, lint/build passed. Public owner fixture 4 answered a reviewed question at its own sequence 128 (HTTP 200) and reopened its batting table after an offline reload. Actual public custom fixture 13 subscribed via real Chrome, received one future committed wicket after page close on attempt one, and recorded a genuine provider PushEvent receipt. OS notification enumeration and physical microphone/phone display remain unverified. Test subscription removed; only the uniquely created verification fixture was hidden, with records retained. Reports: final-custom-bonus-report.json and final-custom-push-report.json.
+
+
+## Voice controls simplified
+
+Removed the owner-selected Start microphone, Stop listening and Cancel voice input controls and their native browser-recognition implementation. Recorded questions, explicit transcription, review and Use transcript remain. Updated instructions/provider error wording to match the available flow. Recorded upload/review browser regression verifies removed buttons are absent and still submits only after explicit Ask; lint/build passed on 1d06a70.
+
+
+## Friendly match assistant conversation
+
+Added greeting, wellbeing, thanks and identity responses plus app, prediction, voice, notification, offline and cricket-scoring guidance intents. Standalone social phrases use trusted replies without a model request; mixed greetings/statistics still classify through Gemini and retrieve stored facts with a sequence header. Gemini chooses a supported help intent; trusted feature guidance avoids invented match numbers. Unsupported facts and score invention requests remain refused. Rate limits still apply. UI explains both friendly conversation and data-backed match questions.
+
+All 57 unit tests, focused real PostgreSQL Ask/commentary integration, lint and production build passed. Tests cover provider-outage greetings, app-help classification, limits, unsupported/injection refusal and hello-plus-score returning the same trusted snapshot. Public verification follows deployment bdc7d4e.
+
+
+## Public friendly Ask acceptance
+
+Deployed bdc7d4e as dpl_FkJu6rd759hDPW5XrWKdRGr4ktvm. Public HTTP 200 checks passed for Hello, the owner's mixed greeting/getting-started wording, hello plus current score, and unsupported invented-result refusal. The mixed-statistics reply retained a stored snapshot sequence (33,809); greetings and app guidance had no match-statistic snapshot header. Real Gemini classified the feature-help and mixed-statistic requests. No open-ended model-generated match numbers were introduced. See final-friendly-ask-report.json.
+
+
+## Automatic random match rotation
+
+Added durable singleton rotation settings (migration 014) and a serialized scheduler in the existing simulator daemon. After active non-demo fixtures complete, it starts one random eligible scheduled fixture; when no ready fixtures remain, it creates a new random pairing from full regular squads, avoiding the previous pairing when at least three teams qualify. Verification/acceptance squads are excluded from automatic creation. Fresh starts use the randomized fixture seed. Explicit fixture overs are respected; otherwise the rotation default applies. Completed match records and results are preserved. Any live/paused non-demo fixture prevents rotation from bypassing manual control.
+
+Admin Fixtures exposes enable/stop-after-current controls and default overs; changes are role-protected and audited. Disabling rotation leaves the current match intact. Local PostgreSQL tests passed for queue priority, random next pairing, concurrent duplicate protection, paused/disabled behavior, completion preservation and an independent restarted worker creating/scoring the next fixture without viewers. Four related integration checks, admin browser regression, lint/build passed. Native database received only additive migration 014. Public rollout/owner-authorized activation follows 46e0d46.
+
+
+## Public automatic rotation acceptance
+
+Enabled automatic rotation on the existing Vercel deployment 46e0d46, with a five-over default. The queued owner fixture 2 completed naturally at sequence 63; its result remained intact. The scheduler then started fixture 14 with a different team pairing, committed at least 35 deliveries and displayed its live card to fans. No owner fixture was reset or deleted. Rotation remains enabled; Admin > Fixtures > Automatic match rotation can stop scheduling after the current match. See final-public-rotation-report.json.
+
+The initial observer stopped on a transient public read timeout; the retrying observer subsequently verified the original fixture and successor. Hosted CI identified three obsolete browser assertions after earlier presentation changes: the full leaderboard is now expandable, cleared chat errors are removed, and the navigation link is named Ask the match. Updated those assertions while preserving their behavior checks.
+
+
+## Rotation follow-up validation
+
+On 26 December, all three previously failing hosted-CI browser checks passed locally after updating obsolete UI assertions, including the four required viewport widths and modal keyboard focus. Backend syntax passed. The wider live-service browser run encountered AI answer unavailable and moderation unavailable responses in separate real-Gemini acceptance cases; these remain external-service acceptance failures, not successful AI checks. Public rotation handover passed independently. Follow-up GitHub Actions run 51906800548 was triggered by pushed commit 623ef33; its final result is pending.
+
+Final browser run: 20 passed, 2 failed (real grounded Q&A and combined real moderated-chat flow). All three repaired UI regressions and all offline tests passed.
+
+
+## Bounded public demo results
+
+Automatic rotation fixtures now have an explicit auto_generated origin (migration 015, with existing reserved-arena fixtures marked). The public match list retains only the newest completed automatic fixture, alongside all active fixtures and owner-created results. Older records remain archived internally for replay and audit; nothing is permanently deleted. Queued owner fixtures retain their custom origin. Real PostgreSQL tests verified origin, newest-only listing, preserved custom results/history, rotation and idempotent migrations. Public rollout follows.
+
+Public deployment 58a8db1 verified: six stored automatic results produce only one latest Completed card; all seven custom results and active matches remain visible. No records deleted. See final-public-demo-result-list-report.json. Lint and focused PostgreSQL migration/rotation/listing checks passed.
+
+
+## One active match across the fan dashboard
+
+The fixed demo daemon now pauses whenever rotation is enabled or a non-demo fixture is live. The public listing suppresses the fixed demo during that period, and manual fixture starts reject a second live fixture. The random scheduler continues one fixture at a time and preserves completed records.
+
+The live header, Match Centre and Featured Match now follow the same active fixture through a parameterized stream hook. Featured Match displays both teams' innings totals, batting/bowling roles, current innings, target, ball and bowler, plus expandable batting/bowling figures. Removed the separate duplicate custom-match feature section. Predictions, standings, chat and innings recaps now scope to that active fixture; commentary, voice Ask and wicket alerts default to it and follow handovers. Custom offline snapshots still restore and replay on reconnect.
+
+Focused real PostgreSQL checks passed for one-fixture enforcement, rotation, fixed-demo pause and latest-only results. Browser checks verify one Match Centre card, matching featured teams/header, selected feature scope, figures, pause/resume, mobile layout and custom offline reconnect. Lint and production build passed. Provider-dependent AI acceptance was not inferred from these UI checks.
+
+Public deployment a074de7 passed: exactly one live fixture; fixed demo hidden and its sequence unchanged; active fixture advanced; featured teams, both team-score fields, player table and fan endpoints matched. Natural handover 39 -> 40 updated the featured dashboard and selected fan features without reload. No page runtime errors or mobile overflow. All 19 browser checks independent of Gemini passed locally. Report: final-public-single-match-report.json.
+
+
+## Chat moderation capacity recovery
+
+Diagnosed the actual provider response as HTTP 429: the shared gemini-3.5-flash-lite model had exhausted its 500-request free daily allowance. A real gemini-3.1-flash-lite probe accepted the owner's nice simulation message and rejected targeted abuse. Added an optional ignored-file LLM_INTERACTIVE_MODEL setting and separate interactive provider purpose for chat moderation, Ask and voice; commentary/recaps retain LLM_MODEL, so their requests do not spend the configured interactive model's allowance. Private runtime allowlist and secure Vercel synchronization now transport that setting. Existing AI approval, rate limits, persistence and outage rejection remain in force.
+
+All 58 unit tests and lint passed. Real Upstash + PostgreSQL + Gemini integration accepted five clean chat messages (201), rate-limited the sixth (429), blocked abuse (422), verified two-socket fan-out and preserved fail-closed behavior during an injected provider outage. Six actual model requests had zero provider failures/retries. Private configuration synchronized securely; no credential values were logged or tracked. Public acceptance follows deployment.
+
+Deployed ea9e715 and verified public fixture 43 with two real fan browsers: nice simulation returned 201, persisted and reached the second browser through a genuine chat WebSocket frame; the draft cleared only after success. Targeted abuse returned 422 and was absent from stored history. Mobile layout had no overflow. Focused real browser moderation also passed locally. The initial public observer had an HTTP-response status accessor error (fixed); a later observation crossed fixture 42 completion before the clean final run on 43. See final-public-chat-recovery-report.json. Background commentary still has its separate exhausted daily allowance; this change does not claim that backlog has recovered.
+
+
+## Duplicate prediction panel removed
+
+Reproduced two Predict the next over sections and two highlights sections on the public site. The three sibling fan components shared the same match-ID React key, allowing old sections to be left behind when the selected live fixture changed. Assigned distinct per-feature, per-match keys so React removes the old components and keeps exactly one prediction section, highlights section and chat. Existing fixture-switch browser acceptance now checks those counts and exactly three prediction buttons; two-fan prediction submission/settlement still passes. Lint and production build passed. Public verification follows rollout.
+
+Public deployment 66ecb25 passed: one prediction section, one leaderboard, three bucket buttons, one highlights section and one chat section on initial load and after natural handover 47 -> 48. Mobile retained one section and no page runtime errors occurred. See final-public-prediction-panel-report.json.
+
+
+## Professional administrator control room
+
+Rebuilt the admin presentation around the site's dark slate and emerald palette: a clear operator header, icon navigation, live metrics, an active-match control area, service health and shortcuts. Replaced legacy light management forms and conflicting global CSS with scoped responsive layouts, accessible labels/focus states, 44-pixel controls, loading/empty/error states and readable record cards.
+
+All existing administrative actions remain connected: team creation, guarded renaming, player creation, fixture creation/venue edits, squad preparation, simulation start/pause/resume, rotation enable/stop/default overs, innings/player figures, chat restriction/restoration and the activity log. Added team/fixture/chat/activity search, fixture status/archive filters and pagination, explicit moderation review reasons and CSV activity export. Completed/started records remain protected; exports guard spreadsheet formula prefixes. Team lock metadata comes from the database rather than the limited fixture list.
+
+Overview now selects the active rotating/custom fixture instead of the retired fixed demo. Controlled deliveries carry the displayed match ID, verify the same match before queueing, and confirm its committed sequence. Stale requests return 409; paused/offline fixtures cannot queue hidden deliveries. The legacy endpoint and demo snapshot remain compatible. Background AI capacity reporting is separate from interactive chat availability. Administrator messages no longer offer fan-only restriction controls.
+
+Validation: 58 unit tests; real PostgreSQL administrator, fixture and rotation checks; all 20 browser checks independent of the AI provider; lint and production build passed. New browser coverage exercises actual rotation settings/toggle, team search, fixture filtering, reviewed chat restriction/restoration, CSV download and every management tab at 320/375/768/1440 pixels. Existing create-team/fixture, preparation, pause/resume, scorecard and controlled-delivery flows remain verified. Public rollout follows.
+
+Public deployment c5b8cc0 verified: the admin overview followed active fixture 58 and confirmed delivery #31 against that fixture's persisted ball history. Teams/players, fixture search and scorecard inspection, moderation, and activity export all opened successfully. Dark theme confirmed; overview passed 320/375/390/430/768/1024/1440-pixel checks, each management tab passed 320/375/768/1440, and no page runtime errors occurred. Public rotation settings, squad records and chat access were left unchanged. Updated the older public observer to account for multiple cards per management section. See final-public-admin-delivery-report.json.
+
+
+## Browser push registration recovery and in-app wicket alerts
+
+The owner's Registration failed - push service error occurs in the browser push-registration step, before a new server subscription is stored. Preflight verified public push enabled, the public key matching ignored backend configuration, and actual persistent Chrome registration succeeding. Brave's official help confirms that Use Google Services for Push Messaging enables push support; the app cannot change that browser privacy setting.
+
+Added activated-service-worker readiness with a bounded wait; public-key format/mismatch checks; one bounded transient browser-registration retry; explicit device-only reset; and useful permission, service, ownership, finished-match and connection guidance instead of raw native errors. Alerts become enabled only after the existing authenticated API confirms storage. Reset leaves offline scorecards/caches intact. Finished fixtures now reject unusable new subscriptions.
+
+Added an explicit in-app alternative for signed-in fans: future committed wicket banners while the page remains open, without PushManager or notification permission. Watermarks, match/user scope and expiry prevent old/replayed wickets or duplicate events from alerting. In-app banners are labelled separately from background push and do not claim delivery after the page closes. Notification permission remains an explicit button action.
+
+Validation: 62 unit tests, real PostgreSQL future-wicket/ownership/retry/expiry and finished-match protection, all 21 browser tests independent of the AI provider, lint and production build passed. The browser-service failure fixture verified two bounded attempts, zero server subscription writes and recovery guidance; in-app mode then received an actual stored wicket through the application stream and ignored a replayed earlier wicket. A later successful browser fixture enabled background mode only after API acknowledgement. Real public Chrome/provider acceptance follows deployment. References: https://support.brave.app/hc/en-us/articles/360017989132-How-do-I-change-my-Privacy-Settings and MDN PushManager.subscribe / ServiceWorkerContainer.ready.
+
+Public deployment 47f2221 passed actual persistent Chrome registration and provider-to-service-worker delivery for fixture 69. Subscription began after sequence 2; the page was closed before sequence 4; a later committed wicket was sent on attempt one and produced a genuine provider PushEvent receipt. The test subscription was removed. OS notification enumeration and physical-phone display remain unverified; this is not an all-platform popup claim. Server keys/configuration matched the ignored configuration. See final-public-push-report.json. Brave privacy settings and network policy remain under the device owner's control; the new UI gives recovery guidance and the explicit in-app alternative.
+
+
+## Reliable completed-innings highlights
+
+Public preflight found a live match with zero generated recaps and one pending summary, while completed previous matches already had saved recaps. The background Gemini model was reachable in the actual probe. The panel depended entirely on completed AI prose and reset to the new fixture at each rotation, which left it looking empty despite stored completed-innings facts.
+
+The summary API now returns three immediate scorecard-grounded highlights for completed innings without AI output, clearly labelled source=scorecard; generated recaps replace those same innings with source=ai. Factual reads pass the same marker/number/qualifier grounding validator, use bounded short-lived shared reads, and do not persist fabricated AI output or new result records. An explicit includePrevious option returns the latest completed non-test fixture only while the requested live custom match has no completed innings. Context identifies both requested and displayed matches; regular default API reads stay scoped.
+
+The UI labels Current match versus Previous completed match with real team names, retains the previous recap until the current innings completes, refreshes on completion, and upgrades cards on AI events. Live events are match-scoped and cannot be erased by an older in-flight REST response. Latest summaries now refreshes; pagination retains the correct match scope, and empty/loading/pending states explain the actual phase. Recap model work has its own background request queue so it cannot wait behind commentary pacing; it continues to use background capacity, preserving the separate interactive chat model. Reconciliation scans run once per minute, with durable new innings jobs polled every three seconds. Successful worker requests clear stale error status.
+
+Validation: 63 unit tests, three summary integration checks (including a real Gemini request producing exactly three grounded highlights on its first attempt), all 22 browser checks independent of AI, lint and production build passed. Integration covers immediate facts with no stored AI rows, explicit previous-match context, AI upgrades and automatic return to current innings. Browser checks cover source labels, refresh, other-match isolation, live-event deduplication and REST race recovery. Public verification follows rollout.
+
+Public deployment d6ae74f passed recap recovery acceptance across natural handover 162 -> 163: recaps visible on load, Latest summaries refresh working, previous completed match explicitly labelled, and three current scorecard highlights appeared automatically when the new innings completed. Mobile had no overflow and the browser reported no runtime errors. Public AI wording refinement was not observed; the live background worker reported AI_HTTP_429, so facts stayed visible with their correct Scorecard recap label. Local real-Gemini summary generation had passed, but no public AI-upgrade success is inferred. No paid upgrade or interactive-model capacity change was made. Report: final-public-recap-recovery-report.json.

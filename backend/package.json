@@ -9,6 +9,7 @@
     "test:contract": "vitest run",
     "test:browser": "playwright test",
     "test:external": "node scripts/test-external.mjs",
+    "configure:ai": "powershell -NoProfile -File scripts/configure-ai.ps1",
     "test:load": "node scripts/load-realtime.mjs",
     "ai": "node src/workers/ai.mjs",
     "check": "node scripts/check-syntax.mjs",
@@ -24,7 +25,9 @@
     "start": "node src/server.mjs",
     "simulator": "node src/workers/simulator.mjs",
     "publisher": "node src/workers/publisher.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "configure:push": "node scripts/configure-push.mjs",
+    "configure:admin": "powershell -NoProfile -File scripts/configure-admin.ps1"
   },
   "dependencies": {
     "argon2": "0.45.3",
@@ -34,11 +37,13 @@
     "jose": "6.3.1",
     "pg": "^8.23.1",
     "redis": "6.4.0",
+    "web-push": "4.0.0",
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "1.66.1",
-    "nodemon": "^3.1.14",
+    "nodemon": "3.1.11",
     "supertest": "7.3.2",
     "vitest": "5.1.2"
   }

@@ -1,0 +1,8 @@
+{
+  "status": "PASS",
+  "environment": "actual public HTTPS, fresh automated Chromium desktop",
+  "manifestErrors": [],
+  "installabilityErrors": [],
+  "serviceWorkerControlled": true,
+  "physicalInstallPrompt": "NOT TESTED"
+}

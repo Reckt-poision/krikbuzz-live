@@ -48,7 +48,7 @@ export async function applyPredictionDelivery(client, match, state, next, input,
             WHERE match_id=$1 AND innings=$2 AND status='pending'`, [match.id, state.innings]);
     }
     if (settled) await emitMatchEvent(client, match.id, next.seq, {
-        type: "leaderboard", matchId: "demo", entries: await leaderboard(client, match.id)
+        type: "leaderboard", matchId: match.public_id||String(match.id), entries: await leaderboard(client, match.id)
     });
 }
 export { predictionWindow };

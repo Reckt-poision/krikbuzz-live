@@ -1,0 +1,32 @@
+{
+  "version": "13.9.1",
+  "url": "https://krikbuzz-live-plum.vercel.app/",
+  "fetchedAt": "2026-12-26T11:40:51.131Z",
+  "categories": {
+    "accessibility": 0.95,
+    "best-practices": 1,
+    "seo": 0.82
+  },
+  "failedAudits": [
+    {
+      "id": "color-contrast",
+      "score": 0,
+      "title": "Background and foreground colors do not have a sufficient contrast ratio."
+    },
+    {
+      "id": "heading-order",
+      "score": 0,
+      "title": "Heading elements are not in a sequentially-descending order"
+    },
+    {
+      "id": "meta-description",
+      "score": 0,
+      "title": "Document does not have a meta description"
+    },
+    {
+      "id": "robots-txt",
+      "score": 0,
+      "title": "robots.txt is not valid"
+    }
+  ]
+}

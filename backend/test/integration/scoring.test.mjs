@@ -73,9 +73,10 @@ test("durable producer: 1000 balls, ownership, rollback, restart, cycles and HTT
         (SELECT COUNT(*)::int FROM balls) AS balls,
         (SELECT COUNT(*)::int FROM deliveries) AS deliveries,
         (SELECT COUNT(*)::int FROM outbox WHERE event_type='ball') AS outbox,
-        (SELECT COUNT(*)::int FROM ai_jobs) AS jobs`)).rows[0];
+        (SELECT COUNT(*)::int FROM ai_jobs WHERE job_type='commentary') AS jobs`)).rows[0];
     assert.deepEqual(counts, { balls: 1000, deliveries: 1000, outbox: 1000, jobs: 1000 });
     const innings = (await db.query("SELECT * FROM innings ORDER BY innings_number")).rows;
+    assert.equal((await db.query("SELECT COUNT(*)::int AS n FROM ai_jobs WHERE job_type='innings_summary'")).rows[0].n,innings.filter(i=>i.status==='completed').length);
     const cycles = (await db.query("SELECT * FROM demo_cycles ORDER BY cycle_no")).rows;
     assert.ok(cycles.length > 10);
     for (const cycle of cycles) {

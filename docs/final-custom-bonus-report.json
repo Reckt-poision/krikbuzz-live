@@ -1,0 +1,12 @@
+{
+  "status": "PASSED",
+  "deployedCommit": "7a50dad",
+  "matchId": 4,
+  "physicalMicVerified": false,
+  "customScorecardSaved": true,
+  "customAskStatus": 200,
+  "answerSeq": "128",
+  "correctMatch": true,
+  "offlineReloadPlayerFigures": true,
+  "offlineActionsDisabled": true
+}

@@ -1,0 +1,15 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "mode": "public deployed production PWA in Chromium",
+  "status": "PASSED",
+  "installabilityErrors": [],
+  "savedSeq": 2193,
+  "offlineReload": true,
+  "cachedScorecardVisible": true,
+  "offlineActionsDisabled": true,
+  "reconnectTarget": 2199,
+  "recoveredBalls": 6,
+  "orderedExactlyOnce": true,
+  "noHorizontalOverflow": true,
+  "finishedAt": "2026-12-24T21:02:12.736Z"
+}

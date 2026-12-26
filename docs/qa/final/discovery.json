@@ -1,0 +1,54 @@
+{
+  "phase": "final",
+  "startedAt": "2026-12-26T12:49:43.558Z",
+  "branch": "feat/hackathon-final-completion",
+  "commit": "0ea0c4d6b38d479e7843f7313b878386e0583c35",
+  "origin": "https://github.com/Reckt-poision/krikbuzz-live.git",
+  "node": "v24.12.0",
+  "architecture": {
+    "frontend": "React/Vite",
+    "api": "Express ESM",
+    "database": "PostgreSQL (native local, Neon deployed)",
+    "realtime": "ws with durable ordered SQL replay and Redis wakeups",
+    "workers": [
+      "simulator",
+      "outbox publisher",
+      "AI and push"
+    ],
+    "deployment": "Vercel container web service plus persistent daemons"
+  },
+  "localUrls": [
+    "http://localhost:5173",
+    "http://localhost:5000/api/health"
+  ],
+  "publicUrl": "https://krikbuzz-live-plum.vercel.app",
+  "configurationPresence": {
+    "REDIS_TEST_URL": true,
+    "LLM_API_KEY": true,
+    "LLM_MODEL": true,
+    "LLM_INTERACTIVE_MODEL": true,
+    "AI_KEY_ROTATION_CONFIRMED": true
+  },
+  "envTracked": false,
+  "envIgnored": true,
+  "trackedSecretMatches": [],
+  "databases": [
+    {
+      "environment": "local read-only",
+      "connectivity": "PASS",
+      "migrationCount": 15,
+      "availableMigrations": 15,
+      "checksumsMatch": true,
+      "tableCount": 27
+    },
+    {
+      "environment": "Neon production read-only SELECTs",
+      "connectivity": "PASS",
+      "migrationCount": 15,
+      "availableMigrations": 15,
+      "checksumsMatch": true,
+      "tableCount": 27
+    }
+  ],
+  "finishedAt": "2026-12-26T12:49:45.727Z"
+}

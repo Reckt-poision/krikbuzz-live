@@ -1,0 +1,27 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "status": "PASSED",
+  "startedAt": "2026-12-26T11:12:22.881Z",
+  "firstMatchId": "162",
+  "recapVisibleOnLoad": true,
+  "latestButtonWorks": true,
+  "initialRecapMatchId": "162",
+  "initialSources": [
+    "scorecard"
+  ],
+  "stage": "FINISHED",
+  "nextMatchId": "163",
+  "previousMatchClearlyLabeled": true,
+  "currentSources": [
+    "scorecard"
+  ],
+  "threeGroundedHighlights": true,
+  "currentRecapMatchId": "163",
+  "currentRecapUpdatesAutomatically": true,
+  "mobileNoOverflow": true,
+  "noRuntimeErrors": true,
+  "finishedAt": "2026-12-26T11:14:51.959Z",
+  "deployedCommit": "d6ae74f",
+  "aiRefinementObserved": false,
+  "publicWorkerLastError": "AI_HTTP_429"
+}

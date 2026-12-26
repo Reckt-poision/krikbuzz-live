@@ -7,5 +7,6 @@ export function externalTestConfig() {
     let values = {};
     try { values = parse(readFileSync(new URL("../../.env", import.meta.url))); }
     catch (error) { if (error.code !== "ENOENT") throw new Error("Cannot read ignored backend/.env"); }
-    return { redisUrl: values.REDIS_TEST_URL || "", apiKey: values.LLM_API_KEY || "", model: values.LLM_MODEL || "" };
+    const rotationConfirmed=values.AI_KEY_ROTATION_CONFIRMED==='true';
+    return {rotationConfirmed,redisUrl:values.REDIS_TEST_URL||'',apiKey:rotationConfirmed?values.LLM_API_KEY||'':'',model:values.LLM_MODEL||'',interactiveModel:values.LLM_INTERACTIVE_MODEL||''};
 }

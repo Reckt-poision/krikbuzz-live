@@ -226,3 +226,29 @@ test("real Redis outbox fan-out and subscriber interruption/recovery", { skip: !
     assert.deepEqual(client.balls, [1, 2, 3]);
     assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM outbox WHERE published_at IS NULL AND event_type='ball'")).rows[0].n, 0);
 });
+
+
+test('application heartbeat wakes reconciliation without accepting writes or an inbound flood',async t=>{
+    const f=await fixture(t),client=f.connect();await until(()=>client.ready,'Heartbeat fixture not ready');
+    client.ws.send(JSON.stringify({type:'ping'}));await until(()=>client.messages.some(m=>m.type==='pong'),'Application pong missing');
+    assert.equal((await f.db.query('SELECT COUNT(*)::int AS n FROM balls')).rows[0].n,0);
+    for(let i=0;i<21;i++)client.ws.send(JSON.stringify({type:'ping'}));await until(()=>client.code!==null,'Heartbeat flood not closed');assert.equal(client.code,1008);
+    const writer=f.connect();await until(()=>writer.ready,'Read-only fixture not ready');writer.ws.send(JSON.stringify({type:'ping',seq:999}));await until(()=>writer.code!==null,'Write payload not closed');assert.equal(writer.code,1008);
+});
+
+
+test('native and deployed Redis rate limits keep independent identities when database IDs overlap',{skip:!redisUrl},async()=>{
+    const previousContainer=process.env.KRIKBUZZ_VERCEL_CONTAINER,previousPrefix=process.env.REDIS_KEY_PREFIX;let native,production;
+    try{
+        delete process.env.REDIS_KEY_PREFIX;delete process.env.KRIKBUZZ_VERCEL_CONTAINER;native=createRedisBus({url:redisUrl});
+        process.env.KRIKBUZZ_VERCEL_CONTAINER='1';production=createRedisBus({url:redisUrl});
+        await until(()=>native.ready()&&production.ready(),'Isolated Redis namespaces unavailable');
+        const identity=`namespace-test-${randomBytes(16).toString('hex')}`;
+        for(let i=0;i<5;i++)assert.equal((await native.takeChatSlot(identity)).allowed,true);
+        assert.equal((await native.takeChatSlot(identity)).allowed,false);assert.equal((await production.takeChatSlot(identity)).allowed,true);
+    }finally{
+        if(previousContainer===undefined)delete process.env.KRIKBUZZ_VERCEL_CONTAINER;else process.env.KRIKBUZZ_VERCEL_CONTAINER=previousContainer;
+        if(previousPrefix===undefined)delete process.env.REDIS_KEY_PREFIX;else process.env.REDIS_KEY_PREFIX=previousPrefix;
+        await native?.close();await production?.close();
+    }
+});

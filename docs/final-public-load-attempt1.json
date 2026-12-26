@@ -1,0 +1,32 @@
+{
+  "environment": "public Vercel HTTPS/WSS from owner Windows host in India",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "clients": 50,
+  "newBalls": 100,
+  "status": "ACCEPTANCE_GATES_FAILED",
+  "clockAssumption": "Vercel service and simulator clocks synchronized; web/client clock offset bounded by HTTP round trip",
+  "clock": {
+    "roundTripMs": 217,
+    "minOffsetMs": -116,
+    "maxOffsetMs": 101
+  },
+  "startSeq": 118,
+  "targetSeq": 218,
+  "offlineSeconds": 30,
+  "exactClientDeliveries": 5000,
+  "reconnectingClients": 50,
+  "replayedDeliveries": 1709,
+  "maxInterBallGapMs": 2086,
+  "latencyMs": {
+    "samples": 3291,
+    "rawMax": 69754,
+    "conservativeUpperMax": 69855,
+    "conservativeP95": 61479
+  },
+  "deliveriesAfterAllTestClientsClosed": 3,
+  "producerHealthy": true,
+  "connectionsAfterTest": 0,
+  "naturalCommentary": 13,
+  "summaryCount": 2,
+  "finishedAt": "2026-12-24T19:56:40.533Z"
+}

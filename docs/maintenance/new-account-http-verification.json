@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-26T20:41:03.960Z",
+  "base": "https://krikbuzz-live-arena.vercel.app",
+  "recordWrites": false,
+  "checks": [
+    {
+      "kind": "stored-question",
+      "question": "What is the current partnership?",
+      "status": 200,
+      "source": "stored-facts",
+      "hasAnswer": true,
+      "seq": "75299"
+    },
+    {
+      "kind": "stored-question",
+      "question": "Who is the top scorer?",
+      "status": 200,
+      "source": "stored-facts",
+      "hasAnswer": true,
+      "seq": "75299"
+    },
+    {
+      "kind": "stored-question",
+      "question": "What is the current score?",
+      "status": 200,
+      "source": "stored-facts",
+      "hasAnswer": true,
+      "seq": "75300"
+    }
+  ],
+  "adminLoginStatus": 200,
+  "adminOverviewStatus": 200,
+  "ai": {
+    "status": 503,
+    "checks": [
+      {
+        "kind": "moderation",
+        "status": "unavailable",
+        "code": "AI_HTTP_429"
+      },
+      {
+        "kind": "intent",
+        "status": "unavailable",
+        "code": "AI_HTTP_429"
+      }
+    ],
+    "model": "gemini-3.1-flash-lite",
+    "cooldownMs": 59484
+  }
+}

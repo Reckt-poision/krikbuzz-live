@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import api, { setAuthToken } from "../services/api";
 import "./AuthPanel.css";
 
-export default function AuthPanel({ onUserChange }) {
+export default function AuthPanel({ onUserChange,offline=false }) {
   const [user, setUser] = useState(null);
   const [signup, setSignup] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -10,6 +10,11 @@ export default function AuthPanel({ onUserChange }) {
   const [error, setError] = useState("");
   const dialog = useRef(null);
   const id = useId();
+  useEffect(() => {
+    const open=()=>{setSignup(false);setError('');if(!dialog.current?.open)dialog.current?.showModal();};
+    window.addEventListener('open-sign-in',open);
+    return()=>window.removeEventListener('open-sign-in',open);
+  },[]);
   useEffect(() => {
     const expired = () => { setUser(null); onUserChange?.(null); setSessionNotice("Your session expired. Please sign in again."); };
     window.addEventListener("auth-expired", expired);
@@ -54,7 +59,7 @@ export default function AuthPanel({ onUserChange }) {
           <label htmlFor={`${id}-password`}>Password<input id={`${id}-password`} name="password" type="password" autoComplete={signup ? "new-password" : "current-password"} minLength={signup ? 12 : 1} maxLength={128} required disabled={busy} /></label>
           {signup && <small>Use 12–128 characters. New accounts are fans.</small>}
           <p role="alert" className="auth-error">{error}</p>
-          <button className="account-button" type="submit" disabled={busy}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</button>
+          <button className="account-button" type="submit" disabled={busy||offline}>{busy ? "Please wait…" : signup ? "Create account" : "Sign in"}</button>
         </form>
         <button className="auth-switch" type="button" disabled={busy} onClick={() => { setSignup(!signup); setError(""); }}>{signup ? "Already registered? Sign in" : "New here? Create an account"}</button>
         <small className="auth-session-note">Refreshing the page signs you out. Tokens stay in memory.</small>

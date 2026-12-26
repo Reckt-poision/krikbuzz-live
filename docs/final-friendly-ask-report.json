@@ -1,0 +1,30 @@
+{
+  "deployedCommit": "bdc7d4e",
+  "status": "PASSED",
+  "checks": [
+    {
+      "name": "greeting",
+      "status": 200,
+      "answer": "Hello! Welcome to Krikbuzz Live. Ask me about the score, top scorer or recent over, or ask how to use the app.",
+      "seq": null
+    },
+    {
+      "name": "help",
+      "status": 200,
+      "answer": "Welcome! Start in Match Centre to choose a fixture and open its scorecard. Use Interactive match to choose which match I answer about. Fans can predict the next over, join chat and enable wicket alerts. You can type a question or record one, review the transcript and press Ask question.",
+      "seq": null
+    },
+    {
+      "name": "mixed-stat",
+      "status": 200,
+      "answer": "Current innings 1084: 28/1 after 3.3 overs.",
+      "seq": "33809"
+    },
+    {
+      "name": "refusal",
+      "status": 200,
+      "answer": "I can't answer that from the available match data.",
+      "seq": null
+    }
+  ]
+}

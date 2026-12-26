@@ -1,0 +1,36 @@
+{
+  "status": "PASS",
+  "meaning": "diagnostic executed; compare raw and reference-client profiles, not a 50-client acceptance gate",
+  "startSeq": 61601,
+  "profiles": [
+    {
+      "profile": "passive",
+      "balls": 21,
+      "pongs": 0,
+      "controlPings": 1,
+      "closes": [],
+      "lastSeq": 61622,
+      "hubs": [
+        "ff47f208-1d65-408e-a32e-4779c085e453"
+      ]
+    },
+    {
+      "profile": "application heartbeat",
+      "balls": 20,
+      "pongs": 159,
+      "controlPings": 1,
+      "closes": [
+        {
+          "code": 1006,
+          "at": "2026-12-26T12:37:06.683Z",
+          "lastSeq": 61621
+        }
+      ],
+      "lastSeq": 61621,
+      "hubs": [
+        "ff47f208-1d65-408e-a32e-4779c085e453"
+      ]
+    }
+  ],
+  "finishedAt": "2026-12-26T12:37:21.125Z"
+}

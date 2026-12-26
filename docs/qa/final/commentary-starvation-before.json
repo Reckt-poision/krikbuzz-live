@@ -1,0 +1,75 @@
+{
+  "environment": "production read-only SELECT",
+  "rows": [
+    {
+      "seq": "60909",
+      "status": "done",
+      "attempts": 1,
+      "available_at": "2026-12-26T12:12:02.880Z",
+      "source": "ai"
+    },
+    {
+      "seq": "60910",
+      "status": "done",
+      "attempts": 1,
+      "available_at": "2026-12-26T12:12:04.942Z",
+      "source": "ai"
+    },
+    {
+      "seq": "60911",
+      "status": "done",
+      "attempts": 1,
+      "available_at": "2026-12-26T12:12:07.005Z",
+      "source": "ai"
+    },
+    {
+      "seq": "60912",
+      "status": "done",
+      "attempts": 1,
+      "available_at": "2026-12-26T12:12:09.077Z",
+      "source": "ai"
+    },
+    {
+      "seq": "60913",
+      "status": "pending",
+      "attempts": 0,
+      "available_at": "2026-12-26T12:12:11.141Z",
+      "source": null
+    },
+    {
+      "seq": "60914",
+      "status": "pending",
+      "attempts": 0,
+      "available_at": "2026-12-26T12:12:13.213Z",
+      "source": null
+    },
+    {
+      "seq": "60915",
+      "status": "pending",
+      "attempts": 0,
+      "available_at": "2026-12-26T12:12:15.285Z",
+      "source": null
+    },
+    {
+      "seq": "60916",
+      "status": "pending",
+      "attempts": 0,
+      "available_at": "2026-12-26T12:12:17.356Z",
+      "source": null
+    },
+    {
+      "seq": "60917",
+      "status": "done",
+      "attempts": 1,
+      "available_at": "2026-12-26T12:12:19.422Z",
+      "source": "ai"
+    },
+    {
+      "seq": "60918",
+      "status": "done",
+      "attempts": 1,
+      "available_at": "2026-12-26T12:12:21.495Z",
+      "source": "ai"
+    }
+  ]
+}

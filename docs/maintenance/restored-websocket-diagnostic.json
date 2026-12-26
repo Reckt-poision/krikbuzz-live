@@ -1,0 +1,104 @@
+{
+  "at": "2026-12-26T21:03:51.713Z",
+  "origin": "https://krikbuzz-live-arena.vercel.app",
+  "startSeq": 75789,
+  "peers": [
+    {
+      "ping": false,
+      "opened": true,
+      "ready": true,
+      "balls": [
+        {
+          "seq": 75788,
+          "at": 1798319032009
+        },
+        {
+          "seq": 75789,
+          "at": 1798319032009
+        },
+        {
+          "seq": 75790,
+          "at": 1798319033742
+        },
+        {
+          "seq": 75791,
+          "at": 1798319035892
+        },
+        {
+          "seq": 75792,
+          "at": 1798319037947
+        },
+        {
+          "seq": 75793,
+          "at": 1798319040052
+        },
+        {
+          "seq": 75794,
+          "at": 1798319042269
+        },
+        {
+          "seq": 75795,
+          "at": 1798319044368
+        },
+        {
+          "seq": 75796,
+          "at": 1798319046467
+        }
+      ],
+      "closes": [
+        1006
+      ],
+      "errors": 0
+    },
+    {
+      "ping": true,
+      "opened": true,
+      "ready": true,
+      "balls": [
+        {
+          "seq": 75788,
+          "at": 1798319032523
+        },
+        {
+          "seq": 75789,
+          "at": 1798319032524
+        },
+        {
+          "seq": 75790,
+          "at": 1798319033742
+        },
+        {
+          "seq": 75791,
+          "at": 1798319035892
+        },
+        {
+          "seq": 75792,
+          "at": 1798319037947
+        },
+        {
+          "seq": 75793,
+          "at": 1798319040052
+        },
+        {
+          "seq": 75794,
+          "at": 1798319042265
+        },
+        {
+          "seq": 75795,
+          "at": 1798319044365
+        },
+        {
+          "seq": 75796,
+          "at": 1798319046468
+        }
+      ],
+      "closes": [
+        1006
+      ],
+      "errors": 0
+    }
+  ],
+  "endSeq": 75796,
+  "closesIntentional": true,
+  "note": "The probe intentionally terminated both sockets after its observation interval; recorded close codes are not unexpected disconnections. This two-peer diagnostic does not replace the exact single-peer recheck."
+}

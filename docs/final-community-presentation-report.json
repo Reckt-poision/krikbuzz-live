@@ -1,0 +1,14 @@
+{
+  "status": "PASSED",
+  "deployedCommit": "06de8fb",
+  "widths": [
+    320,
+    375,
+    768,
+    1440
+  ],
+  "chatSignInWorks": true,
+  "runtimeErrors": 0,
+  "loadedChat": true,
+  "loadedCommentary": true
+}

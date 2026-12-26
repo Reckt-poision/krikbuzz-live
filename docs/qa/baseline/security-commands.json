@@ -1,0 +1,69 @@
+{
+  "phase": "baseline",
+  "group": "security",
+  "results": [
+    {
+      "id": "dependencies-root",
+      "group": "security",
+      "status": "FAIL",
+      "exitCode": 1,
+      "startedAt": "2026-12-26T11:29:13.358Z",
+      "durationMs": 1788,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/dependencies-root.log",
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 2,
+        "high": 0,
+        "critical": 0,
+        "total": 2
+      }
+    },
+    {
+      "id": "dependencies-backend",
+      "group": "security",
+      "status": "FAIL",
+      "exitCode": 1,
+      "startedAt": "2026-12-26T11:29:15.150Z",
+      "durationMs": 1314,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/dependencies-backend.log",
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 2,
+        "high": 0,
+        "critical": 0,
+        "total": 2
+      }
+    },
+    {
+      "id": "dependencies-frontend",
+      "group": "security",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T11:29:16.467Z",
+      "durationMs": 1225,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/baseline/dependencies-frontend.log",
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    }
+  ]
+}

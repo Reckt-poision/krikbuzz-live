@@ -31,7 +31,7 @@ These are existing application function identifiers, not a claim that the hackat
 | [Previous interactive diagnostic](docs/maintenance/submission-ai-status.json) | Before the key replacement, production moderation and freeform intent returned `AI_HTTP_429`; that failed result is preserved. |
 | [Replacement project key verification](docs/maintenance/new-project-ai-key-verification.json) | Both models responded, nine real grounded questions and thirty validated commentary lines passed. These checks used 13 requests; additional live background usage is not included. Production was redeployed; no further live provider probe was run, at the owner's request to conserve quota. |
 
-Current status: a replacement key from a different project is deployed and passes the limited model, question and commentary checks above. The owner asked to reserve quota for the hackathon, so full chat, recap and voice suites were not run. Background commentary/highlight generation also consumes quota automatically. No paid upgrade was enabled. Actual token totals, total monetary cost and a complete provider request history are **not recorded**.
+Current status: a replacement key from a different project is deployed and passes the limited model, question and commentary checks above. The owner asked to reserve quota for the hackathon, so full chat, recap and voice suites were not run. Background commentary/highlight generation is now paused (AI daemon count zero) to reserve quota. Chat, Ask and voice remain on demand and consume quota when invoked. See [free-tier operations](docs/free-tier-availability-plan.md). No paid upgrade was enabled. Actual token totals, total monetary cost and a complete provider request history are **not recorded**.
 
 ## Privacy and safety
 

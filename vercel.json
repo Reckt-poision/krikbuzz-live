@@ -31,7 +31,7 @@
       "root": ".",
       "entrypoint": "Dockerfile.vercel",
       "command": ["node", "scripts/vercel-entrypoint.mjs", "ai"],
-      "instances": { "iad1": 1 },
+      "instances": { "iad1": 0 },
       "resources": { "requests": { "memory": "1Gi" } },
       "terminationGracePeriodSeconds": 60
     }

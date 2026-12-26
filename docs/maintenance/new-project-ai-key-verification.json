@@ -29,8 +29,9 @@
   },
   "usageConstraint": "Owner asked to preserve capacity for the hackathon. Extended tests finished before the stop reached them; no further provider checks were run.",
   "backgroundAi": {
-    "state": "RUNNING",
-    "ownerPreference": "PENDING"
+    "state": "PAUSED",
+    "reason": "Owner requested preserving free-tier availability and hackathon AI quota",
+    "onDemandChatAndAsk": "kept available"
   },
   "credentialHistoryRemediation": "Separate admin-password/history blocker unchanged."
 }

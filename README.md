@@ -20,6 +20,10 @@ The project preserves its existing React/Express stack. Current feature status a
 
 See [deployment verification](docs/maintenance/fixture-controls-verification.json) for the restored site's admin, fixture controls, schema and live-stream checks. GitHub automatic deployments require a GitHub Login Connection on the new Vercel account; the current deployment was published directly with Vercel CLI. Connection strings, API keys and signing secrets remain outside Git.
 
+## Free-tier availability target
+
+The live-link target is **31 January 2027**. Automatic background AI is paused; chat and Ask remain available on demand. No paid service has been enabled. The current always-on Vercel workers do **not** fit a full January in the free worker allowance, so availability through that date is not yet established. The brief's allowed free hosts and cold-start rules are needed before selecting a compliant alternative. See [free-tier plan and presentation controls](docs/free-tier-availability-plan.md).
+
 ## Submission documentation
 
 - [Submission checklist and blockers](SUBMISSION_CHECKLIST.md)
@@ -37,7 +41,7 @@ See [deployment verification](docs/maintenance/fixture-controls-verification.jso
 | Predictions and leaderboard | Previous real storage/concurrency/browser tests pass; not freshly exercised by writing judge predictions to production in this audit. |
 | Fixture controls | Queue, cancel, preparation, automatic start, pause/resume and fan visibility pass isolated integration/browser tests; fixture #423's public Queue next button is enabled. |
 | Fan chat / freeform Ask | A replacement key from a different project passes both model checks and nine real grounded freeform questions. Production configuration is updated; full post-deployment chat checks were deferred to conserve quota. Standard questions use stored SQL facts. |
-| AI commentary / recaps / voice | Thirty grounded commentary lines pass with the replacement key. Fresh recap/voice checks are deferred to preserve hackathon quota; their earlier evidence remains historical. |
+| AI commentary / recaps / voice | Thirty grounded commentary lines pass with the replacement key. Automatic commentary/highlights are currently paused to reserve quota; saved content and factual fallback remain. Fresh recap/voice checks are deferred. |
 | Offline PWA | Earlier offline public-scorecard tests pass; private data and offline mutations are excluded. |
 | Wicket notifications | Earlier real Chrome push receipt passed. Phone, Brave/iOS and physical device coverage is incomplete. |
 

@@ -72,5 +72,8 @@ test('persistent push opt-in, future committed wickets, concurrent claims, retri
         let payload;await deliverWicketPush(db,{configuration:()=>config,send:async(_subscription,text)=>{payload=JSON.parse(text);}});
         assert.equal(payload.eventId,`wicket-${custom.id}-${ball.seq}`);
         await request(app).delete(`${customUrl}/${opted.body.id}`).set('Authorization',headers[0]).expect(204);
+        while((await db.query('SELECT status FROM matches WHERE id=$1',[custom.id])).rows[0].status!=='completed')await customOwner.step();
+        const finished=await request(app).post(customUrl).set('Authorization',headers[0]).send(subscription).expect(409);
+        assert.equal(finished.body.code,'PUSH_MATCH_FINISHED','Finished fixtures must not accept unusable new alert subscriptions');
     }finally{await customOwner.close();}
 });

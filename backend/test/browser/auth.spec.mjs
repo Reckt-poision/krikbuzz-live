@@ -659,7 +659,7 @@ test('wicket notification permission requires explicit opt-in and disable remove
             Object.defineProperty(Notification,'requestPermission',{value:async()=>{window.pushPermissionCalls++;return 'granted';}});
             const manager={getSubscription:async()=>subscription,subscribe:async()=>{window.pushSubscribeCalls++;subscription={toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/browser-fixture',keys:{auth:'fixture',p256dh:'fixture'}}),unsubscribe:async()=>{subscription=null;return true;}};return subscription;}};
             window.deviceTests=[];
-            Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({pushManager:manager,showNotification:async(title,options)=>window.deviceTests.push({title,options})})});
+            Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({active:{state:'activated'},pushManager:manager,showNotification:async(title,options)=>window.deviceTests.push({title,options})})});
         });
         const page=await context.newPage();let removed=false;
         await page.route('**/api/matches/demo/push/config',route=>route.fulfill({json:{enabled:true,publicKey:Buffer.alloc(65,4).toString('base64url')}}));
@@ -692,4 +692,51 @@ test('wicket notification permission requires explicit opt-in and disable remove
         await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('Notifications are off.');expect(removed).toBe(true);
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }finally{await context.close();}
+});
+
+
+test('failed browser push setup shows recovery and in-app alerts receive only future committed wickets',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:375,height:812}});const owner=await openProducer(db);expect(Boolean(owner)).toBe(true);
+    try{
+        await context.addInitScript(()=>{
+            window.pushServiceAvailable=false;window.pushSubscribeCalls=0;let subscription=null;
+            Object.defineProperty(navigator,'brave',{value:{isBrave:async()=>true}});
+            Object.defineProperty(Notification,'requestPermission',{value:async()=> 'granted'});
+            const manager={getSubscription:async()=>subscription,subscribe:async()=>{
+                window.pushSubscribeCalls++;if(!window.pushServiceAvailable)throw new DOMException('Registration failed - push service error','AbortError');
+                subscription={toJSON:()=>({endpoint:'https://fcm.googleapis.com/fcm/send/recovery-fixture',keys:{auth:'fixture',p256dh:'fixture'}}),unsubscribe:async()=>{subscription=null;return true;}};return subscription;
+            }};
+            Object.defineProperty(navigator.serviceWorker,'getRegistration',{value:async()=>({active:{state:'activated'},pushManager:manager,showNotification:async()=>{}})});
+        });
+        const page=await context.newPage();let subscriptionsPosted=0;
+        await page.route('**/api/matches/demo/push/config',route=>route.fulfill({json:{enabled:true,publicKey:Buffer.alloc(65,4).toString('base64url')}}));
+        await page.route('**/api/matches/demo/push/subscriptions**',route=>{
+            if(route.request().method()==='POST'){subscriptionsPosted++;return route.fulfill({status:201,json:{id:'00000000-0000-4000-a000-000000000002'}});}
+            return route.fulfill({json:{active:false}});
+        });
+        await page.goto(origin);await page.getByRole('button',{name:'Sign in',exact:true}).click();
+        await page.getByLabel('Email',{exact:true}).fill('browser0@example.test');await page.getByLabel('Password',{exact:true}).fill('Browser acceptance password 123!');await page.locator('.auth-dialog').getByRole('button',{name:'Sign in',exact:true}).click();
+        const region=page.getByRole('region',{name:'Wicket notifications',exact:true});
+        await region.getByRole('button',{name:'Enable wicket notifications',exact:true}).click();
+        await expect(region.getByRole('alert')).toContainText('Your browser could not connect to its push service');
+        await expect(region.getByRole('alert')).toContainText('Use Google services for push messaging');
+        await expect(region.getByRole('button',{name:'Retry alert setup',exact:true})).toBeEnabled();
+        expect(subscriptionsPosted).toBe(0);expect(await page.evaluate(()=>window.pushSubscribeCalls)).toBe(2);
+        await region.getByRole('button',{name:'Enable in-app wicket alerts',exact:true}).click();
+        await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('In-app alerts are on while this page is open.');
+        const baseline=Number((await db.query("SELECT last_seq FROM matches WHERE public_id='demo'")).rows[0].last_seq);
+        await page.evaluate(seq=>window.dispatchEvent(new CustomEvent('match-ball',{detail:{matchId:'demo',seq,wicket:true,striker:'Old replay wicket',score:{runs:1,wickets:1,overs:'0.1'}}})),baseline);
+        await expect(page.getByRole('alert',{name:'Wicket alert',exact:true})).toHaveCount(0);
+        let ball;for(let i=0;i<150;i++){ball=await owner.step();if(ball.wicket)break;}
+        expect(ball.wicket).toBe(true);expect(ball.seq).toBeGreaterThan(baseline);
+        await expect(page.getByRole('alert',{name:'Wicket alert',exact:true})).toContainText(ball.striker);
+        await expect(page.getByRole('alert',{name:'Wicket alert',exact:true})).toContainText(`${ball.score.runs}/${ball.score.wickets}`);
+        expect(subscriptionsPosted).toBe(0);await expect(region.getByText('Background alerts enabled',{exact:true})).toHaveCount(0);
+        await page.getByRole('button',{name:'Dismiss wicket alert',exact:true}).click();
+        await page.evaluate(()=>{window.pushServiceAvailable=true;});
+        await region.getByRole('button',{name:'Enable wicket notifications',exact:true}).click();
+        await expect(region.getByRole('status',{name:'Notification preference'})).toHaveText('This browser is subscribed.');expect(subscriptionsPosted).toBe(1);
+        await region.getByRole('button',{name:'Disable in-app wicket alerts',exact:true}).click();
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }finally{await owner.close();await context.close();}
 });

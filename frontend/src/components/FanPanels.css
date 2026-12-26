@@ -47,3 +47,22 @@
 .wicket-alerts .fan-full-board li { margin:8px 0; overflow-wrap:anywhere; }
 .fan-predictions summary { cursor:pointer; padding:7px 0; }
 @media(max-width:700px) { .fan-panel { padding:18px; border-radius:12px; } .fan-panel h2 { font-size:21px; } .wicket-content,.fan-predictions { grid-template-columns:1fr; gap:20px; } .fan-leaderboard { border-left:0; border-top:1px solid #304354; padding:20px 0 0; } .fan-feature-icon { width:38px; height:38px; } .fan-panel-title { gap:10px; } .fan-buttons .fan-button { width:100%; } }
+
+.wicket-inapp-option { display:flex; align-items:center; flex-wrap:wrap; gap:15px; margin:20px 0; padding:17px; border:1px solid #365969; border-radius:10px; background:#112b36; }
+.wicket-inapp-option>div { flex:1; min-width:170px; }
+.wicket-inapp-option strong { color:#c8e2df; font-size:13px; }
+.wicket-inapp-option p { color:#9cb9c7; font-size:12px; }
+.wicket-setup-error { margin:20px 0; padding:18px; border:1px solid #82525a; border-radius:10px; background:#292632; color:#edc1c5; }
+.wicket-setup-error h3 { margin:0 0 8px; font-size:15px; color:#f3d3d5; }
+.wicket-setup-error p,.wicket-setup-error li { font-size:12px; }
+.wicket-setup-error ol { padding-left:20px; margin:12px 0; }
+.wicket-setup-error li { margin:8px 0; }
+.wicket-setup-error a { display:inline-flex; align-items:center; gap:7px; color:#a1e3cf; text-decoration:underline; font-size:12px; }
+.wicket-setup-error .fan-buttons { margin-top:16px; }
+.wicket-toast { position:fixed; right:20px; bottom:20px; z-index:45; display:flex; align-items:flex-start; gap:12px; width:min(420px,calc(100vw - 32px)); padding:17px; border:1px solid #4e9a7b; border-radius:14px; background:#15352f; box-shadow:0 8px 28px #020b1390; color:#e3f8ef; }
+.wicket-toast>div { min-width:0; flex:1; }
+.wicket-toast strong { font-size:14px; }
+.wicket-toast p { margin:5px 0; font-size:13px; }
+.wicket-toast small { color:#9fc7ba; font-size:11px; }
+.wicket-toast>button { display:grid; place-items:center; flex-shrink:0; min-width:36px; min-height:36px; border:1px solid #42695a; border-radius:8px; background:transparent; color:#cae8dc; }
+@media(max-width:600px) { .wicket-toast { right:16px; bottom:16px; } .wicket-inapp-option { padding:14px; } }

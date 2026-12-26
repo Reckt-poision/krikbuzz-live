@@ -19,8 +19,9 @@ export function createPushRouter(db,auth,{configuration=pushConfig}={}){
         try{
             await client.query('BEGIN');
             await client.query('SELECT id FROM users WHERE id=$1 FOR UPDATE',[req.user.id]);
-            const match=(await client.query('SELECT id,last_seq FROM matches WHERE public_id=$1 OR id::text=$1 FOR UPDATE',[req.params.id])).rows[0];
+            const match=(await client.query('SELECT id,last_seq,status FROM matches WHERE public_id=$1 OR id::text=$1 FOR UPDATE',[req.params.id])).rows[0];
             if(!match){await client.query('ROLLBACK');return res.status(404).json({detail:'Match not found',code:'MATCH_NOT_FOUND'});}
+            if(['completed','cancelled'].includes(match.status)){await client.query('ROLLBACK');return res.status(409).json({detail:'This match has finished. Choose the current live match for new alerts.',code:'PUSH_MATCH_FINISHED'});}
             const hash=endpointHash(subscription.endpoint);
             const existing=(await client.query('SELECT id,user_id,match_id FROM push_subscriptions WHERE endpoint_hash=$1',[hash])).rows[0];
             if(existing){

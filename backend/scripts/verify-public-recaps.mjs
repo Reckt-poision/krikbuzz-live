@@ -2,7 +2,7 @@ import {writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {chromium,expect} from '@playwright/test';
 
-const origin='https://krikbuzz-live-plum.vercel.app',report={origin,status:'RUNNING',startedAt:new Date().toISOString()};let browser;
+const origin='https://krikbuzz-live-plum.vercel.app',report={origin,status:'RUNNING',aiRefinementObserved:false,startedAt:new Date().toISOString()};let browser;
 function checkpoint(stage){report.stage=stage;writeFileSync(new URL('../../docs/final-public-recap-recovery-report.json',import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({stage,firstMatchId:report.firstMatchId,nextMatchId:report.nextMatchId}));}
 async function summaries(id){
     for(let attempt=0;attempt<3;attempt++)try{const r=await fetch(origin+`/api/matches/${id}/summaries?includePrevious=1`,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error('SUMMARY_HTTP_FAILED');return await r.json();}catch(error){if(attempt===2)throw error;await delay(1000);}

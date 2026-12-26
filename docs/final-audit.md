@@ -260,3 +260,5 @@ Deployed ea9e715 and verified public fixture 43 with two real fan browsers: nice
 ## Duplicate prediction panel removed
 
 Reproduced two Predict the next over sections and two highlights sections on the public site. The three sibling fan components shared the same match-ID React key, allowing old sections to be left behind when the selected live fixture changed. Assigned distinct per-feature, per-match keys so React removes the old components and keeps exactly one prediction section, highlights section and chat. Existing fixture-switch browser acceptance now checks those counts and exactly three prediction buttons; two-fan prediction submission/settlement still passes. Lint and production build passed. Public verification follows rollout.
+
+Public deployment 66ecb25 passed: one prediction section, one leaderboard, three bucket buttons, one highlights section and one chat section on initial load and after natural handover 47 -> 48. Mobile retained one section and no page runtime errors occurred. See final-public-prediction-panel-report.json.

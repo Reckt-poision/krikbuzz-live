@@ -20,7 +20,7 @@ const jobs={
  load:[['multi-hub-load',null,['backend/scripts/load-realtime.mjs','--multi-hub']],['real-ai-load',null,['backend/scripts/load-realtime.mjs','--with-ai']]],
  security:[['dependencies-root',npmCli,['audit','--json']],['dependencies-backend',npmCli,['--prefix','backend','audit','--json']],['dependencies-frontend',npmCli,['--prefix','frontend','audit','--json']]],
  extended:[['discovery',null,['backend/scripts/qa-discovery.mjs',...(phase==='baseline'?['--baseline']:[])]],['system',null,['backend/scripts/qa-system.mjs',...(phase==='baseline'?['--baseline']:[])]],['moderation',null,['backend/scripts/qa-system.mjs','--moderation',...(phase==='baseline'?['--baseline']:[])]],['ai-evaluation',null,['backend/scripts/qa-ai.mjs',...(phase==='baseline'?['--baseline']:[])]],['bonus',null,['backend/scripts/qa-bonus.mjs',...(phase==='baseline'?['--baseline']:[])]]],
- public:[['public-read-only',null,['backend/scripts/qa-public.mjs',...(phase==='baseline'?['--baseline']:[])]]],
+ public:[['public-read-only',null,['backend/scripts/qa-public.mjs',...(phase==='baseline'?['--baseline']:[])]],['lighthouse',null,['backend/scripts/qa-lighthouse.mjs',...(phase==='baseline'?['--baseline']:[])]]],
  report:[['reports',null,['scripts/qa-report.mjs']]]
 };
 if(!Object.hasOwn(jobs,group)&&group!=='all')throw new Error('Invalid QA group');

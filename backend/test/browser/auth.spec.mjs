@@ -19,6 +19,22 @@ let schema, db;
 const children = [];
 const apiPort = 16500, webPort = 16573;
 const origin = `http://127.0.0.1:${webPort}`;
+test('denied microphone permission preserves the text question',async({browser})=>{
+    const context=await browser.newContext();
+    try{
+        await context.addInitScript(()=>Object.defineProperty(navigator.mediaDevices,'getUserMedia',{value:async()=>{throw new DOMException('Denied in controlled platform fixture','NotAllowedError');}}));
+        const page=await context.newPage();await page.goto(origin);await page.getByRole('button',{name:'Record question',exact:true}).click();
+        await expect(page.getByRole('group',{name:'Voice question'}).getByRole('alert')).toContainText('Microphone permission denied');
+        await page.getByLabel('Your question',{exact:true}).fill('Who is the top scorer?');await expect(page.getByRole('button',{name:'Ask question',exact:true})).toBeEnabled();
+    }finally{await context.close();}
+});
+test('unsupported recording retains usable text input',async({browser})=>{
+    const context=await browser.newContext();
+    try{
+        await context.addInitScript(()=>{window.MediaRecorder=undefined;});const page=await context.newPage();await page.goto(origin);
+        await expect(page.getByRole('button',{name:'Record question',exact:true})).toBeDisabled();await page.getByLabel('Your question',{exact:true}).fill('What is the score?');await expect(page.getByRole('button',{name:'Ask question',exact:true})).toBeEnabled();
+    }finally{await context.close();}
+});
 test('QA exact viewport and axe WCAG audit',async({browser})=>{
     const phase=process.env.QA_PHASE||'final',results=[];
     const context=await browser.newContext({reducedMotion:'reduce'});
@@ -81,6 +97,12 @@ test.afterAll(async () => {
     if (db) await db.end();
     if (schema) await pool.query(`DROP SCHEMA ${schema} CASCADE`);
     await pool.end();
+});
+test.beforeEach(async()=>{
+    // Independent scenarios must not exhaust the previous scenario's auth-IP
+    // budget. This connection is exclusively scoped to this owned test schema.
+    // Production throttling and the integration test's 20-attempt gate stay intact.
+    await db.query('DELETE FROM auth_rate_limits');
 });
 
 test("two independent fans sign up, sign out, log in and expire safely on refresh", async ({ browser }) => {

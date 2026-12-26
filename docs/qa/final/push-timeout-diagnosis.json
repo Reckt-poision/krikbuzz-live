@@ -1,0 +1,9 @@
+{
+  "status": "FAIL",
+  "scope": "first full browser run before fixture isolation fix",
+  "evidence": "Playwright trace network events, restricted to endpoint/status; no credentials extracted",
+  "observed": [{"path":"/api/auth/login","status":200},{"path":"/api/auth/login","status":429}],
+  "cause": "Independent browser scenarios shared one 20-attempt auth-IP budget",
+  "fix": "Reset auth rate-limit rows only inside the exclusive browser test schema before each independent scenario",
+  "productionAuthLimitChanged": false
+}

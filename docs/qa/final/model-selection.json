@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "scope": "actual isolated background commentary and three-highlight acceptance; throughput still pending",
+  "credentialSource": "ignored backend/.env only",
+  "originalModel": "gemini-3.5-flash-lite",
+  "candidates": [
+    {"model":"gemini-2.5-flash-lite","status":"BLOCKED","reason":"AI_HTTP_404","note":"Listed by provider but generateContent rejected; not retained"},
+    {"model":"gemini-3.1-flash-lite-preview","status":"PASS","realCommentaryTest":"PASS","realThreeHighlightTest":"PASS","tests":2,"passed":2,"durationMs":13864}
+  ],
+  "selectedBackgroundModel": "gemini-3.1-flash-lite-preview",
+  "interactiveModelChanged": false,
+  "accountOrBillingChanged": false,
+  "productionUpdated": false,
+  "evidence": "ignored backend/load-results/qa/final/model-preview.log; main integration and 100-ball AI load are required follow-up gates"
+}

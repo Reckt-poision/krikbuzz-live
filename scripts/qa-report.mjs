@@ -4,7 +4,9 @@ const root=new URL('../',import.meta.url),dir=new URL('../docs/qa/final/',import
 const read=(path,fallback={})=>{try{return JSON.parse(readFileSync(new URL(path,root)));}catch{return fallback;}};
 const evidence=name=>read('docs/qa/final/'+name),publicReport=evidence('public.json'),system=evidence('system.json'),ai=evidence('ai-evaluation.json'),moderation=evidence('moderation.json'),bonus=evidence('bonus.json'),multi=evidence('multi-hub-load.json'),aiLoad=evidence('real-ai-load.json'),access=evidence('accessibility.json'),discovery=evidence('discovery.json');
 const all=evidence('all-commands.json');
-const commands=all.results||readdirSync(dir).filter(f=>f.endsWith('-commands.json')).flatMap(f=>evidence(f).results||[]);
+const attempts=[...(all.results||[]),...readdirSync(dir).filter(f=>f.endsWith('-commands.json')&&f!=='all-commands.json').flatMap(f=>evidence(f).results||[])];
+const latest=new Map();for(const c of attempts)if(!latest.has(c.id)||c.startedAt>latest.get(c.id).startedAt)latest.set(c.id,c);
+const commands=[...latest.values()];
 const command=id=>commands.find(c=>c.id===id);
 const formal=commands.filter(c=>c.tests>0),extra=[...(system.cases||[]),...(moderation.cases||[]),...(ai.cases||[]),...(bonus.cases||[])];
 const tests={total:formal.reduce((s,c)=>s+c.tests,0)+extra.length+(publicReport.status?1:0),passed:formal.reduce((s,c)=>s+c.passed,0)+extra.filter(c=>c.status==='PASS').length+(publicReport.status==='PASS'?1:0),failed:formal.reduce((s,c)=>s+c.failed,0)+extra.filter(c=>c.status==='FAIL').length+(publicReport.status==='FAIL'?1:0),blocked:extra.filter(c=>c.status==='BLOCKED').length,skipped:formal.reduce((s,c)=>s+c.skipped,0)};

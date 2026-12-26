@@ -34,7 +34,7 @@ const report = { status: "IN PROGRESS", transport: sqlOnly ? "PostgreSQL reconci
     targetIntervalMs: 2000, sameHostClock: true, timestampBasis: "stored occurredAt near commit" };
 const clients = [], latencies = [], catchups = [], committedAt = [];
 let db, schema, owner, bus, hub, server, failed = false, publisherTimer, publisherJob;
-let aiStopping=false,aiTasks=[];const provider=withAI?createGemini({timeoutMs:15000,totalTimeoutMs:40000}):null;
+let aiStopping=false,aiTasks=[];const provider=withAI?createGemini({timeoutMs:15000,totalTimeoutMs:40000,onQuota:entry=>{report.aiQuota=entry;}}):null;
 
 async function until(predicate, message, timeout = 10000) {
     const deadline = Date.now() + timeout;

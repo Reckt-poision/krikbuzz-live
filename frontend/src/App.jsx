@@ -51,10 +51,14 @@ function App() {
   const [reload, setReload] = useState(0);
   const scorecardRequest = useRef(0);
   const [storedMatches, setMatches] = useState(()=>cachedFixtures().map(entry=>entry.match));
-  const [featureMatchId,setFeatureMatchId]=useState('demo');
-  const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, cached,error: demoError } = useDemoMatch();
+  const [chosenFeatureMatchId,setFeatureMatchId]=useState(null);
+  const activeMatchId=storedMatches.find(match=>match.id!=='demo'&&match.status==='live')?.id||(!online?storedMatches.find(match=>match.cached)?.id:null)||storedMatches.find(match=>match.auto_generated&&match.status==='completed')?.id||'demo';
+  const featureMatchId=chosenFeatureMatchId&&storedMatches.some(match=>match.id===chosenFeatureMatchId)?chosenFeatureMatchId:activeMatchId;
+  const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, cached,innings:liveInnings,error: demoError } = useDemoMatch(activeMatchId);
   const actionsUnavailable=!online||cached;
-  const matches = demo ? [{...demo,status:cached?'cached':demo.status}, ...storedMatches.filter(match => match.id !== "demo")] : storedMatches;
+  const visibleMatches=storedMatches.filter(match=>activeMatchId==='demo'||match.id!=='demo');
+  const activeSnapshot=visibleMatches.find(match=>match.id===demo?.id);
+  const matches = demo ? [{...demo,simulation_enabled:activeSnapshot?.simulation_enabled??demo.simulation_enabled,status:cached?'cached':activeSnapshot?.status||demo.status}, ...visibleMatches.filter(match => match.id !== demo.id)] : visibleMatches;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [matchResults, setMatchResults] = useState({});
@@ -135,9 +139,15 @@ function App() {
 
   const currentOvers = scorecard?.summary?.overs ?? "0.0";
 
-  const liveMatch = demo || matches.find(
+  const liveMatch = matches.find(match=>match.id===activeMatchId) || matches.find(
     (match) => match.status === "live"
   );
+
+  function teamScore(teamId){
+    if(scorecard?.batting_team_id===teamId)return `${currentScore} (${currentOvers} ov)`;
+    const innings=liveInnings?.filter(i=>i.batting_team_id===teamId).at(-1);
+    return innings?`${innings.total_runs}/${innings.wickets} (${innings.overs} ov)`:'Yet to bat';
+  }
 
   return (
     <div className="app" id="home">
@@ -167,7 +177,7 @@ function App() {
         <button className="mobile-menu" type="button" aria-label="Toggle navigation" aria-controls="main-links" aria-expanded={menuOpen} onClick={() => setMenuOpen(value => !value)}><Menu aria-hidden="true" /></button>
       </nav>
 
-      {!adminOpen&&<LiveSummary match={demo} connectionState={connectionState} producer={producer} lastUpdate={lastUpdate} error={demoError} cached={cached} />}
+      {!adminOpen&&<LiveSummary match={liveMatch} connectionState={connectionState} producer={producer} lastUpdate={lastUpdate} error={demoError} cached={cached} />}
       {actionsUnavailable&&<p className="offline-notice" role="status">Showing the last saved public score while reconnecting. Predictions, chat and questions require a synchronized connection.</p>}
 
       {/* MAIN CONTENT */}
@@ -335,14 +345,6 @@ function App() {
         </section>
 
 
-        {matches.some(match=>match.simulation_managed&&match.status==='live')&&<section className="section" aria-label="Live custom matches">
-          <div className="section-heading"><div><p className="eyebrow">YOUR FIXTURES</p><h2>Live custom matches</h2></div></div>
-          {matches.filter(match=>match.simulation_managed&&match.status==='live').map((match,index)=><article className="featured-card" key={match.id} data-featured-fixture={match.id}>
-            <h2>{match.team1_name} vs {match.team2_name}</h2><p className="muted">{match.venue}</p>
-            {index===0?<FixtureLiveScore match={match}/>:<><p>{match.score?`${match.score.runs}/${match.score.wickets} · ${match.score.overs} overs`:'Starting simulation...'}</p><button className="view-button" onClick={()=>setSelectedMatch(match)}>Follow live match <ChevronRight size={16}/></button></>}
-          </article>)}
-        </section>}
-
         {/* FEATURED MATCH */}
         <section className="section" id="live-match" aria-label="Featured match">
 
@@ -354,7 +356,7 @@ function App() {
 
             {liveMatch && (
               <span className="live-tag">
-                <CircleDot size={13} /> {cached ? "SAVED SCORE" : producer?.healthy ? "LIVE" : "SIMULATOR PAUSED"}
+                <CircleDot size={13} /> {cached ? "SAVED SCORE" : liveMatch.status==='completed'?"MATCH COMPLETE":producer?.healthy ? "LIVE" : "SIMULATOR PAUSED"}
               </span>
             )}
           </div>
@@ -383,7 +385,7 @@ function App() {
                     {liveMatch.team1_name?.slice(0, 3).toUpperCase()}
                   </div>
 
-                  <h3>{liveMatch.team1_name}</h3>
+                  <h3>{liveMatch.team1_name}</h3><p className="team-innings-score">{teamScore(liveMatch.team1_id)}</p><p className="muted">{scorecard?.batting_team_id===liveMatch.team1_id?'Batting':'Bowling'}</p>
                 </div>
 
                 <div className="score">
@@ -393,6 +395,7 @@ function App() {
                     {scorecard ? `${currentOvers} Overs` : "Fetching score..."}
                   </p>
 
+                  <p>Innings {liveMatch.display_innings||1}{liveMatch.target!=null?` \u00b7 Target ${liveMatch.target}`:''}</p>
                   <p className="muted">
                     Run Rate: {currentRunRate}
                   </p>
@@ -416,11 +419,12 @@ function App() {
                     {liveMatch.team2_name?.slice(0, 3).toUpperCase()}
                   </div>
 
-                  <h3>{liveMatch.team2_name}</h3>
+                  <h3>{liveMatch.team2_name}</h3><p className="team-innings-score">{teamScore(liveMatch.team2_id)}</p><p className="muted">{scorecard?.batting_team_id===liveMatch.team2_id?'Batting':'Bowling'}</p>
                 </div>
 
               </div>
 
+              {liveMatch.simulation_managed&&<details className="featured-figures"><summary>Batting &amp; bowling scorecard</summary><FixtureLiveScore key={liveMatch.id} match={liveMatch}/></details>}
               <div className="match-footer">
                 <span>
                   <Clock size={15} />
@@ -440,16 +444,16 @@ function App() {
 
         </section>
 
-        <section className="fan-panel match-feature-picker" aria-label="Choose match for voice and wicket alerts"><div><p className="fan-eyebrow">FOLLOW YOUR MATCH</p><h2>Match features</h2><p>Choose a match for commentary, voice questions and wicket alerts.</p></div><label>Interactive match <select value={featureMatchId} onChange={event=>setFeatureMatchId(event.target.value)}><option value="demo">Delhi Capitals vs Rajasthan Royals (Demo)</option>{matches.filter(match=>match.simulation_managed).map(match=><option key={match.id} value={match.id}>{match.team1_name} vs {match.team2_name} (#{match.id})</option>)}</select></label></section>
+        <section className="fan-panel match-feature-picker" aria-label="Choose match for voice and wicket alerts"><div><p className="fan-eyebrow">FOLLOW YOUR MATCH</p><h2>Match features</h2><p>Choose a match for commentary, voice questions and wicket alerts.</p></div><label>Interactive match <select value={featureMatchId} onChange={event=>setFeatureMatchId(event.target.value)}>{activeMatchId==='demo'&&<option value="demo">Delhi Capitals vs Rajasthan Royals (Demo)</option>}{matches.filter(match=>match.simulation_managed).map(match=><option key={match.id} value={match.id}>{match.team1_name} vs {match.team2_name} (#{match.id})</option>)}</select></label></section>
         <fieldset className="online-actions" disabled={!online||(featureMatchId==='demo'&&cached)}><MatchAI key={featureMatchId} matchId={featureMatchId}/></fieldset>
 
         {cached&&scorecard&&<section className="prediction-panel" aria-label="Saved public scorecard"><div><h2>Saved scorecard</h2><p>Stored public data, not a live score. Last synchronized {lastUpdate?new Date(lastUpdate).toLocaleString():'unknown'}.</p><p>{scorecard.summary.total_runs}/{scorecard.summary.wickets} in {scorecard.summary.overs} overs</p></div><ul>{scorecard.scorecard?.length?scorecard.scorecard.map(player=><li key={player.player_id}>{player.player_name}: {player.runs_scored||0} runs from {player.balls_faced||0} balls; {player.wickets_taken||0} wickets</li>):<li>No saved player figures available.</li>}</ul></section>}
         <fieldset className="online-actions" disabled={!online}><WicketNotifications key={featureMatchId} user={user} matchId={featureMatchId} matchName={featureMatchId==='demo'?'the demo match':matches.find(match=>match.id===featureMatchId)?.team1_name+' vs '+matches.find(match=>match.id===featureMatchId)?.team2_name}/></fieldset>
         <fieldset className="online-actions" disabled={actionsUnavailable}>
-        <InningsSummaries />
+        <InningsSummaries key={activeMatchId} matchId={activeMatchId} />
 
-        <PredictionPanel user={user} />
-        <ChatPanel user={user} />
+        <PredictionPanel key={activeMatchId} user={user} matchId={activeMatchId} />
+        <ChatPanel key={activeMatchId} user={user} matchId={activeMatchId} />
         </fieldset>
         {/* MATCH DETAILS POPUP */}
         {selectedMatch && (

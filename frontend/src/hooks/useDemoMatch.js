@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import { createMatchStream } from "../services/matchStream.mjs";
 import {readPublicDemo,savePublicDemo} from '../services/publicCache.mjs';
+import {cachedFixtures,saveFixture} from '../services/fixtureCache.mjs';
+function savedMatch(matchId){
+  if(matchId==='demo')return readPublicDemo();
+  const saved=cachedFixtures().find(entry=>String(entry.match.id)===String(matchId));
+  return saved?{match:saved.match,scorecard:saved.card,cached:true,lastUpdate:saved.savedAt,currentBall:null,currentBowler:'',producer:null,connectionState:'offline',error:''}:null;
+}
 
-export function useDemoMatch() {
-  const [state, setState] = useState(()=>readPublicDemo()||({ match: null, scorecard: null,
+export function useDemoMatch(matchId='demo') {
+  const [state, setState] = useState(()=>savedMatch(matchId)||({ match: null, scorecard: null,
     currentBall: null, currentBowler: "", connectionState: navigator.onLine?'connecting':'offline', producer: null, lastUpdate: null, error: "",cached:false }));
-  useEffect(()=>{savePublicDemo(state);},[state]);
+  useEffect(()=>{if(matchId==='demo'&&state.match?.id==='demo')savePublicDemo(state);else if(!state.cached&&state.scorecard?.scorecard&&state.match?.id===matchId)saveFixture(state.match,state.scorecard,cachedFixtures().find(entry=>entry.match.id===matchId)?.balls||[]);},[state,matchId]);
   useEffect(() => {
     let stopped = false, stream, version = 0, latestBall, refreshPending = false, starting = false;
     const abort = new AbortController();
@@ -34,22 +40,22 @@ export function useDemoMatch() {
       if (stopped || starting || stream || !navigator.onLine) return;
       starting = true;
       try {
-        const response = await api.get("/matches/demo", { signal: abort.signal });
+        const response = await api.get(`/matches/${matchId}`, { signal: abort.signal });
         if (stopped||!navigator.onLine) return;
-        const saved=readPublicDemo();
+        const saved=matchId==='demo'?readPublicDemo():null;
         const resume=Boolean(saved&&saved.match.last_seq<=response.data.match.last_seq);
         const match = resume?saved.match:response.data.match;
         let previous;
         if (match.last_seq&&!resume) {
           try {
-            const history = await api.get(`/matches/demo/balls?since=${match.last_seq - 1}`, { signal: abort.signal });
+            const history = await api.get(`/matches/${matchId}/balls?since=${match.last_seq - 1}`, { signal: abort.signal });
             previous = history.data.balls.find(ball => ball.seq === match.last_seq);
           } catch { /* The snapshot score remains usable; the stream retries newer balls. */ }
         }
         if (stopped) return;
         const innings = resume?{id:match.current_innings,batting_team_id:saved.scorecard?.batting_team_id,bowling_team_id:saved.scorecard?.bowling_team_id}:response.data.innings.find(i => i.id === match.current_innings) || response.data.innings.at(-1);
         latestBall = { inningsId: innings?.id, score: match.score };
-        setState(current => ({ ...current, match,cached:resume, producer: response.data.producer, lastUpdate: resume?saved.lastUpdate:Date.now(), error: "",
+        setState(current => ({ ...current, match,innings:response.data.innings,cached:resume, producer: response.data.producer, lastUpdate: resume?saved.lastUpdate:Date.now(), error: "",
           currentBowler: resume?saved.currentBowler:previous?.bowlerName || previous?.bowler || "",
           currentBall: previous ? { overNumber: previous.over, ballNumber: previous.delivery,
                 outcome: previous.outcome, runs: previous.runs, isWicket: previous.wicket } : resume?saved.currentBall:null,
@@ -62,13 +68,15 @@ export function useDemoMatch() {
         if (innings && match.score&&!resume) void refresh();
         const url = new URL(import.meta.env.VITE_WS_BASE_URL || "/ws", window.location.href);
         url.protocol = url.protocol === "https:" || url.protocol === "wss:" ? "wss:" : "ws:";
-        stream = createMatchStream({ url, matchId: "demo", initialSeq: match.last_seq,
+        stream = createMatchStream({ url, matchId: String(matchId), initialSeq: match.last_seq,
           onStatus: status,
           onEvent: message => {
-            if(message.type==='ready'){setState(current=>({...current,cached:false,match:{...current.match,status:'live'},lastUpdate:Date.now()}));void refresh();}
+            if(stopped)return;
+            if(message.type==='ready'){setState(current=>({...current,cached:false,match:{...current.match,status:response.data.match.status},lastUpdate:Date.now()}));void refresh();}
             window.dispatchEvent(new CustomEvent("match-event", { detail: message }));
           },
           onBall: ball => {
+            if(stopped)return;
             window.dispatchEvent(new CustomEvent('match-ball',{detail:ball}));
             latestBall = ball; version++;
             setState(current => ({ ...current,
@@ -91,7 +99,7 @@ export function useDemoMatch() {
       finally { starting = false; }
     }
     async function heartbeat(){
-      try{const response=await api.get('/matches/demo',{signal:abort.signal});if(!stopped)setState(current=>({...current,producer:response.data.producer,error:''}));}
+      try{const response=await api.get(`/matches/${matchId}`,{signal:abort.signal});if(!stopped)setState(current=>({...current,producer:response.data.producer,innings:response.data.innings,match:current.match?.id===response.data.match.id?{...current.match,status:response.data.match.status,simulation_enabled:response.data.match.simulation_enabled}:current.match,error:''}));}
       catch{if(!stopped)setState(current=>({...current,error:'Unable to reach the match server. Retrying.'}));}
     }
     const retry=()=>{void heartbeat();if(!stream)void start();};
@@ -102,6 +110,6 @@ export function useDemoMatch() {
     // REST remains available for current scorecards even after long idle periods.
     const timer = setInterval(() => { void heartbeat(); if (stream) void refresh(); else void start(); }, 5000);
     return () => { stopped = true; window.removeEventListener('match-retry',retry);window.removeEventListener('online',retry);window.removeEventListener('offline',offline); clearInterval(timer); abort.abort(); stream?.close(); };
-  }, []);
-  return state;
+  }, [matchId]);
+  return String(state.match?.id)===String(matchId)?state:savedMatch(matchId)||{match:null,scorecard:null,currentBall:null,currentBowler:'',connectionState:'connecting',producer:null,lastUpdate:null,error:'',cached:false};
 }

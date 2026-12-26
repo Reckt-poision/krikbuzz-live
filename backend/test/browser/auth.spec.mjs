@@ -476,7 +476,7 @@ test('admin-created fixtures appear to an existing fan and support simulation co
     await db.query("INSERT INTO users(username,name,email,password_hash,role) VALUES ('Fixture operator','Fixture operator','fixture-operator@example.test',$1,'admin')",[await hashPassword(password)]);
     const demoOwner=await openProducer(db);expect(Boolean(demoOwner)).toBe(true);
     const worker=spawn(process.execPath,[fileURLToPath(new URL('../../src/workers/simulator.mjs',import.meta.url))],{windowsHide:true,stdio:'ignore',env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,SIMULATOR_INTERVAL_MS:'1000'}});
-    const context=await browser.newContext(),fans=await browser.newContext();
+    const context=await browser.newContext(),fans=await browser.newContext();let fixtureId;
     try{
         const fan=await fans.newPage();await fan.goto(origin);
         const page=await context.newPage();await page.goto(origin+'/admin');
@@ -497,7 +497,7 @@ test('admin-created fixtures appear to an existing fan and support simulation co
         await fixture.getByRole('combobox',{name:'Second team',exact:true}).selectOption({label:'UI Simulation Two'});
         await fixture.getByLabel('Venue',{exact:true}).fill('UI simulation ground');await fixture.getByLabel('Overs per innings',{exact:true}).fill('1');
         const created=page.waitForResponse(r=>r.url().endsWith('/admin/fixtures')&&r.status()===201);
-        await fixture.getByRole('button',{name:'Create fixture',exact:true}).click();const id=(await(await created).json()).match.id;
+        await fixture.getByRole('button',{name:'Create fixture',exact:true}).click();const id=(await(await created).json()).match.id;fixtureId=id;
         const card=fan.locator(`[data-match-id="${id}"]`);await expect(card).toBeVisible();await expect(card).toContainText('UPCOMING');
         const item=page.locator('.admin-management li').filter({hasText:'UI Simulation One v UI Simulation Two'});
         await item.getByRole('button',{name:'Prepare simulation squads',exact:true}).click();
@@ -505,8 +505,16 @@ test('admin-created fixtures appear to an existing fan and support simulation co
         await item.getByRole('button',{name:'Start simulation',exact:true}).click();
         await expect(item.getByRole('button',{name:'Pause simulation',exact:true})).toBeVisible();
         await expect(card).toContainText('LIVE MATCH');await expect(card.locator('.card-score')).toContainText(/\d+\/\d+/);
-        const featured=fan.getByRole('region',{name:'Live custom matches',exact:true});
-        await expect(featured).toContainText('UI Simulation One vs UI Simulation Two');
+        const featured=fan.getByRole('region',{name:'Featured match',exact:true});
+        await expect(featured).toContainText('UI Simulation One');
+        await expect(featured).toContainText('UI Simulation Two');
+        await expect(fan.locator('[data-match-id="demo"]')).toHaveCount(0);
+        await expect(fan.getByRole('region',{name:'Match totals'})).toContainText('01');
+        await expect(fan.getByRole('complementary',{name:'Current demo score'})).toContainText('UI Simulation One vs UI Simulation Two');
+        await expect(fan.getByRole('combobox',{name:'Interactive match',exact:true})).toHaveValue(String(id));
+        await expect(featured.locator('.score h2')).toHaveText(/\d+\/\d+/);
+        await expect(featured.locator('.team-innings-score').first()).toContainText(/\d+\/\d+/);
+        await featured.getByText('Batting & bowling scorecard',{exact:true}).click();
         await expect(featured.getByRole('status',{name:'Fixture connection'})).toHaveText('Fixture stream LIVE');
         const inningsId=(await db.query('SELECT current_innings FROM matches WHERE id=$1',[id])).rows[0].current_innings;
         let releaseFigures;const figuresGate=new Promise(resolve=>{releaseFigures=resolve;});
@@ -536,7 +544,7 @@ test('admin-created fixtures appear to an existing fan and support simulation co
         await item.getByRole('button',{name:'Resume simulation',exact:true}).click();
         await expect.poll(async()=>Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[id])).rows[0].last_seq)).toBeGreaterThan(stopped);
         await page.setViewportSize({width:375,height:812});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
-    }finally{if(worker.exitCode===null){const ended=once(worker,'exit');worker.kill();await ended;}await demoOwner.close();await Promise.allSettled([context.close(),fans.close()]);}
+    }finally{if(worker.exitCode===null){const ended=once(worker,'exit');worker.kill();await ended;}if(fixtureId)await db.query('UPDATE matches SET is_test=TRUE,simulation_enabled=FALSE WHERE id=$1',[fixtureId]);await demoOwner.close();await Promise.allSettled([context.close(),fans.close()]);}
 });
 
 test('recorded voice fallback requires explicit upload and transcript review',async()=>{

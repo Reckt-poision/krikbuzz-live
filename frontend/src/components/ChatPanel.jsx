@@ -3,7 +3,7 @@ import api from "../services/api";
 import {MessageCircle,Send,LogIn} from 'lucide-react';
 import './CommunityPanels.css';
 
-export default function ChatPanel({ user }) {
+export default function ChatPanel({ user, matchId='demo' }) {
   const [messages,setMessages]=useState([]), [text,setText]=useState('');
   const [error,setError]=useState(''), [busy,setBusy]=useState(false), [loading,setLoading]=useState(true);
   const [historyError,setHistoryError]=useState('');
@@ -13,7 +13,7 @@ export default function ChatPanel({ user }) {
     const controller=new AbortController();
     async function refresh(){
       if(pending||stopped)return; pending=true;
-      try { const response=await api.get('/matches/demo/chat',{signal:controller.signal}); if(!stopped){setMessages(response.data.messages);setLoading(false);setHistoryError('');} }
+      try { const response=await api.get(`/matches/${matchId}/chat`,{signal:controller.signal}); if(!stopped){setMessages(response.data.messages);setLoading(false);setHistoryError('');} }
       catch{if(!stopped){setHistoryError('Chat history unavailable. Retrying…');setLoading(false);}}
       finally{pending=false;}
     }
@@ -22,11 +22,11 @@ export default function ChatPanel({ user }) {
     window.addEventListener('match-event',changed);
     const timer=setInterval(()=>{setNow(Date.now());void refresh();},2000);
     return()=>{stopped=true;controller.abort();clearInterval(timer);window.removeEventListener('match-event',changed);};
-  },[]);
+  },[matchId]);
   async function submit(event){
     event.preventDefault();setBusy(true);setError('');
     try {
-      const response=await api.post('/matches/demo/chat',{text});
+      const response=await api.post(`/matches/${matchId}/chat`,{text});
       setMessages(current=>[...current.filter(message=>message.id!==response.data.message.id),response.data.message].slice(-50));setText('');
     }catch(failure){
       setError(failure.response?.data?.detail||'Unable to send. Please retry.');

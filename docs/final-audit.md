@@ -235,3 +235,12 @@ Final browser run: 20 passed, 2 failed (real grounded Q&A and combined real mode
 Automatic rotation fixtures now have an explicit auto_generated origin (migration 015, with existing reserved-arena fixtures marked). The public match list retains only the newest completed automatic fixture, alongside all active fixtures and owner-created results. Older records remain archived internally for replay and audit; nothing is permanently deleted. Queued owner fixtures retain their custom origin. Real PostgreSQL tests verified origin, newest-only listing, preserved custom results/history, rotation and idempotent migrations. Public rollout follows.
 
 Public deployment 58a8db1 verified: six stored automatic results produce only one latest Completed card; all seven custom results and active matches remain visible. No records deleted. See final-public-demo-result-list-report.json. Lint and focused PostgreSQL migration/rotation/listing checks passed.
+
+
+## One active match across the fan dashboard
+
+The fixed demo daemon now pauses whenever rotation is enabled or a non-demo fixture is live. The public listing suppresses the fixed demo during that period, and manual fixture starts reject a second live fixture. The random scheduler continues one fixture at a time and preserves completed records.
+
+The live header, Match Centre and Featured Match now follow the same active fixture through a parameterized stream hook. Featured Match displays both teams' innings totals, batting/bowling roles, current innings, target, ball and bowler, plus expandable batting/bowling figures. Removed the separate duplicate custom-match feature section. Predictions, standings, chat and innings recaps now scope to that active fixture; commentary, voice Ask and wicket alerts default to it and follow handovers. Custom offline snapshots still restore and replay on reconnect.
+
+Focused real PostgreSQL checks passed for one-fixture enforcement, rotation, fixed-demo pause and latest-only results. Browser checks verify one Match Centre card, matching featured teams/header, selected feature scope, figures, pause/resume, mobile layout and custom offline reconnect. Lint and production build passed. Provider-dependent AI acceptance was not inferred from these UI checks.

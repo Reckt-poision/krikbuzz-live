@@ -17,7 +17,11 @@ while (!stopping) {
         if (!owner) { await delay(1000); continue; }
         console.log(JSON.stringify({ event: "producer_acquired", matchId: "demo" }));
         while (!stopping) {
-            const match = (await owner.client.query("SELECT last_ball_at,tick_requested FROM matches WHERE id=$1", [owner.matchId])).rows[0];
+            const match = (await owner.client.query(`SELECT last_ball_at,tick_requested,
+                (EXISTS(SELECT 1 FROM match_rotation WHERE enabled)
+                OR EXISTS(SELECT 1 FROM matches WHERE public_id IS DISTINCT FROM 'demo' AND NOT is_test AND status='live')) AS dedicated_fixture
+                FROM matches WHERE id=$1`, [owner.matchId])).rows[0];
+            if(match.dedicated_fixture){await delay(500);continue;}
             if (match.tick_requested || !match.last_ball_at || Date.now() - new Date(match.last_ball_at).getTime() >= interval) {
                 const ball = await owner.step();
                 console.log(JSON.stringify({ event: "ball_committed", seq: ball.seq, innings: ball.innings, cycle: ball.cycle, score: ball.score }));

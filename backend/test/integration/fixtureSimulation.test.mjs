@@ -58,13 +58,14 @@ test('custom fixtures prepare squads, run independently, pause/resume, replay an
     assert.ok((await Promise.all([request(path,{action:'start'}),request(path,{action:'start'})])).every(r=>r.status===200));
     assert.equal((await db.query('SELECT rng_state FROM matches WHERE id=$1',[id])).rows[0].rng_state,initialSeed,'Repeated starts must not reroll the match');
     const second=await request('admin/fixtures',{team1_id:demo.team1_id||1,team2_id:demo.team2_id||2,venue:'Parallel ground',max_overs:1});
-    assert.equal(second.status,201);assert.equal((await request(`admin/fixtures/${second.body.match.id}/simulation`,{action:'start'})).status,200);
+    assert.equal(second.status,201);assert.equal((await request(`admin/fixtures/${second.body.match.id}/simulation`,{action:'start'})).status,409,'Only one fixture can be live');
     function connect(matchId,since=0){const ws=new WebSocket(origin.replace('http:','ws:')+`/ws?matchId=${matchId}&since=${since}`);sockets.push(ws);const balls=[];ws.on('message',raw=>{const m=JSON.parse(raw);if(m.type==='ball')balls.push(m);});ws.on('error',()=>{});return balls;}
     const received=connect(id),demoReceived=connect('demo');
     worker=spawn(process.execPath,[fileURLToPath(new URL('../../src/workers/simulator.mjs',import.meta.url))],{windowsHide:true,stdio:'ignore',env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,SIMULATOR_INTERVAL_MS:'1000'}});
     async function until(predicate){const deadline=Date.now()+8000;while(Date.now()<deadline){if(await predicate())return;await delay(50);}assert.fail('Fixture progression timed out');}
     const row=async matchId=>(await db.query('SELECT * FROM matches WHERE id=$1',[matchId])).rows[0];
-    await until(async()=>Number((await row(id)).last_seq)>=2&&Number((await row(second.body.match.id)).last_seq)>=2);
+    await until(async()=>Number((await row(id)).last_seq)>=2);
+    assert.equal(Number((await row(second.body.match.id)).last_seq),0);
     assert.equal((await request(path,{action:'pause'})).status,200);
     const paused=Number((await row(id)).last_seq);await delay(1400);assert.equal(Number((await row(id)).last_seq),paused);
     const pausedState=await row(id);

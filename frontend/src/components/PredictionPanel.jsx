@@ -4,7 +4,7 @@ import {Trophy,ChartNoAxesCombined,LogIn} from 'lucide-react';
 import './FanPanels.css';
 import "./PredictionPanel.css";
 
-export default function PredictionPanel({ user }) {
+export default function PredictionPanel({ user, matchId='demo' }) {
   const [view, setView] = useState({ window: null, entries: [], predictions: [], loading: true, error: "" });
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -16,9 +16,9 @@ export default function PredictionPanel({ user }) {
       pending = true;
       try {
         const [state, board, mine] = await Promise.all([
-          api.get("/matches/demo", { signal: controller.signal }),
-          api.get("/matches/demo/leaderboard", { signal: controller.signal }),
-          user ? api.get("/matches/demo/predictions/me", { signal: controller.signal }) : Promise.resolve({ data: { predictions: [] } })
+          api.get(`/matches/${matchId}`, { signal: controller.signal }),
+          api.get(`/matches/${matchId}/leaderboard`, { signal: controller.signal }),
+          user ? api.get(`/matches/${matchId}/predictions/me`, { signal: controller.signal }) : Promise.resolve({ data: { predictions: [] } })
         ]);
         if (!stopped) setView({ window: state.data.match.prediction_window,
           displayInnings:state.data.match.display_innings, entries: board.data.entries, predictions: mine.data.predictions, loading: false, error: "" });
@@ -31,14 +31,14 @@ export default function PredictionPanel({ user }) {
     window.addEventListener("match-event", changed);
     const timer = setInterval(changed, 2000);
     return () => { stopped = true; controller.abort(); clearInterval(timer); window.removeEventListener("match-event", changed); };
-  }, [user, revision]);
+  }, [user, revision, matchId]);
   const eligible = view.window;
   const selected = view.predictions.find(p => p.innings === eligible?.innings && p.over === eligible?.over);
   const personal = view.entries.find(entry=>entry.user_id===user?.id);
   async function submit(bucket) {
     setBusy(true);
     try {
-      await api.post("/matches/demo/predictions", { innings: eligible.innings, over: eligible.over, bucket });
+      await api.post(`/matches/${matchId}/predictions`, { innings: eligible.innings, over: eligible.over, bucket });
       setRevision(value => value + 1);
     } catch (error) {
       setView(current => ({ ...current, error: error.response?.data?.detail || "Prediction could not be submitted. Please retry." }));

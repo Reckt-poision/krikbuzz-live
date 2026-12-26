@@ -2,8 +2,8 @@ import {ChartNoAxesCombined,MessageCircle,Sparkles} from 'lucide-react';
 import './LiveSummary.css';
 
 export default function LiveSummary({match,connectionState,producer,lastUpdate,error,cached}) {
-  const score=match?.score,live=!cached&&connectionState==='live'&&producer?.healthy;
-  const status=cached?'Saved score \u00b7 Not live':live?'LIVE':connectionState==='connecting'||connectionState==='synchronizing'?'Connecting':'Reconnecting';
+  const score=match?.score,live=!cached&&match?.status==='live'&&(!match?.simulation_managed||match?.simulation_enabled!==false)&&connectionState==='live'&&producer?.healthy;
+  const status=cached?'Saved score \u00b7 Not live':match?.status==='completed'?'Match complete':match?.simulation_managed&&match?.simulation_enabled===false?'Paused':live?'LIVE':connectionState==='connecting'||connectionState==='synchronizing'?'Connecting':'Reconnecting';
   const timestamp=lastUpdate?new Date(lastUpdate):null;
   return <aside className="live-summary" aria-label="Current demo score">
     <div className="live-summary-match"><span className="live-summary-label"><span className="live-summary-emblem" aria-hidden="true">●</span> MATCH CENTRE <span>SIMULATED</span></span><p>{match ? `${match.team1_name} vs ${match.team2_name}` : 'Loading demo match...'}</p></div>

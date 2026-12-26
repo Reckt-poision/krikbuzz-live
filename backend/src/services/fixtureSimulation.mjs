@@ -29,7 +29,7 @@ export async function controlFixtureSimulation(client,matchId,action){
     }
     for(const team of teams)if(Number((await client.query('SELECT COUNT(*)::int AS n FROM players WHERE team_id=$1',[team.id])).rows[0].n)<11)reject('Each team needs 11 players. Use Prepare simulation squads or add players before starting.');
     if(!['T10','T20','ODI'].includes(match.match_type?.toUpperCase()))reject('Simulation supports T10, T20 and ODI fixtures.');
-    if((await client.query("SELECT COUNT(*)::int AS n FROM matches WHERE simulation_managed AND simulation_enabled AND status='live' AND id!=$1",[match.id])).rows[0].n>=4)reject('Four fixture simulations are already running. Pause one before starting another.');
+    if((await client.query("SELECT id FROM matches WHERE public_id IS DISTINCT FROM 'demo' AND NOT is_test AND status='live' AND id!=$1 LIMIT 1",[match.id])).rowCount)reject('Another match is already live. Finish the current match before starting this fixture.');
     // Seed only the first start. Duplicate starts and resumes retain the saved
     // generator state so they cannot reroll a match or change committed results.
     const seed=match.simulation_managed?match.rng_state:randomInt(0,0x100000000);

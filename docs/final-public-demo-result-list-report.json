@@ -1,0 +1,13 @@
+{
+  "status": "PASSED",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "commit": "58a8db1",
+  "checkedAt": "2026-12-26T06:09:20.545Z",
+  "storedAutomaticResults": 6,
+  "publicAutomaticResults": 1,
+  "customResults": 7,
+  "allCustomResultsVisible": true,
+  "activeMatchesVisible": true,
+  "latestOnly": true,
+  "permanentDeletions": false
+}

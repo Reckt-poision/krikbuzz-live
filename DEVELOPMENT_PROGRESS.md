@@ -400,3 +400,5 @@ Final browser run: 20 passed, 2 failed (real grounded Q&A and combined real mode
 ## Bounded public demo results
 
 Automatic rotation fixtures now have an explicit auto_generated origin (migration 015, with existing reserved-arena fixtures marked). The public match list retains only the newest completed automatic fixture, alongside all active fixtures and owner-created results. Older records remain archived internally for replay and audit; nothing is permanently deleted. Queued owner fixtures retain their custom origin. Real PostgreSQL tests verified origin, newest-only listing, preserved custom results/history, rotation and idempotent migrations. Public rollout follows.
+
+Public deployment 58a8db1 verified: six stored automatic results produce only one latest Completed card; all seven custom results and active matches remain visible. No records deleted. See final-public-demo-result-list-report.json. Lint and focused PostgreSQL migration/rotation/listing checks passed.

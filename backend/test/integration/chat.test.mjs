@@ -40,7 +40,7 @@ test('real Redis rolling limit and real Gemini chat moderation/persistence/fan-o
         users.push({id:row.id,token:await tokens.issue(row)});
     }
     const app=createHttpApp(),auth=createAuth({db,tokens}),failures=[];
-    const provider=createGemini();
+    const provider=createGemini({purpose:'interactive'});
     const moderator={async moderate(text){try{return await provider.moderate(text);}catch(error){failures.push(error.name==='TimeoutError'?'TIMEOUT':/^AI_[A-Z0-9_]+$/.test(error.message)?error.message:'REDACTED');throw error;}}};
     t.after(()=>t.diagnostic(JSON.stringify({providerFailureCategories:failures})));
     t.after(()=>t.diagnostic(JSON.stringify({providerMetrics:provider.stats()})));

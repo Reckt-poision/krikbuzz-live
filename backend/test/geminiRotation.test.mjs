@@ -2,6 +2,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGemini} from '../src/services/gemini.mjs';
 
+test('background quota cannot consume the configured interactive model allowance',async()=>{
+    const urls=[],config={apiKey:'unit-test-only',model:'background-model',interactiveModel:'interactive-model'};
+    const fetchImpl=async url=>{
+        urls.push(url);
+        if(url.includes('background-model'))return {ok:false,status:429,headers:new Headers({'retry-after':'60'})};
+        return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:'{"allowed":true,"category":"clean"}'}]}}]})};
+    };
+    const background=createGemini({config,fetchImpl,maxAttempts:1}),interactive=createGemini({config,fetchImpl,purpose:'interactive'});
+    await assert.rejects(background.moderate('A comment'),/AI_HTTP_429/);
+    assert.ok(background.cooldownRemainingMs()>0);
+    assert.equal((await interactive.moderate('A comment')).allowed,true);
+    assert.ok(urls[0].includes('background-model'));assert.ok(urls[1].includes('interactive-model'));
+    assert.equal(interactive.cooldownRemainingMs(),0);
+});
+
 test('file-backed configuration changes stop queued retries and new calls read the replacement',async()=>{
     let values={apiKey:'unit-test-old',model:'unit-test-model'},calls=0;
     const provider=createGemini({readConfig:()=>values,random:()=>0,delay:async()=>{values={apiKey:'',model:'unit-test-model'};},fetchImpl:async()=>{

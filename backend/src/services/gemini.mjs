@@ -2,9 +2,10 @@ import { externalTestConfig } from "../config/externalTests.mjs";
 import { setTimeout as sleep } from "node:timers/promises";
 
 export function createGemini({ fetchImpl = fetch, timeoutMs = 8000, totalTimeoutMs = 28000,
-    maxAttempts = 3, delay = sleep, random = Math.random, config, readConfig = externalTestConfig,minRequestIntervalMs=0,onQuota=()=>{} } = {}) {
+    maxAttempts = 3, delay = sleep, random = Math.random, config, readConfig = externalTestConfig,minRequestIntervalMs=0,onQuota=()=>{},purpose='background' } = {}) {
     if(!Number.isInteger(minRequestIntervalMs)||minRequestIntervalMs<0||minRequestIntervalMs>60000)throw new TypeError('Invalid provider pacing');
-    const configuration=()=>config??readConfig();
+    if(!['background','interactive'].includes(purpose))throw new TypeError('Invalid provider purpose');
+    const configuration=()=>{const values=config??readConfig();return {...values,model:purpose==='interactive'?(values.interactiveModel||values.model):values.model};};
     const current=snapshot=>{const latest=configuration();return Boolean(latest.apiKey)&&latest.apiKey===snapshot.apiKey&&latest.model===snapshot.model;};
     let active = 0;
     let cooldownUntil=0;

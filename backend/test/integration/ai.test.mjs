@@ -92,7 +92,7 @@ test('durable AI jobs, lease recovery, invalid output, snapshot answers and nonb
 test('real Gemini classifies grounded match questions and refuses unsupported requests',{skip:!externalTestConfig().apiKey||!externalTestConfig().model},async t=>{
     const f=await fixture(t);
     for(let i=0;i<12;i++)await f.owner.step();
-    const provider=createGemini();const base=await f.serve(provider);
+    const provider=createGemini({purpose:'interactive'});const base=await f.serve(provider);
     for(const [question,intent] of [['What is the current score?','score'],['Who is the top scorer?','top_scorer'],['What is the run rate?','run_rate'],['How many extras are there?','extras'],
         ['How many legal balls remain?','balls_remaining'],['Who has hit the most boundaries?','boundaries'],['Who took the most wickets?','bowling_leader'],['What is the current partnership?','partnership'],['What happened in the last over?','last_over']]){
         const expected=await matchFacts(f.db,'demo',intent);

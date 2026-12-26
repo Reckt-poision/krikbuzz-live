@@ -246,3 +246,10 @@ The live header, Match Centre and Featured Match now follow the same active fixt
 Focused real PostgreSQL checks passed for one-fixture enforcement, rotation, fixed-demo pause and latest-only results. Browser checks verify one Match Centre card, matching featured teams/header, selected feature scope, figures, pause/resume, mobile layout and custom offline reconnect. Lint and production build passed. Provider-dependent AI acceptance was not inferred from these UI checks.
 
 Public deployment a074de7 passed: exactly one live fixture; fixed demo hidden and its sequence unchanged; active fixture advanced; featured teams, both team-score fields, player table and fan endpoints matched. Natural handover 39 -> 40 updated the featured dashboard and selected fan features without reload. No page runtime errors or mobile overflow. All 19 browser checks independent of Gemini passed locally. Report: final-public-single-match-report.json.
+
+
+## Chat moderation capacity recovery
+
+Diagnosed the actual provider response as HTTP 429: the shared gemini-3.5-flash-lite model had exhausted its 500-request free daily allowance. A real gemini-3.1-flash-lite probe accepted the owner's nice simulation message and rejected targeted abuse. Added an optional ignored-file LLM_INTERACTIVE_MODEL setting and separate interactive provider purpose for chat moderation, Ask and voice; commentary/recaps retain LLM_MODEL, so their requests do not spend the configured interactive model's allowance. Private runtime allowlist and secure Vercel synchronization now transport that setting. Existing AI approval, rate limits, persistence and outage rejection remain in force.
+
+All 58 unit tests and lint passed. Real Upstash + PostgreSQL + Gemini integration accepted five clean chat messages (201), rate-limited the sixth (429), blocked abuse (422), verified two-socket fan-out and preserved fail-closed behavior during an injected provider outage. Six actual model requests had zero provider failures/retries. Private configuration synchronized securely; no credential values were logged or tracked. Public acceptance follows deployment.

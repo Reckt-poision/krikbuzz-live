@@ -48,7 +48,7 @@ app.use("/api/matches", createPredictionRouter(pool, auth));
 app.use('/api/matches',createSummaryRouter(pool));
 app.use('/api/matches',createPushRouter(pool,auth));
 let bus;
-const aiProvider=createGemini();
+const aiProvider=createGemini({purpose:'interactive'});
 app.use('/api/voice',createVoiceRouter({provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));
 app.use("/api/matches", createChatRouter(pool, auth, {limiter:id=>bus.takeChatSlot(id),moderator:aiProvider}));
 app.use("/api/matches", createAskRouter(pool,{provider:aiProvider,limiter:id=>bus.takeChatSlot(id)}));

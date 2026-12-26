@@ -95,6 +95,9 @@ test('real Gemini classifies grounded match questions and refuses unsupported re
     const provider=createGemini({purpose:'interactive'});const base=await f.serve(provider);
     for(const [question,intent] of [['What is the current score?','score'],['Who is the top scorer?','top_scorer'],['What is the run rate?','run_rate'],['How many extras are there?','extras'],
         ['How many legal balls remain?','balls_remaining'],['Who has hit the most boundaries?','boundaries'],['Who took the most wickets?','bowling_leader'],['What is the current partnership?','partnership'],['What happened in the last over?','last_over']]){
+        // The same real project also runs production background AI. Stay within
+        // its shared quota while preserving every real-provider assertion.
+        await delay(9000);
         const expected=await matchFacts(f.db,'demo',intent);
         const response=await fetch(`${base}/demo/ask`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question})});
         assert.equal(response.status,200,'Real Gemini answer must succeed');assert.deepEqual(await response.json(),{answer:expected.choices[0]});
@@ -141,16 +144,28 @@ test('quota retries preserve unclaimed jobs and pause database claims until prov
     assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM ai_jobs WHERE status='pending'")).rows[0].n,2);
 });
 
+test('recent commentary drains oldest eligible balls before new arrivals while historical jobs remain retained',async t=>{
+    const f=await fixture(t);for(let i=0;i<60;i++)await f.owner.step();
+    await f.db.query("UPDATE balls SET occurred_at=clock_timestamp()-INTERVAL '1 day' WHERE seq<=20");
+    const provider={async json(instruction,data){return {lines:data.items.map(item=>({id:item.id,...fakeCommentary(item.kind)}))};}};
+    const result=await runCommentaryBatch(f.db,provider,{recentOnly:true,size:20});
+    assert.equal(result.completed,20);
+    const sequences=(await f.db.query('SELECT b.seq FROM balls b JOIN commentary c ON c.ball_id=b.id ORDER BY b.seq')).rows.map(r=>Number(r.seq));
+    assert.deepEqual(sequences,Array.from({length:20},(_,i)=>i+21),'Recent work must not pick historical jobs or skip eligible middle deliveries');
+    assert.equal((await f.db.query("SELECT COUNT(*)::int AS n FROM ai_jobs j JOIN balls b ON b.id=j.ball_id WHERE j.job_type='commentary' AND b.seq<=20 AND j.status='pending'")).rows[0].n,20);
+    await assert.rejects(runCommentaryBatch(f.db,provider,{recentOnly:'unsafe'}),/Invalid batch options/);
+});
+
 test('real Gemini produces grounded batch commentary from stored balls',{skip:!externalTestConfig().apiKey||!externalTestConfig().model},async t=>{
-    const f=await fixture(t);for(let i=0;i<5;i++)await f.owner.step();
+    const f=await fixture(t);for(let i=0;i<30;i++)await f.owner.step();
     const provider=createGemini({timeoutMs:15000,totalTimeoutMs:40000});
     t.after(()=>t.diagnostic(JSON.stringify({naturalBatchProvider:provider.stats()})));
     let completed=0;
-    for(let attempt=0;attempt<3&&completed<5;attempt++){
-        const result=await runCommentaryBatch(f.db,provider);completed+=result.completed;
+    for(let attempt=0;attempt<3&&completed<30;attempt++){
+        const result=await runCommentaryBatch(f.db,provider,{size:30});completed+=result.completed;
         if(result.rejected){await f.db.query("UPDATE ai_jobs SET available_at=clock_timestamp() WHERE status='pending'");await delay(1000);}
     }
-    assert.equal(completed,5,'Every test ball needs valid natural commentary');
+    assert.equal(completed,30,'Every test ball needs valid natural commentary at the live worker batch size');
     const rows=(await f.db.query('SELECT generation_mode,template FROM commentary')).rows;
     assert.ok(rows.every(row=>row.generation_mode==='natural'&&typeof row.template==='string'));
 });

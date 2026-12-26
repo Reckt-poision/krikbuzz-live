@@ -45,15 +45,17 @@ export async function runCommentaryJob(db, provider,{newestFirst=false}={}) {
     }
 }
 
-export async function runCommentaryBatch(db,provider,{newestFirst=false,size=10}={}){
-    if(typeof newestFirst!=='boolean'||!Number.isInteger(size)||size<1||size>20)throw new TypeError('Invalid batch options');
+export async function runCommentaryBatch(db,provider,{newestFirst=false,recentOnly=false,size=10}={}){
+    if(typeof newestFirst!=='boolean'||typeof recentOnly!=='boolean'||!Number.isInteger(size)||size<1||size>30)throw new TypeError('Invalid batch options');
     if(provider.cooldownRemainingMs?.()>0)return {claimed:0,completed:0,rejected:0,categories:{}};
     const ordering=newestFirst?'DESC':'ASC',token=randomUUID();
     const jobs=(await db.query(`UPDATE ai_jobs SET status='processing',attempts=attempts+1,
         lease_until=clock_timestamp()+INTERVAL '90 seconds',lease_token=$1 WHERE id IN (
             SELECT id FROM ai_jobs WHERE job_type='commentary' AND ((status='pending' AND available_at<=clock_timestamp())
-                OR (status='processing' AND lease_until<clock_timestamp())) ORDER BY id ${ordering} LIMIT $2 FOR UPDATE SKIP LOCKED)
-        RETURNING id,ball_id,attempts`,[token,size])).rows;
+                OR (status='processing' AND lease_until<clock_timestamp()))
+                AND (NOT $3::boolean OR ball_id IN (SELECT id FROM balls WHERE occurred_at>=clock_timestamp()-INTERVAL '2 minutes'))
+                ORDER BY id ${ordering} LIMIT $2 FOR UPDATE SKIP LOCKED)
+        RETURNING id,ball_id,attempts`,[token,size,recentOnly])).rows;
     const result={claimed:jobs.length,completed:0,rejected:0,categories:{}};
     if(!jobs.length)return result;
     let rows,output;

@@ -19,12 +19,16 @@ async function heartbeat(){
     catch{console.error(JSON.stringify({event:'ai_heartbeat_retry'}));}finally{beating=false;}
 }
 process.on('SIGINT',()=>{stopping=true;});process.on('SIGTERM',()=>{stopping=true;});
-async function work(newestFirst){while(!stopping){try{
-    const batch=await runCommentaryBatch(pool,provider,{newestFirst,size:20});completed+=batch.completed;failed+=batch.rejected;
+async function work(recent){while(!stopping){try{
+    // Oldest eligible recent jobs first: newest-first skipped middle balls when
+    // the canonical stream and rotating fixture together produced 60/minute.
+    const batch=await runCommentaryBatch(pool,provider,{recentOnly:recent,size:recent?30:20});completed+=batch.completed;failed+=batch.rejected;
     if(batch.rejected)lastError=Object.keys(batch.categories)[0]||'COMMENTARY_RETRY';
     else if(batch.completed)lastError=null;
 }catch(error){failed++;lastError=/^AI_[A-Z0-9_]+$/.test(error.category||'')?error.category:'COMMENTARY_RETRY';console.error(JSON.stringify({event:'commentary_retry',category:lastError}));}
-    await delay(10000);
+    // The provider still enforces its shared 15-second request pacing. Reserve
+    // most of that budget for live work; retain a bounded historical drain.
+    await delay(recent?1000:60000);
 }}
 async function summaries(){let nextBackfill=Date.now()+60000;while(!stopping){try{
     if(Date.now()>=nextBackfill){await enqueueCompletedSummaries(pool);nextBackfill=Date.now()+60000;}
@@ -32,6 +36,6 @@ async function summaries(){let nextBackfill=Date.now()+60000;while(!stopping){tr
     catch(error){failed++;lastError=/^(?:AI|SUMMARY)_[A-Z0-9_]+$/.test(error.category||'')?error.category:'SUMMARY_RETRY';console.error(JSON.stringify({event:'summary_retry',category:lastError}));}
     await delay(3000);
 }}
-// One lane keeps new deliveries current; the other drains historical backlog.
+// A recent lane preserves oldest-first fairness; a slower lane retains backfill.
 const timer=setInterval(()=>void heartbeat(),5000);
 try{await enqueueCompletedSummaries(pool);await heartbeat();await Promise.all([work(false),work(true),summaries()]);}finally{clearInterval(timer);await pool.end();}

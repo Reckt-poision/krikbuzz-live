@@ -7,6 +7,7 @@ import {parse} from 'dotenv';
 const root=fileURLToPath(new URL('../',import.meta.url)),npmCli=join(dirname(process.execPath),'node_modules/npm/bin/npm-cli.js');
 const args=process.argv.slice(2),option=(key,fallback)=>args.includes(key)?args[args.indexOf(key)+1]:fallback;
 const phase=option('--phase','final'),group=option('--group','all');
+const only=option('--only',null);
 if(!['baseline','final'].includes(phase))throw new Error('Invalid QA phase');
 const logs=join(root,'backend/load-results/qa',phase);mkdirSync(logs,{recursive:true});
 const evidence=join(root,'docs/qa',phase);mkdirSync(evidence,{recursive:true});
@@ -20,13 +21,14 @@ const jobs={
  load:[['multi-hub-load',null,['backend/scripts/load-realtime.mjs','--multi-hub']],['real-ai-load',null,['backend/scripts/load-realtime.mjs','--with-ai']]],
  security:[['dependencies-root',npmCli,['audit','--json']],['dependencies-backend',npmCli,['--prefix','backend','audit','--json']],['dependencies-frontend',npmCli,['--prefix','frontend','audit','--json']]],
  extended:[['discovery',null,['backend/scripts/qa-discovery.mjs',...(phase==='baseline'?['--baseline']:[])]],['system',null,['backend/scripts/qa-system.mjs',...(phase==='baseline'?['--baseline']:[])]],['moderation',null,['backend/scripts/qa-system.mjs','--moderation',...(phase==='baseline'?['--baseline']:[])]],['ai-evaluation',null,['backend/scripts/qa-ai.mjs',...(phase==='baseline'?['--baseline']:[])]],['bonus',null,['backend/scripts/qa-bonus.mjs',...(phase==='baseline'?['--baseline']:[])]]],
- public:[['public-read-only',null,['backend/scripts/qa-public.mjs',...(phase==='baseline'?['--baseline']:[])]],['lighthouse',null,['backend/scripts/qa-lighthouse.mjs',...(phase==='baseline'?['--baseline']:[])]]],
+ public:[['public-read-only',null,['backend/scripts/qa-public.mjs',...(phase==='baseline'?['--baseline']:[])]],['public-ai',null,['backend/scripts/qa-public-ai.mjs']],['lighthouse',null,['backend/scripts/qa-lighthouse.mjs',...(phase==='baseline'?['--baseline']:[])]]],
  report:[['reports',null,['scripts/qa-report.mjs']]]
 };
 if(!Object.hasOwn(jobs,group)&&group!=='all')throw new Error('Invalid QA group');
 const results=[];
 for(const name of (group==='all'?Object.keys(jobs):[group])){
  for(const [id,program,argv] of jobs[name]){
+  if(only&&id!==only)continue;
   const startedAt=new Date().toISOString(),start=performance.now();let output='';
   const invocation=program?[program,...argv]:argv;
   const exitCode=await new Promise(resolve=>{
@@ -42,7 +44,7 @@ for(const name of (group==='all'?Object.keys(jobs):[group])){
   if(name==='security')try{const audit=JSON.parse(output.slice(output.indexOf('{')));row.vulnerabilities=audit.metadata?.vulnerabilities;}catch{/* Preserve the redacted command output. */}
   if(name==='load'){const file=id==='multi-hub-load'?'multi-hub-load.json':'real-ai-load.json',source=id==='multi-hub-load'?'load-multi-hub.json':'load-ai.json';if(existsSync(join(root,'backend/load-results',source))){const report=JSON.parse(readFileSync(join(root,'backend/load-results',source)));writeFileSync(join(evidence,file),JSON.stringify(report,null,2)+'\n');}}
   writeFileSync(join(logs,id+'.log'),redact(output));results.push(row);
-  writeFileSync(join(evidence,group+'-commands.json'),JSON.stringify({phase,group,results},null,2)+'\n');
+  writeFileSync(join(evidence,group+(only?'-'+only:'')+'-commands.json'),JSON.stringify({phase,group,results},null,2)+'\n');
   console.log(JSON.stringify(row));
  }
 }

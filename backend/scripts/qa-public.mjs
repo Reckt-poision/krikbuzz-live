@@ -18,7 +18,7 @@ try{
   socket.on('close',()=>{if(!stopping&&!peer.offline)peer.unexpectedCloses++;});
   socket.on('message',raw=>{try{const m=JSON.parse(raw);if(m.type==='ready'){if(m.lastSeq!==(peer.seqs.at(-1)||report.startSeq))peer.orderErrors++;peer.ready=true;peer.readyAfter=m.lastSeq;return;}if(m.type!=='ball')return;
    if(!Number.isSafeInteger(m.seq)||m.seq!==(peer.seqs.at(-1)||report.startSeq)+1){if(peer.seqs.includes(m.seq))peer.duplicates++;else peer.orderErrors++;}
-   peer.seqs.push(m.seq);if(peer.ready)peer.latencies.push({seq:m.seq,upper:Date.now()-clock.offset-new Date(m.occurredAt).getTime()+clock.uncertainty});
+   peer.seqs.push(m.seq);if(peer.ready)peer.latencies.push({seq:m.seq,upper:Date.now()+clock.offset-new Date(m.occurredAt).getTime()+clock.uncertainty});
    if(peer.index===49){latest=m.seq;const occurred=new Date(m.occurredAt).getTime();if(previousAt)gaps.push(occurred-previousAt);previousAt=occurred;
     if(m.inningsComplete)lastInnings=m.seq;
     if(m.overComplete)lastOver=m.seq;

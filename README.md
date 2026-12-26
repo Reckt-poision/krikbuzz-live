@@ -2,6 +2,8 @@
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
 
+Run `npm run qa` for the supported audit suite and regenerated reports: [QA report](QA_REPORT.md), [test results](TEST_RESULTS.json), [bugs](BUG_REPORT.md), [performance](PERFORMANCE_REPORT.md) and [AI evaluation](AI_EVALUATION_REPORT.md). It includes actual PostgreSQL/Upstash/Gemini integration, browsers, two-hub load, isolated restart tests and read-only public checks. Real-provider tests intentionally pace requests against the shared project quota and take several minutes. Missing provider capacity remains a failed or blocked gate. See the immutable baseline in `docs/qa/baseline`; production user records are never used as write fixtures.
+
 Production builds include offline public scorecards and recent deliveries. Serve `frontend/dist` through the backend using `FRONTEND_DIST`; Vite development intentionally does not register a service worker. Supported browsers offer installation. Cached scores are clearly labelled and network actions wait for synchronization. See [offline acceptance and limitations](docs/final-offline-checkpoint.md).
 
 Voice Ask requests microphone access after **Record question**. Choose **Stop recording**, then **Transcribe recording** to explicitly send the bounded audio clip to Gemini. Review and correct the text, choose **Use transcript**, then submit the question. Audio remains in memory and is not saved by this app. Unsupported or permission-denied browsers retain text input. Physical microphone and phone acceptance remain separate device checks.

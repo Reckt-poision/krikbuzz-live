@@ -46,8 +46,12 @@ test('QA exact viewport and axe WCAG audit',async({browser})=>{
             const row={width,height,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),violations:audit.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,selectors:v.nodes.map(n=>n.target)}))};
             results.push(row);await page.screenshot({path:test.info().outputPath(`qa-${width}x${height}.png`),fullPage:true});
         }
+        const malicious='<img src=x onerror="window.qaInjected=true">';
+        await page.route('**/api/matches/*/chat',route=>route.fulfill({json:{messages:[{id:1,user_id:1,name:'QA security fixture',text:malicious,created_at:new Date().toISOString()}]}}));
+        await page.reload();await expect(page.getByText(malicious,{exact:true})).toBeVisible();
+        const scriptExecuted=await page.evaluate(()=>Boolean(window.qaInjected));expect(scriptExecuted).toBe(false);
         mkdirSync(new URL(`../../../docs/qa/${phase}/`,import.meta.url),{recursive:true});
-        writeFileSync(new URL(`../../../docs/qa/${phase}/accessibility.json`,import.meta.url),JSON.stringify({environment:'isolated local Chromium',viewports:results,runtimeErrors:errors},null,2)+'\n');
+        writeFileSync(new URL(`../../../docs/qa/${phase}/accessibility.json`,import.meta.url),JSON.stringify({environment:'isolated local Chromium',viewports:results,runtimeErrors:errors,xss:{escapedAsText:true,scriptExecuted}},null,2)+'\n');
         expect(errors).toEqual([]);expect(results.filter(r=>r.overflow)).toEqual([]);expect(results.flatMap(r=>r.violations)).toEqual([]);
     }finally{await context.close();}
 });

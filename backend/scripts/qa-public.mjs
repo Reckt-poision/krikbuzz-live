@@ -1,10 +1,10 @@
 import WebSocket from 'ws';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
-const phase=process.argv.includes('--baseline')?'baseline':'final',origin='https://krikbuzz-live-plum.vercel.app';
-const report={phase,environment:'production read-only HTTPS/WSS',origin,clients:50,status:'RUNNING',startedAt:new Date().toISOString()},peers=[];
+const phase=process.argv.includes('--baseline')?'baseline':'final',origin='https://krikbuzz-live-plum.vercel.app',wakeControl=process.argv.includes('--http-wake-control');
+const report={phase,environment:'production read-only HTTPS/WSS',origin,clients:50,status:'RUNNING',profile:wakeControl?'external HTTP wake diagnostic control':'passive evaluator sockets; no application heartbeat or external wake',startedAt:new Date().toISOString()},peers=[];
 const get=async path=>{const r=await fetch(origin+'/api/'+path,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error(`HTTP_${r.status}`);return r.json();};
-let failure;
+let failure,wakeTimer,wakePending=false;
 try{
  const offsets=[];for(let i=0;i<5;i++){const a=Date.now(),r=await get('realtime'),b=Date.now();offsets.push({offset:new Date(r.serverTime).getTime()-(a+b)/2,uncertainty:(b-a)/2});}
  const clock=offsets.sort((a,b)=>a.uncertainty-b.uncertainty)[0];report.clock={method:'lowest-RTT server midpoint; upper latency includes half-RTT uncertainty',...clock};
@@ -28,6 +28,7 @@ try{
  for(let index=0;index<50;index++){const peer={index,seqs:[],latencies:[],errors:0,duplicates:0,orderErrors:0,unexpectedCloses:0};peers.push(peer);connect(peer);}
  let deadline=Date.now()+20000;while(Date.now()<deadline&&!peers.every(p=>p.ready))await delay(50);report.allConnected=peers.every(p=>p.ready);if(!report.allConnected)throw new Error('FIFTY_CLIENTS_NOT_READY');
  const start=performance.now();let checkpoint=0;
+ if(wakeControl)wakeTimer=setInterval(()=>{if(wakePending)return;wakePending=true;get('realtime').catch(()=>{report.wakeFailures=(report.wakeFailures||0)+1;}).finally(()=>{wakePending=false;});},500);
  while(performance.now()-start<120000){
   if(reconnectAt>0&&latest>=reconnectAt){rounds.at(-1).reconnectedAtSeq=latest;rounds.at(-1).missedDeliveries=latest-rounds.at(-1).disconnectedAtSeq;for(const p of peers.slice(0,10))connect(p);reconnects++;reconnectAt=null;}
   if(reconnectAt===null&&peers.slice(0,10).every(p=>p.ready)){
@@ -51,4 +52,4 @@ try{
  report.status=canonical.length>=35&&report.missingMessages===0&&report.duplicateMessages===0&&report.outOfOrder===0&&report.socketErrors===0&&report.unexpectedDisconnections===0&&report.latencyUpperMs.maximum<=1000&&report.maxInterBallGapMs<=3000&&rounds.length===3&&rounds.every(r=>r.missedDeliveries>=5)?'PASS':'FAIL';
  if(!canonical.length)report.reason='DEMO_DID_NOT_ADVANCE';
 }catch(e){failure=e;report.status='FAIL';report.reason=/^[A-Z0-9_]+$/.test(e.message)?e.message:e.name;}
-finally{for(const p of peers){p.offline=true;p.socket?.terminate();}report.finishedAt=new Date().toISOString();mkdirSync(new URL(`../../docs/qa/${phase}/`,import.meta.url),{recursive:true});writeFileSync(new URL(`../../docs/qa/${phase}/public.json`,import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));if(failure||report.status!=='PASS')process.exitCode=1;}
+finally{clearInterval(wakeTimer);for(const p of peers){p.offline=true;p.socket?.terminate();}report.finishedAt=new Date().toISOString();mkdirSync(new URL(`../../docs/qa/${phase}/`,import.meta.url),{recursive:true});writeFileSync(new URL(`../../docs/qa/${phase}/${wakeControl?'public-wake-control':'public'}.json`,import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify(report));if(failure||report.status!=='PASS')process.exitCode=1;}

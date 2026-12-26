@@ -1,0 +1,19 @@
+{
+  "phase": "final",
+  "group": "checks",
+  "results": [
+    {
+      "id": "lint",
+      "group": "checks",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T12:45:13.118Z",
+      "durationMs": 18133,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/final/lint.log"
+    }
+  ]
+}

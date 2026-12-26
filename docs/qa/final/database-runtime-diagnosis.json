@@ -1,0 +1,54 @@
+{
+  "at": "2026-12-26T12:31:52.653Z",
+  "readOnly": true,
+  "connections": [
+    {
+      "state": "idle",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "kind": "other",
+      "connections": 5,
+      "oldest_query_seconds": "0.690818"
+    },
+    {
+      "state": "idle",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "kind": "ball replay",
+      "connections": 4,
+      "oldest_query_seconds": "0.569143"
+    },
+    {
+      "state": "idle",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "kind": "match state",
+      "connections": 2,
+      "oldest_query_seconds": "0.090091"
+    },
+    {
+      "state": "active",
+      "wait_event_type": "Timeout",
+      "wait_event": "VacuumDelay",
+      "kind": "other",
+      "connections": 1,
+      "oldest_query_seconds": "0.046654"
+    },
+    {
+      "state": "idle",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "kind": "worker heartbeat",
+      "connections": 1,
+      "oldest_query_seconds": "0.532447"
+    },
+    {
+      "state": "idle in transaction",
+      "wait_event_type": "Client",
+      "wait_event": "ClientRead",
+      "kind": "other",
+      "connections": 1,
+      "oldest_query_seconds": "0.095592"
+    }
+  ]
+}

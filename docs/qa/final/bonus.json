@@ -1,0 +1,29 @@
+{
+  "phase": "final",
+  "environment": "isolated local PostgreSQL; actual Gemini audio and actual Chrome push service",
+  "cases": [
+    {
+      "id": "real-speech-to-grounded-answer",
+      "status": "PASS",
+      "transcript": "Who is the top scorer?",
+      "answer": "Current innings 1: Milan Reed is the top scorer with 15 runs.",
+      "snapshotSeq": 12,
+      "audio": "generated English speech; actual Gemini transcription, not mocked"
+    },
+    {
+      "id": "actual-background-wicket-push",
+      "status": "BLOCKED",
+      "reason": "Error"
+    }
+  ],
+  "limitations": [
+    "No physical microphone or speaker used: generated speech is the fixture.",
+    "Chrome automated permission grant is not a manual permission-dialog acceptance test.",
+    "No physical phone, iOS, Brave or OS notification presentation acceptance."
+  ],
+  "passed": 1,
+  "failed": 0,
+  "blocked": 1,
+  "status": "BLOCKED",
+  "finishedAt": "2026-12-26T12:14:06.743Z"
+}

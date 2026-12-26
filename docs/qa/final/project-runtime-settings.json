@@ -1,0 +1,23 @@
+{
+  "status": 0,
+  "keys": [
+    "id",
+    "name",
+    "owner",
+    "createdAt",
+    "rootDirectory",
+    "nodeVersion",
+    "framework",
+    "buildCommand",
+    "outputDirectory",
+    "installCommand",
+    "repository",
+    "sandbox"
+  ],
+  "settings": [
+    {
+      "path": "/sandbox/region",
+      "value": "iad1"
+    }
+  ]
+}

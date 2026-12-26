@@ -1,0 +1,15 @@
+{
+  "environment": "production read-only public API",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "cases": [
+    {
+      "id": "production-ai-read-only-monitor",
+      "status": "BLOCKED",
+      "reason": "TimeoutError"
+    }
+  ],
+  "startedAt": "2026-12-26T12:09:58.625Z",
+  "startSeq": 60848,
+  "status": "BLOCKED",
+  "finishedAt": "2026-12-26T12:10:56.234Z"
+}

@@ -1,0 +1,40 @@
+{
+  "environment": "isolated local Chromium",
+  "viewports": [
+    {
+      "width": 320,
+      "height": 568,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 375,
+      "height": 667,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": false,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": false,
+      "violations": []
+    }
+  ],
+  "runtimeErrors": [],
+  "xss": {
+    "escapedAsText": true,
+    "scriptExecuted": false
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "environment": "production read-only public API",
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "cases": [
+    {
+      "id": "production-ten-consecutive-real-commentary",
+      "status": "FAIL",
+      "expected": 10,
+      "actual": 6
+    },
+    {
+      "id": "production-fresh-three-ai-highlights",
+      "status": "PASS"
+    }
+  ],
+  "startedAt": "2026-12-26T12:12:02.711Z",
+  "startSeq": 60908,
+  "observedEndSeq": 60981,
+  "targetSeq": 60918,
+  "naturalCommentarySequences": [
+    60909,
+    60910,
+    60911,
+    60912,
+    60917,
+    60918
+  ],
+  "freshSummary": {
+    "innings": 1951,
+    "highlights": [
+      "the final score stands at 74/1 after 5.0 overs",
+      "Ravi North led the scoring as the top batter with 50 runs from 18 balls",
+      "over 2 produced 23 runs from 6 balls"
+    ],
+    "source": "ai"
+  },
+  "status": "FAIL",
+  "finishedAt": "2026-12-26T12:14:35.657Z"
+}

@@ -1,0 +1,19 @@
+{
+  "phase": "final",
+  "group": "extended",
+  "results": [
+    {
+      "id": "ai-evaluation",
+      "group": "extended",
+      "status": "PASS",
+      "exitCode": 0,
+      "startedAt": "2026-12-26T12:23:02.370Z",
+      "durationMs": 511347,
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "log": "backend/load-results/qa/final/ai-evaluation.log"
+    }
+  ]
+}

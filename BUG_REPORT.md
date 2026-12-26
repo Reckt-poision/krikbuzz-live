@@ -27,7 +27,7 @@ Files: frontend/src/App.css, frontend/src/App.jsx, frontend/index.html, frontend
 
 ## QA-004 — development dependency advisories
 
-Files: root/backend package.json and lockfiles. Reproduce: npm audit --json in root/backend/frontend. Expected: no known advisories. Actual: moderate minimatch amplification and escaping advisories inherited through nodemon. This is a development tool dependency, not evidence of a remotely exploitable API. Recommended fix: use a supported non-vulnerable dependency chain and rerun all checks. Advisory sources: https://github.com/advisories/GHSA-g3hv-75wg-m249 and https://github.com/advisories/GHSA-c859-jr93-m5j4. Evidence: baseline/security-commands.json.
+Files: root/backend package.json and lockfiles. Reproduce: npm audit --json in root/backend/frontend. Expected: no known advisories. Actual: moderate minimatch amplification and escaping advisories inherited through nodemon. This is a development tool dependency, not evidence of a remotely exploitable API. Recommended fix: use a supported non-vulnerable dependency chain and rerun all checks. Advisory sources: [amplification advisory](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [escaping advisory](https://github.com/advisories/GHSA-c859-jr93-m5j4). Evidence: baseline/security-commands.json.
 
 ## QA-005 — external AI quota
 
@@ -50,3 +50,24 @@ Evidence: baseline/browser-commands.json and ignored baseline/push-recheck.log. 
 **QA-011 — Low, push observer interference.** Opening a nonexistent receipt database in the monitor created an empty version-1 IndexedDB before the real service worker could initialize its store. Fix: inspect indexedDB.databases() first and never create that database from the observer. A subsequent actual Chrome run received the real FCM HTTP-201 delivery in the background (page closed, wicket seq 50, sent in one attempt). A later fresh-profile run could not establish push service within its deadline; preserve that external limitation and distinguish it from UI mocks and actual successful delivery. Physical phones and OS presentation remain untested.
 
 QA-008 root cause was confirmed by the failed trace: first login HTTP 200, later login HTTP 429 after preceding independent scenarios consumed the shared 20-attempt auth-IP budget. Test-only per-scenario cleanup of the exclusively owned auth-limit schema fixed the suite: 28/28 PASS, without changing production throttling. The updated rotation regression also now waits for both independent producers rather than asserting the demo's second tick at the custom producer's exact second tick.
+
+## Final verification
+
+| Bug | Final outcome | Evidence |
+|---|---|---|
+| QA-001 canonical feed stalled | FIXED: listed, advancing every ~2 seconds; UI keeps one visible active fixture | public.json, rotation integration |
+| QA-002 answer precision | FIXED: all 30 grounded + 8 adversarial questions passed | ai-evaluation.json |
+| QA-003 / QA-006 contrast, heading and metadata | FIXED: five exact axe viewports; Lighthouse accessibility/best-practices/SEO 100 | accessibility.json, lighthouse-summary.json |
+| QA-004 dependency advisories | FIXED: root/backend/frontend audits zero | all-commands.json security rows |
+| QA-005 original model quota gate | MITIGATED: tested preview model selected; actual 100/100 commentary, real highlights, final 30/30 answers; provider quota/invalid output remains retried and fail closed | model-selection.json, real-ai-load.json, integration log |
+| QA-007 stale voice/reconciliation docs | FIXED | README.md |
+| QA-008 auth test isolation | FIXED: 28/28 complete browser suite; production limiter unchanged | browser-commands.json, push-timeout-diagnosis.json |
+| QA-009 recent commentary starvation | FIXED in bounded production follow-up: ten consecutive real commentary lines, no historical records/jobs deleted | public-ai.json, commentary-starvation-before.json, 23/23 integration tests |
+| QA-010 clock sign | FIXED test instrumentation; final actual transport failure retained | public-clock-before.json, clock-diagnosis.json, public.json |
+| QA-011 push observer interference | FIXED; actual provider receipt with page closed, fresh-profile transient failure preserved | bonus-push.json, bonus.json |
+| QA-012 public WS continuity | OPEN, Critical, M3: 38.54% final delivery, 50 unexpected disconnects; local transport passes | public.json, public-wake-control.json, heartbeat-diagnosis.json |
+| QA-013 fresh production AI recap window | OPEN, Medium, G2: no new AI recap observed in final 150-second window; immediate factual recap remains available, earlier actual AI public/local generation passed | public-ai.json, public-ai-priority-before.json, integration log |
+
+QA-012 reproduce: node backend/scripts/qa-public.mjs. Expected 50 clients for >=120 seconds, every ball <=1000ms, exact replay and no unexpected close. Actual final counts are in public.json. Continued REST sequence and healthy normal HTTP were observed while socket progress stalled. Raw, external HTTP wake, and application-heartbeat diagnostics all retain their actual failures. Configured runtime is Fluid-enabled Container Runtime, timeout 300 seconds; that limit alone does not prove the cause of early stalling. Root cause remains unproven. Additional deployment/runtime investigation is required; no assertion was relaxed or failed public result replaced by a local result.
+
+QA-013 reproduce: node backend/scripts/qa-public-ai.mjs. Expected one newly created three-highlight AI recap within the bounded diagnostic window, alongside ten current natural commentary lines. Commentary passed, new recap did not appear. No hard recap-latency SLA was specified; this stricter diagnostic is disclosed as a final bonus-readiness deduction rather than an invented mandatory timing rule. Historical AI jobs and owner data remain preserved.

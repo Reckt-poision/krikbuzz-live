@@ -1,0 +1,120 @@
+{
+  "phase": "final",
+  "environment": "isolated local schema and actual child HTTP server; real Upstash and Gemini for moderation",
+  "cases": [
+    {
+      "id": "health-exact",
+      "status": "PASS"
+    },
+    {
+      "id": "signup-real-argon2-no-secrets",
+      "status": "PASS"
+    },
+    {
+      "id": "duplicate-email",
+      "status": "PASS"
+    },
+    {
+      "id": "signup-admin-injection",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-email",
+      "status": "PASS"
+    },
+    {
+      "id": "wrong-password",
+      "status": "PASS"
+    },
+    {
+      "id": "missing-token-simulate",
+      "status": "PASS"
+    },
+    {
+      "id": "fan-cannot-simulate",
+      "status": "PASS"
+    },
+    {
+      "id": "tampered-token-rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "expired-token-http-rejected",
+      "status": "PASS"
+    },
+    {
+      "id": "malformed-json",
+      "status": "PASS"
+    },
+    {
+      "id": "cors-disallowed-origin",
+      "status": "PASS"
+    },
+    {
+      "id": "sql-injection-match-param",
+      "status": "PASS"
+    },
+    {
+      "id": "invalid-history-cursors",
+      "status": "PASS"
+    },
+    {
+      "id": "ws-origin-rejection",
+      "status": "PASS"
+    },
+    {
+      "id": "prediction-real-http",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-normal",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-banter",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-unicode",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-insult",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-harassment",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-threat",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-hate",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-obfuscated",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-multilingual",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-spam",
+      "status": "PASS"
+    },
+    {
+      "id": "moderation-html",
+      "status": "PASS"
+    }
+  ],
+  "stress": [],
+  "passed": 27,
+  "failed": 0,
+  "blocked": 0,
+  "status": "PASS",
+  "finishedAt": "2026-12-26T12:09:25.806Z"
+}

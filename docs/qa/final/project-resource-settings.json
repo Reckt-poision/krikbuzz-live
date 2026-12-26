@@ -1,0 +1,11 @@
+{
+  "status": 0,
+  "fluid": true,
+  "resourceConfig": {
+    "fluid": true,
+    "functionDefaultRegions": [
+      "iad1"
+    ]
+  },
+  "webAnalyticsEnabled": true
+}

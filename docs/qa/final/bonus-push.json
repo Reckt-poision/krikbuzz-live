@@ -1,0 +1,37 @@
+{
+  "phase": "final",
+  "environment": "isolated local PostgreSQL; actual Gemini audio and actual Chrome push service",
+  "cases": [
+    {
+      "id": "actual-background-wicket-push",
+      "status": "PASS",
+      "reason": null,
+      "pageClosed": true,
+      "wicketSeq": 50,
+      "subscriptionPersisted": true,
+      "actualProviderReceipt": true,
+      "deliveryDiagnostics": [
+        {
+          "event": "push_delivery_accepted",
+          "status": 201
+        }
+      ],
+      "deliveryStates": [
+        {
+          "status": "sent",
+          "attempts": 1
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "No physical microphone or speaker used: generated speech is the fixture.",
+    "Chrome automated permission grant is not a manual permission-dialog acceptance test.",
+    "No physical phone, iOS, Brave or OS notification presentation acceptance."
+  ],
+  "passed": 1,
+  "failed": 0,
+  "blocked": 0,
+  "status": "PASS",
+  "finishedAt": "2026-12-26T12:21:10.217Z"
+}

@@ -1,0 +1,18 @@
+{
+  "origin": "https://krikbuzz-live-plum.vercel.app",
+  "status": "PASSED",
+  "mode": "real Gemini moderation and two public fan browsers",
+  "startedAt": "2026-12-26T06:58:00.522Z",
+  "stage": "ABUSE_CHECK",
+  "matchId": "43",
+  "cleanMessageHttp": 201,
+  "messageId": "5",
+  "twoFansReceived": true,
+  "draftClearedAfterSuccess": true,
+  "realWebSocketFanout": true,
+  "abuseHttp": 422,
+  "cleanPersisted": true,
+  "abuseNotPersisted": true,
+  "mobileNoOverflow": true,
+  "finishedAt": "2026-12-26T06:58:11.449Z"
+}

@@ -38,3 +38,10 @@
 .recap-empty h3 { color:#dfeaf3; }
 .recap-error { padding:12px; margin-bottom:16px; color:#fecdd3; border:1px solid #825361; border-radius:8px; font-size:13px; }
 @media(max-width:700px) { .innings-recap { padding:18px; border-radius:12px; } .recap-heading { flex-wrap:wrap; gap:12px; } .recap-heading h2 { font-size:22px; } .recap-cards { grid-template-columns:1fr; max-height:660px; } .recap-card { padding:16px; } .recap-toolbar { gap:10px; } .innings-recap button { padding:8px 9px; font-size:11px; } .recap-meta>span { align-items:flex-start; } .recap-meta svg { flex-shrink:0; margin-top:2px; } }
+
+.recap-match-context { display:grid; gap:5px; margin-bottom:18px; padding:15px 17px; border:1px solid #365a50; border-radius:10px; background:#15332e; }
+.recap-match-context>span { color:#93cfb8; font-size:10px; font-weight:750; letter-spacing:.7px; text-transform:uppercase; }
+.recap-match-context>strong { color:#d9eeea; font-size:14px; }
+.recap-match-context p { margin:2px 0 0; color:#a7bbc9; font-size:12px; line-height:1.7; }
+.recap-match-context.is-previous { border-color:#3a5061; background:#182c3a; }
+.recap-match-context.is-previous>span { color:#b1c7d4; }

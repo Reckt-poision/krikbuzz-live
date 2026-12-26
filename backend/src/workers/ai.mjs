@@ -8,6 +8,8 @@ import {enqueueCompletedSummaries,runInningsSummaryJob} from '../services/inning
 // Bound background attempts so commentary/backfill leave provider capacity for
 // interactive moderation and questions. No paid tier is enabled here.
 const provider=createGemini({timeoutMs:15000,totalTimeoutMs:60000,minRequestIntervalMs:15000,onQuota:entry=>console.error(JSON.stringify(entry))});let stopping=false;
+// Recaps do not wait behind commentary backfill. Interactive capacity stays reserved.
+const summaryProvider=createGemini({timeoutMs:15000,totalTimeoutMs:40000,minRequestIntervalMs:15000,onQuota:entry=>console.error(JSON.stringify(entry))});
 const instanceId=randomUUID();let completed=0,failed=0,lastError=null,beating=false;
 async function heartbeat(){
     if(beating)return;beating=true;
@@ -20,12 +22,15 @@ process.on('SIGINT',()=>{stopping=true;});process.on('SIGTERM',()=>{stopping=tru
 async function work(newestFirst){while(!stopping){try{
     const batch=await runCommentaryBatch(pool,provider,{newestFirst,size:20});completed+=batch.completed;failed+=batch.rejected;
     if(batch.rejected)lastError=Object.keys(batch.categories)[0]||'COMMENTARY_RETRY';
+    else if(batch.completed)lastError=null;
 }catch(error){failed++;lastError=/^AI_[A-Z0-9_]+$/.test(error.category||'')?error.category:'COMMENTARY_RETRY';console.error(JSON.stringify({event:'commentary_retry',category:lastError}));}
     await delay(10000);
 }}
-async function summaries(){while(!stopping){try{await enqueueCompletedSummaries(pool);if(await runInningsSummaryJob(pool,provider))completed++;}
+async function summaries(){let nextBackfill=Date.now()+60000;while(!stopping){try{
+    if(Date.now()>=nextBackfill){await enqueueCompletedSummaries(pool);nextBackfill=Date.now()+60000;}
+    if(await runInningsSummaryJob(pool,summaryProvider)){completed++;lastError=null;}}
     catch(error){failed++;lastError=/^(?:AI|SUMMARY)_[A-Z0-9_]+$/.test(error.category||'')?error.category:'SUMMARY_RETRY';console.error(JSON.stringify({event:'summary_retry',category:lastError}));}
-    await delay(15000);
+    await delay(3000);
 }}
 // One lane keeps new deliveries current; the other drains historical backlog.
 const timer=setInterval(()=>void heartbeat(),5000);

@@ -16,6 +16,7 @@ import {createSummaryRouter} from '../../src/routes/summaryRoutes.mjs';
 import {createRealtimeHub} from '../../src/services/realtime.mjs';
 import {createGemini} from '../../src/services/gemini.mjs';
 import {externalTestConfig} from '../../src/config/externalTests.mjs';
+import {controlFixtureSimulation} from '../../src/services/fixtureSimulation.mjs';
 
 test.after(()=>pool.end());
 async function fixture(t){
@@ -62,6 +63,29 @@ test('innings summaries trigger automatically, fence leases, retry and broadcast
     const response=await fetch(`${base}/demo/summaries`);assert.equal(response.status,200);const body=await response.json();assert.equal(body.summaries.length,4);assert.ok(body.summaries.every(s=>s.highlights.length===3));assert.equal(body.pending,0);
     assert.deepEqual((await (await fetch(`${base}/demo/summaries?before=2`)).json()).summaries.map(s=>s.innings),[1]);
     assert.equal((await fetch(`${base}/missing/summaries`)).status,404);assert.equal((await fetch(`${base}/demo/summaries?before=-1`)).status,422);
+});
+
+test('completed scorecards appear immediately, previous-match context is explicit and AI upgrades replace factual recaps',async t=>{
+    let secondOwner;t.after(()=>secondOwner?.close());
+    const f=await fixture(t),base=await f.serve();
+    const teams=(await f.db.query("SELECT team1_id,team2_id FROM matches WHERE public_id='demo'")).rows[0];
+    async function custom(){const row=(await f.db.query("INSERT INTO matches(team1_id,team2_id,venue,max_overs) VALUES ($1,$2,'Recap fixture',1) RETURNING id",[teams.team1_id,teams.team2_id])).rows[0];await inTransaction(f.db,client=>controlFixtureSimulation(client,row.id,'start'));return row;}
+    const first=await custom(),firstOwner=await openProducer(f.db,first.id);
+    try{while((await f.db.query('SELECT status FROM matches WHERE id=$1',[first.id])).rows[0].status!=='completed')await firstOwner.step();}finally{await firstOwner.close();}
+    const second=await custom();secondOwner=await openProducer(f.db,second.id);
+    const read=async path=>(await fetch(base+path)).json();
+    const immediate=await read(`/${first.id}/summaries`);assert.equal(immediate.summaries.length,2);assert.equal(immediate.pending,2);
+    assert.ok(immediate.summaries.every(s=>s.source==='scorecard'&&s.highlights.length===3));
+    assert.equal((await f.db.query('SELECT COUNT(*)::int AS n FROM innings_summaries')).rows[0].n,0,'Factual reads are not stored or presented as AI output');
+    const rows=(await f.db.query('SELECT * FROM innings WHERE match_id=$1',[first.id])).rows;
+    for(const summary of immediate.summaries){const innings=rows.find(i=>i.id===summary.inningsId);assert.ok(summary.highlights[0].includes(`${innings.total_runs}/${innings.wickets}`));}
+    assert.equal((await read(`/${second.id}/summaries`)).summaries.length,0,'Default endpoint stays scoped to its requested match');
+    const previous=await read(`/${second.id}/summaries?includePrevious=1`);assert.equal(previous.context.previousMatch,true);assert.equal(previous.context.matchId,String(first.id));assert.equal(previous.requestedMatch.matchId,String(second.id));assert.equal(previous.summaries.length,2);
+    for(let i=0;i<2;i++)assert.equal(await runInningsSummaryJob(f.db,{async json(_instruction,data){return fakeSummary(data);}}),true);
+    const upgraded=await read(`/${first.id}/summaries`);assert.equal(upgraded.summaries.length,2);assert.ok(upgraded.summaries.every(s=>s.source==='ai'));assert.equal(upgraded.pending,0);
+    let ball;do{ball=await secondOwner.step();}while(!ball.inningsComplete);
+    const current=await read(`/${second.id}/summaries?includePrevious=1`);assert.equal(current.context.previousMatch,false);assert.equal(current.context.matchId,String(second.id));assert.equal(current.summaries.length,1);assert.equal(current.summaries[0].source,'scorecard');
+    assert.equal((await fetch(`${base}/${second.id}/summaries?includePrevious=invalid`)).status,422);
 });
 
 test('real Gemini generates exactly three source-grounded innings highlights',{skip:!externalTestConfig().apiKey||!externalTestConfig().model},async t=>{

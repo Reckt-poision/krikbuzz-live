@@ -628,13 +628,39 @@ test('innings highlights have loading, saved history and deduplicated live updat
         await page.route('**/api/matches/demo/summaries*',route=>route.fulfill({json:{summaries:[{innings:1,displayInnings:1,cycle:1,highlights:['Stored score highlight','Stored batting highlight','Stored over highlight']}],pending:0,nextBefore:null}}));
         await page.goto(origin);const region=page.getByRole('region',{name:'Innings highlights',exact:true});
         await expect(region.getByRole('listitem')).toHaveCount(3);await expect(region).toContainText('Stored batting highlight');
+        await page.evaluate(()=>window.dispatchEvent(new CustomEvent('match-event',{detail:{type:'innings_summary',matchId:'another-match',innings:99,highlights:['Other score','Other batter','Other over']}})));
+        await expect(region.getByRole('article')).toHaveCount(1);
         await page.evaluate(()=>{for(let i=0;i<2;i++)window.dispatchEvent(new CustomEvent('match-event',{detail:{type:'innings_summary',matchId:'demo',innings:2,displayInnings:2,cycle:1,highlights:['New score highlight','New batting highlight','New over highlight']}}));});
         await expect(region.getByRole('article')).toHaveCount(2);await expect(region.getByRole('listitem')).toHaveCount(6);
+        await page.evaluate(()=>window.dispatchEvent(new CustomEvent('match-event',{detail:{type:'ready',matchId:'demo'}})));
+        await expect(region.getByRole('article')).toHaveCount(2);await expect(region).toContainText('New batting highlight');
         await expect(region.getByRole('button',{name:'Older summaries',exact:true})).toBeDisabled();
         expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }finally{await context.close();}
 });
 
+
+test('recaps show explicit previous-match context, refresh to current facts and upgrade to AI',async({browser})=>{
+    const context=await browser.newContext({viewport:{width:375,height:812}});
+    try{
+        const page=await context.newPage();let current=false;
+        const requestedMatch={matchId:'demo',team1:'Delhi Capitals',team2:'Rajasthan Royals',status:'live'};
+        await page.route('**/api/matches/demo/summaries*',route=>route.fulfill({json:{
+            summaries:[{inningsId:current?501:401,innings:1,displayInnings:1,matchId:current?'demo':'previous',source:current?'scorecard':'ai',highlights:current?['Current scorecard score','Current scorecard batter','Current scorecard bowler']:['Previous score highlight','Previous batter highlight','Previous over highlight']}],pending:current?1:0,nextBefore:null,requestedMatch,
+            context:current?{...requestedMatch,previousMatch:false}:{matchId:'previous',team1:'Previous One',team2:'Previous Two',previousMatch:true}
+        }}));
+        await page.goto(origin);const region=page.getByRole('region',{name:'Innings highlights',exact:true});
+        await expect(region.getByRole('status',{name:'Recap match'})).toContainText('Previous completed match');
+        await expect(region).toContainText('Previous One vs Previous Two');await expect(region).toContainText('Previous batter highlight');
+        current=true;await region.getByRole('button',{name:'Latest summaries',exact:true}).click();
+        await expect(region.getByRole('status',{name:'Recap match'})).toContainText('Current match');await expect(region).toContainText('Scorecard recap');await expect(region).toContainText('Current scorecard batter');
+        await expect(region).not.toContainText('Previous batter highlight');
+        await page.evaluate(()=>window.dispatchEvent(new CustomEvent('match-event',{detail:{type:'innings_summary',matchId:'demo',inningsId:501,innings:1,source:'ai',highlights:['AI current score','AI current batter','AI current bowler']}})));
+        await expect(region.getByRole('article')).toHaveCount(1);await expect(region).toContainText('AI current batter');await expect(region.getByRole('article')).toContainText('AI recap');
+        await expect(region.getByRole('article')).not.toContainText('Current scorecard batter');
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }finally{await context.close();}
+});
 
 test('prediction standings show top fans once and expand the full ranking',async({browser})=>{
     const context=await browser.newContext({viewport:{width:375,height:812}});

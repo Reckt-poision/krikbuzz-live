@@ -4,6 +4,21 @@ const required={score:['score','overs'],batting:['player','runs'],over:['over','
 const escape=value=>String(value).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const bind=(value,pattern,replacement)=>value.split(/(\{[A-Za-z]+\})/).map(part=>/^\{[A-Za-z]+\}$/.test(part)?part:part.replace(pattern,replacement)).join('');
 
+// Immediate non-AI highlights pass the same source-binding checks as AI prose.
+export function scorecardSummary(snapshot){
+    const ids=['score',...['batting','bowling','over','extras'].filter(id=>snapshot.facts.some(f=>f.id===id))].slice(0,3);
+    const highlights=ids.map(factId=>{
+        const fact=snapshot.facts.find(f=>f.id===factId),joint=fact.joint?'Joint ':'';
+        const templates={score:'The innings finished with score {score} after {overs} overs.',
+            batting:`${joint}leading batter {player} scored {runs} runs from {balls} balls.`,
+            bowling:`${joint}leading bowler {player} took {wickets} wickets for {conceded} runs.`,
+            over:`${joint}${fact.partial?'Partial ':''}highest scoring over {over} produced {runs} runs from {balls} legal balls.`,
+            extras:'Extras contributed {extras} extras.'};
+        return {factId,template:templates[factId]};
+    });
+    return renderSummary({highlights},snapshot).highlights;
+}
+
 export function summaryContext(snapshot){
     return {innings:snapshot.innings,displayInnings:snapshot.displayInnings,cycle:snapshot.cycle,facts:snapshot.facts.map(fact=>({
         ...fact,allowedMarkers:Object.keys(fact.slots).map(key=>`{${key}}`),

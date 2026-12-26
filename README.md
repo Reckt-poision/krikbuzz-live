@@ -12,8 +12,8 @@ The roadmap is being delivered in order on the existing stack. Authentication, t
 
 ## Current hosted setup
 
-- **Live app:** https://krikbuzz-live-arena.vercel.app
-- **Admin dashboard:** https://krikbuzz-live-arena.vercel.app/admin
+- **Live app:** [Open Krikbuzz Live Arena](https://krikbuzz-live-arena.vercel.app)
+- **Admin dashboard:** [Open the admin dashboard](https://krikbuzz-live-arena.vercel.app/admin)
 - **Production database:** the existing Neon PostgreSQL database, connected through the sensitive Vercel variable `DATABASE_URL_UNPOOLED` with verified TLS. The restored deployment preserves its records and has all 16 migrations applied.
 - **Vercel account:** the owner-selected `hacthon1` scope, project `krikbuzz-live-arena`. Neon is connected directly through environment configuration; a Vercel Storage integration listing is not required for this connection.
 - **Local development:** `backend/.env` retains the separate native PostgreSQL configuration. Cloud restoration does not replace that local database.
@@ -99,7 +99,7 @@ Regular tests exercise the HTTP layer, real Argon2id/JWT libraries, pure scoring
 
 ## Custom fixture simulations
 
-In **Admin dashboard ? Fixtures**, prepare squads only when players are missing. A ready fixture offers **Start simulation** when the pitch is free, or **Queue next** while another fixture is live. Next-up requests persist in order, take priority over random rotation and start automatically after the current match, even with rotation off. A paused current match must be resumed before the queue can advance. **Cancel queue** removes the priority request; automatic rotation can still select that upcoming fixture later.
+In **Admin dashboard / Fixtures**, prepare squads only when players are missing. A ready fixture offers **Start simulation** when the pitch is free, or **Queue next** while another fixture is live. Next-up requests persist in order, take priority over random rotation and start automatically after the current match, even with rotation off. A paused current match must be resumed before the queue can advance. **Cancel queue** removes the priority request; automatic rotation can still select that upcoming fixture later.
 
 Once play starts, fans see the match and score in Match Centre. Pause/resume preserves committed deliveries and the saved simulation state.
 

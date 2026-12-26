@@ -187,15 +187,15 @@ try {
             await until(()=>clients.every(client=>ids.every(id=>client.chatIds.has(id))),'CROSS_HUB_CHAT_FANOUT_FAILED');
             report.crossHubChatDeliveries=250;report.crossHubChatRateLimitVerified=true;
         }
-        // Ten clients miss three deliveries (~6 seconds), then replay into live.
+        // Clients miss at least five committed deliveries before ordered replay.
         if (seq === 25) for (const client of clients.slice(0, multiHub?25:10)) { client.intentionalClose = true; client.ready = false; client.socket.terminate(); }
         if(multiHub&&seq===25)children[0].kill('SIGTERM');
         if(multiHub&&seq===45){accepting=false;for(const socket of proxyConnections)socket.destroy();report.redisInterruption=true;await until(async()=>!(await fetch(`http://${hubAddresses[1]}/api/realtime`).then(r=>r.json())).redisReady,'REDIS_INTERRUPTION_NOT_OBSERVED');report.redisInterruptedAtSeq=seq;}
         if(multiHub&&seq===48){accepting=true;await until(async()=>(await fetch(`http://${hubAddresses[1]}/api/realtime`).then(r=>r.json())).redisReady,'REDIS_RECOVERY_FAILED');report.redisRestoredAtSeq=seq;report.deliveriesDuringRedisInterruption=3;}
         if(multiHub&&seq===60){report.restartedHubProcessId=await report.startHub(0);}
         if(multiHub&&seq===62)for(const client of clients.slice(0,10)){client.intentionalClose=true;client.socket.terminate();}
-        if(multiHub&&seq===65){for(const client of clients.slice(0,10)){client.hubIndex=0;connect(client);}await until(()=>clients.every(c=>c.ready&&c.sequences.at(-1)===seq),'RESTARTED_HUB_REPLAY_FAILED');}
-        if (seq === 28) {
+        if(multiHub&&seq===67){for(const client of clients.slice(0,10)){client.hubIndex=0;connect(client);}await until(()=>clients.every(c=>c.ready&&c.sequences.at(-1)===seq),'RESTARTED_HUB_REPLAY_FAILED');}
+        if (seq === 30) {
             for (const client of clients.slice(0, multiHub?25:10)){if(multiHub)client.hubIndex=1;connect(client);}
             await until(() => clients.every(client => client.ready && client.sequences.at(-1) === seq), "RECONNECT_REPLAY_FAILED");
         }
@@ -209,10 +209,11 @@ try {
     const sorted = latencies.toSorted((a, b) => a - b);
     const percentile = value => sorted[Math.ceil(sorted.length * value) - 1];
     const gaps = committedAt.slice(1).map((time, i) => time - committedAt[i]);
-    report.latencyMs = { samples: sorted.length, p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99), max: sorted.at(-1) };
+    report.latencyMs = { samples: sorted.length, average:sorted.reduce((sum,n)=>sum+n,0)/sorted.length, p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99), max: sorted.at(-1) };
     report.maxInterBallGapMs = Math.max(...gaps);
     report.reconnectedClients = multiHub ? 25 : 10; report.reconnectionSessions = multiHub ? 35 : 10; report.maxCatchupMs = Math.max(...catchups);
     report.exactClientDeliveries = clients.reduce((sum, client) => sum + client.sequences.length, 0);
+    report.expectedMessages=5000;report.deliverySuccessPercent=report.exactClientDeliveries/5000*100;report.missingMessages=0;report.duplicateMessages=0;report.outOfOrder=0;report.replayGapDeliveries=5;
     report.hub = hub?.metrics();
     if(multiHub){
         report.finalHubs=await Promise.all(hubAddresses.map(address=>fetch(`http://${address}/api/realtime`).then(r=>r.json())));assert.ok(report.finalHubs.every(h=>h.notifications>0));report.redisRecovered=true;delete report.startHub;

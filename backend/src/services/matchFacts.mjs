@@ -19,6 +19,17 @@ export async function matchFacts(db, id, intent) {
             if(intent==='run_rate')text=`${scope}: run rate ${(balls?runs*6/balls:0).toFixed(2)}.`;
             if(intent==='wickets')text=`${scope}: ${wickets} wickets lost.`;
             if(intent==='over')text=`${scope}: ${overs} legal overs completed.`;
+            if(intent==='legal_balls')text=`${scope}: ${balls} legal deliveries bowled.`;
+            if(intent==='previous_delivery'){
+                const last=(await client.query('SELECT seq,payload FROM balls WHERE innings_id=$1 ORDER BY seq DESC LIMIT 1',[innings.id])).rows[0];
+                if(last){const b=last.payload;text=`${scope}: previous delivery #${last.seq}, ${b.striker} facing ${b.bowler}: ${b.outcome}; ${b.runs} runs${b.wicket?' and a wicket':''}.`;}
+            }
+            if(intent==='most_sixes'){
+                const leaders=(await client.query(`SELECT p.name,s.sixes FROM scorecards s JOIN players p ON p.id=s.player_id
+                    WHERE s.innings_id=$1 AND p.team_id=$2 ORDER BY s.sixes DESC,p.id`,[innings.id,innings.batting_team_id])).rows;
+                const best=Number(leaders[0]?.sixes||0);
+                text=best?`${scope}: ${leaders.filter(p=>Number(p.sixes)===best).map(p=>p.name).join(', ')} ${leaders.filter(p=>Number(p.sixes)===best).length>1?'have':'has'} the most sixes with ${best} ${best===1?'six':'sixes'}.`:`${scope}: no sixes have been hit yet.`;
+            }
             if(intent==='top_scorer'){
                 const leaders=(await client.query(`SELECT p.name,s.runs_scored FROM scorecards s JOIN players p ON p.id=s.player_id
                     WHERE s.innings_id=$1 AND p.team_id=$2 AND (s.balls_faced>0 OR s.runs_scored>0)

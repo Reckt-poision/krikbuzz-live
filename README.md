@@ -4,7 +4,7 @@ Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQ
 
 Production builds include offline public scorecards and recent deliveries. Serve `frontend/dist` through the backend using `FRONTEND_DIST`; Vite development intentionally does not register a service worker. Supported browsers offer installation. Cached scores are clearly labelled and network actions wait for synchronization. See [offline acceptance and limitations](docs/final-offline-checkpoint.md).
 
-Voice Ask requests microphone access after **Start microphone**. Stop or cancel, review and correct the transcript, choose **Use transcript**, then explicitly submit the question. Browsers may send audio to their recognition provider; this app does not record audio. Unsupported browsers retain text input. Real microphone/device acceptance remains pending; see [browser recognition documentation](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition).
+Voice Ask requests microphone access after **Record question**. Choose **Stop recording**, then **Transcribe recording** to explicitly send the bounded audio clip to Gemini. Review and correct the text, choose **Use transcript**, then submit the question. Audio remains in memory and is not saved by this app. Unsupported or permission-denied browsers retain text input. Physical microphone and phone acceptance remain separate device checks.
 
 The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. Phase 7 responsive UI and browser acceptance also pass locally. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
 
@@ -40,7 +40,7 @@ npm run dev:ai
 
 Open http://localhost:5173. The API defaults to port 5000. Vite proxies `/api` and `/ws` to that port. For another backend port, set `API_PROXY_TARGET` in `frontend/.env.local`; see `frontend/.env.example`. `VITE_*` values are public browser configuration, so never put secrets in them.
 
-For native event transport, run Redis separately and set `REDIS_URL` in `backend/.env` (default `redis://127.0.0.1:6379/0`). Compose supplies Redis and the publisher automatically. The API reconciles committed balls from PostgreSQL every 500 ms even if Redis or the publisher is unavailable; unpublished outbox rows remain pending for retry.
+For native event transport, run Redis separately and set `REDIS_URL` in `backend/.env` (default `redis://127.0.0.1:6379/0`). Compose supplies Redis and the publisher automatically. The API reconciles committed balls from PostgreSQL every 100 ms even if Redis or the publisher is unavailable; unpublished outbox rows remain pending for retry.
 
 Health: `GET http://localhost:5000/api/health` returns HTTP 200 and exactly `{"status":"ok"}`. This is application liveness, not database readiness.
 

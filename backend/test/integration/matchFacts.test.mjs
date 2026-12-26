@@ -38,6 +38,8 @@ test('stored innings facts distinguish legal overs, extras, tied boundaries and 
         score:'Current innings 2: 15/1 after 1.0 overs.',
         target:'Current innings 2: target 40; 25 runs required from 24 legal balls.',
         balls_remaining:'Current innings 2: 24 legal balls remain available in the innings.',
+        legal_balls:'Current innings 2: 6 legal deliveries bowled.',
+        most_sixes:'Current innings 2: Facts C has the most sixes with 1 six.',
         boundaries:'Current innings 2: 1 four and 1 six. Most boundaries: Facts A (1), Facts C (1).',
         bowling_leader:'Current innings 2: most credited bowler wickets, Facts Bowler with 1.',
         partnership:'Current innings 2: current partnership, Facts A and Facts C, 8 runs from 3 legal balls since the last wicket.',

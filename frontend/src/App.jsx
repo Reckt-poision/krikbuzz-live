@@ -204,7 +204,7 @@ function App() {
           <div className="stat-card">
             <div className="stat-icon"><Radio /></div>
             <div>
-              <h3>Live Matches</h3>
+              <h2>Live Matches</h2>
               <p>{matches.filter(m => m.status === "live").length.toString().padStart(2, "0")}</p>
             </div>
           </div>
@@ -212,7 +212,7 @@ function App() {
           <div className="stat-card">
             <div className="stat-icon"><CalendarDays /></div>
             <div>
-              <h3>Upcoming</h3>
+              <h2>Upcoming</h2>
               <p>{matches.filter(m => m.status === "scheduled").length.toString().padStart(2, "0")}</p>
             </div>
           </div>
@@ -220,7 +220,7 @@ function App() {
           <div className="stat-card">
             <div className="stat-icon"><Trophy /></div>
             <div>
-              <h3>Completed</h3>
+              <h2>Completed</h2>
               <p>{matches.filter(m => m.status === "completed").length.toString().padStart(2, "0")}</p>
             </div>
           </div>

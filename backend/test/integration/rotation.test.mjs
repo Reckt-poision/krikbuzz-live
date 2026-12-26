@@ -53,10 +53,10 @@ test('rotation starts queued then random fixtures exactly once, respects pause/d
     assert.ok(!listed.some(m=>m.id===current.id),'Older automatic results leave the public list');
     assert.equal((await db.query('SELECT status FROM matches WHERE id=$1',[current.id])).rows[0].status,'completed','Archived results are preserved');
     await db.query('UPDATE match_rotation SET enabled=TRUE WHERE id=1');
-    assert.ok(!(await listedMatches(db)).some(m=>m.public_id==='demo'),'Rotation hides the fixed demo');
+    assert.ok((await listedMatches(db)).some(m=>m.public_id==='demo'),'The evaluator can discover the canonical demo while the dashboard follows rotation');
     worker=spawn(process.execPath,[fileURLToPath(new URL('../../src/workers/simulator.mjs',import.meta.url))],{windowsHide:true,stdio:'ignore',env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,SIMULATOR_INTERVAL_MS:'1000'}});
     let advanced=false;const deadline=Date.now()+10000;
     while(Date.now()<deadline){const row=(await db.query('SELECT r.started_matches,m.id,m.last_seq FROM match_rotation r JOIN matches m ON m.id=r.current_match_id')).rows[0];if(row.started_matches===3&&row.id!==current.id&&Number(row.last_seq)>=2){advanced=true;break;}await delay(100);}
     assert.equal(advanced,true,'An independent restarted worker must start and score the next random fixture without viewers');
-    assert.equal(Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[demo.id])).rows[0].last_seq),0,'Fixed demo is paused while rotation is enabled');
+    assert.ok(Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[demo.id])).rows[0].last_seq)>=2,'The canonical demo continues independently while the random fixture advances');
 });

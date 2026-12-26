@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-26T20:46:03.317Z",
+  "results": [
+    {
+      "width": 375,
+      "httpStatus": 200,
+      "title": "Krikbuzz Live",
+      "hasHeading": true,
+      "overflow": false,
+      "pageErrors": []
+    },
+    {
+      "width": 1440,
+      "httpStatus": 200,
+      "title": "Krikbuzz Live",
+      "hasHeading": true,
+      "overflow": false,
+      "pageErrors": []
+    }
+  ]
+}

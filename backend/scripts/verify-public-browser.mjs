@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync,existsSync} from 'node:fs';
 import {randomBytes} from 'node:crypto';
 import {chromium,expect} from '@playwright/test';
-const origin='https://krikbuzz-live-plum.vercel.app',path=new URL('../../.vercel/public-test-fans.json',import.meta.url);
+const origin='https://krikbuzz-live-arena.vercel.app',path=new URL('../../.vercel/public-test-fans.json',import.meta.url);
 const browser=await chromium.launch();const contexts=[];const report={origin,mode:'public real-browser fan/admin acceptance',status:'RUNNING',errors:[]};
 const api=async(path,body,token)=>fetch(origin+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:`Bearer ${token}`}:{})},...(body?{body:JSON.stringify(body)}:{})});
 try{

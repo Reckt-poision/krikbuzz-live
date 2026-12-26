@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {setTimeout as delay} from 'node:timers/promises';
 import {chromium,expect} from '@playwright/test';
 
-const origin='https://krikbuzz-live-plum.vercel.app';
+const origin='https://krikbuzz-live-arena.vercel.app';
 const report={status:'RUNNING',origin,commit:'a074de7',startedAt:new Date().toISOString()};
 let browser;
 function checkpoint(stage){report.stage=stage;writeFileSync(new URL('../../docs/final-public-single-match-report.json',import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({stage,firstMatchId:report.firstMatchId,nextMatchId:report.nextMatchId}));}

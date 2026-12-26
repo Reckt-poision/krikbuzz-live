@@ -39,3 +39,10 @@ The existing deployment is concrete and reviewable: three 1 GiB workers, the con
 If the owner approves paid hosting, configure a project-scoped Vercel budget with automatic production pausing, rather than relying on notification-only defaults. Vercel's budget excludes base seats and Marketplace integrations, and enforcement is delayed by several minutes; it cannot guarantee an exact combined invoice ceiling. Neon requires its own enforced spending/consumption limit. Confirm that the Vercel-managed Neon resource supports those controls before selecting its paid plan. Do not affect unrelated projects or enable a paid plan while those approval conditions are unresolved.
 
 Official references checked 25 December IST: [Vercel Spend Management](https://vercel.com/docs/spend-management), [Neon spending limits](https://neon.com/docs/introduction/spending-limits). A US$100 combined proposal remains conditional and unapproved; no billing or spending-limit changes have been made. Gemini quota/billing is a separate owner action and is not accessible through the connected Vercel/Neon/GitHub accounts.
+
+
+## Replacement Vercel account
+
+The owner requested a separate-account deployment named `krikbuzz-live-arena` under the `hacthon1` scope. The current URL is https://krikbuzz-live-arena.vercel.app. Existing Neon data, signing identity, Redis configuration and private provider settings were preserved; no native database settings changed. HTTP health, the public page, administrator login/dashboard and three standard stored-data questions returned HTTP 200. Gemini still returned AI_HTTP_429. See docs/maintenance/new-account-http-verification.json and docs/qa/migration/public.json for actual verification; this does not overwrite earlier audit findings.
+
+The new account needs a GitHub Login Connection before Vercel can link the repository for automatic deployments. Direct CLI deployment succeeded independently. Removing the old Vercel project requires authentication to its old account; database resources/integrations must be preserved.

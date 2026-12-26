@@ -11,3 +11,10 @@ Both configured Gemini models exhausted their free-tier daily allowance during v
 Validation: 67 unit tests, six integration tests, three browser tests, syntax, lint and production build passed. Two real Gemini integration tests failed on the confirmed quota; those failures were not skipped, relabeled or replaced with mock passes. PostgreSQL integration fixtures used isolated schemas. Public diagnostics performed no application record writes. The ignored backend/.env is untracked and the configured-secret scan found no tracked matches.
 
 This is targeted maintenance verification. The earlier full QA report's separate WebSocket continuity and recap release gates have not been rerun or declared fixed.
+
+
+## Separate-account deployment
+
+The owner-selected replacement is https://krikbuzz-live-arena.vercel.app in the hacthon account. Existing Neon data and signing identity were preserved. The homepage, health API, administrator login/dashboard and standard stored questions passed. The new 50-client passive public monitor passed over 120 seconds: all 2,900 expected updates, no missing/duplicate/out-of-order deliveries, no unexpected disconnects, three reconnect rounds and maximum conservative latency 832 ms. This is new evidence for the replacement host; the historical failed result remains unchanged in docs/qa/final/public.json. Full migration results are in new-account-migration.json.
+
+Gemini daily quota remains blocked. Automatic GitHub linking needs a GitHub Login Connection on the new Vercel account; direct CLI deployment works. Old project deletion requires old-account authentication, and Neon resources/integrations must remain intact.

@@ -1,6 +1,6 @@
 # Vercel deployment preparation
 
-Vercel is the user-selected host as of 24 December 2026, replacing Railway. The user chose an existing hosted PostgreSQL database and selected Neon as its provider. The public deployment is live at https://krikbuzz-live-plum.vercel.app with a dedicated Neon database. The native PostgreSQL connection is still local and has not been replaced. See deployment.md and final-audit.md for current evidence and remaining gates.
+Vercel is the user-selected host as of 24 December 2026, replacing Railway. The user chose an existing hosted PostgreSQL database and selected Neon as its provider. The current public deployment is https://krikbuzz-live-arena.vercel.app under the owner-selected hacthon account. It reuses the existing dedicated Neon database; the former deployment was https://krikbuzz-live-plum.vercel.app. The native PostgreSQL connection is still local and has not been replaced. See deployment.md and final-audit.md for current evidence and remaining gates.
 
 ## Runtime layout
 
@@ -14,7 +14,7 @@ Dockerfile.vercel uses a small role launcher. Every role can serialize migration
 
 ## Account and database prerequisites
 
-1. Connect the intended Vercel account, then create/link the `krikbuzz-live` project to this repository at its root. No Vercel project exists from this work yet. The earlier Railway plan is superseded.
+1. Connect the intended Vercel account, then link the `krikbuzz-live-arena` project in the `hacthon1` scope to this repository at its root. The earlier Railway plan is superseded. Direct CLI deployment is available; automatic GitHub linking requires a GitHub login connection on this Vercel account.
 2. Connect the existing Neon project/branch through the [Neon integration](https://neon.com/docs/guides/vercel-managed-integration), selecting the production environment and unprefixed variable names. The backend accepts `DATABASE_URL_UNPOOLED` (or legacy `POSTGRES_URL_NON_POOLING`) and requires verified TLS. A pooled-only URL is rejected because transaction-mode poolers cannot preserve the simulator's session advisory lock. Explicit `DB_HOST`/`DB_PORT`/`DB_NAME`/`DB_USER`/`DB_PASSWORD` settings remain supported and take precedence; `DB_SSL=true` enables certificate verification for that mode. Do not copy localhost settings into Vercel or overwrite the native ignored backend/.env database connection.
 3. Set `PORT=5000` in Vercel so routing matches the container, `SIMULATOR_INTERVAL_MS=2000`, a new strong production `JWT_SECRET`, the existing issuer/session settings, and `ALLOWED_ORIGINS` with the exact production HTTPS origin. Verify the platform-provided client-IP/proxy configuration before accepting auth/rate-limit results. No wildcard origin or TLS-verification bypass is part of this setup.
 
@@ -28,7 +28,7 @@ After signing into Vercel CLI and linking the correct project, run:
 node backend/scripts/vercel-sync-private.mjs
 ```
 
-The helper checks the linked project name, reads only ignored backend/.env, and uploads the private payload plus `REDIS_URL` using CLI stdin and `--sensitive`. It captures CLI output and reports only redacted status. No value is put in command arguments. It refuses an unlinked/different project and requires a TLS Redis URL. It does not upload/change database or JWT credentials. Account/plan checks and the actual hosted database connection are still required before launch.
+The helper checks the linked project name, reads only ignored backend/.env, and uploads the private payload plus `REDIS_URL` using CLI stdin and `--sensitive`. It captures CLI output and reports only redacted status. No value is put in command arguments. It refuses an unlinked/unrecognized project (the original and replacement project names are allowlisted) and requires a TLS Redis URL. It does not upload/change database or JWT credentials. Account/plan checks and the actual hosted database connection are still required before launch.
 
 Absent or invalid provider configuration never becomes fake AI success. Ball commits and persisted jobs remain independent; fallback is visibly marked, and provider failures remain retryable. Validate actual provider coverage/quota after deployment.
 

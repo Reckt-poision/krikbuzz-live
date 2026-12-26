@@ -7,7 +7,7 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 let stage='verify-project';
 try{
     const linked=JSON.parse(readFileSync(new URL('../../.vercel/project.json',import.meta.url),'utf8'));
-    if(linked.projectName!=='krikbuzz-live'||!linked.projectId||!linked.orgId)throw new Error();
+    if(!['krikbuzz-live','krikbuzz-live-arena'].includes(linked.projectName)||!linked.projectId||!linked.orgId)throw new Error();
     stage='read-ignored-config';
     const values=parse(readFileSync(new URL('../.env',import.meta.url)));
     if(values.AI_KEY_ROTATION_CONFIRMED!=='true'||!values.LLM_API_KEY||!values.LLM_MODEL||!values.REDIS_URL)throw new Error();

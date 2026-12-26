@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
 import {chromium,expect} from '@playwright/test';
 
-const origin='https://krikbuzz-live-plum.vercel.app';
+const origin='https://krikbuzz-live-arena.vercel.app';
 const report={status:'RUNNING',deployedCommit:'46e0d46',origin,startedAt:new Date().toISOString(),enabledByOwnerRequest:true};
 let token,browser;
 function checkpoint(stage){report.stage=stage;writeFileSync(new URL('../../docs/final-public-rotation-report.json',import.meta.url),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({stage,firstMatchId:report.firstMatchId,nextMatchId:report.nextMatchId}));}

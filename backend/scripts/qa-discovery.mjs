@@ -12,7 +12,7 @@ const config=parse(readFileSync(new URL('../.env',import.meta.url))),tracked=git
 const secretValues=Object.entries(config).filter(([k,v])=>/API_KEY|JWT_SECRET|PASSWORD|REDIS.*URL/.test(k)&&v.length>=12);
 const report={phase,startedAt:new Date().toISOString(),branch:git(['branch','--show-current']),commit:git(['rev-parse','HEAD']),origin:git(['remote','get-url','origin']).replace(/\/\/[^/]*@/,'//[REDACTED]@'),node:process.version,
  architecture:{frontend:'React/Vite',api:'Express ESM',database:'PostgreSQL (native local, Neon deployed)',realtime:'ws with durable ordered SQL replay and Redis wakeups',workers:['simulator','outbox publisher','AI and push'],deployment:'Vercel container web service plus persistent daemons'},
- localUrls:['http://localhost:5173','http://localhost:5000/api/health'],publicUrl:'https://krikbuzz-live-plum.vercel.app',
+ localUrls:['http://localhost:5173','http://localhost:5000/api/health'],publicUrl:'https://krikbuzz-live-arena.vercel.app',
  configurationPresence:Object.fromEntries(['REDIS_TEST_URL','LLM_API_KEY','LLM_MODEL','LLM_INTERACTIVE_MODEL','AI_KEY_ROTATION_CONFIRMED'].map(k=>[k,Boolean(config[k])])),
  envTracked:tracked.includes('backend/.env'),envIgnored:git(['check-ignore','backend/.env'])==='backend/.env',trackedSecretMatches:[],databases:[]};
 for(const file of tracked){if(!existsSync(new URL(file,root)))continue;const content=readFileSync(new URL(file,root));for(const [key,value]of secretValues)if(content.includes(Buffer.from(value)))report.trackedSecretMatches.push({file,key});}

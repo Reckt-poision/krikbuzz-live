@@ -1,6 +1,6 @@
 import {chromium,expect} from '@playwright/test';
 import {writeFileSync} from 'node:fs';
-const origin='https://krikbuzz-live-plum.vercel.app',browser=await chromium.launch(),context=await browser.newContext({viewport:{width:375,height:812}});
+const origin='https://krikbuzz-live-arena.vercel.app',browser=await chromium.launch(),context=await browser.newContext({viewport:{width:375,height:812}});
 const report={origin,mode:'public deployed production PWA in Chromium',status:'RUNNING'};
 try{
  const page=await context.newPage();await context.addInitScript(()=>{window.publicAccepted=[];window.addEventListener('match-ball',e=>window.publicAccepted.push(e.detail.seq));});

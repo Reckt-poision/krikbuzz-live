@@ -1,5 +1,7 @@
 # Krikbuzz Live QA audit
 
+**Later hosting migration:** the replacement https://krikbuzz-live-arena.vercel.app passed the same 50-client/120-second public WebSocket gate (2,900/2,900 updates; maximum conservative latency 832 ms; three reconnect rounds). Gemini remains blocked on its daily quota. See [migration results](docs/maintenance/new-account-migration.json). The full audit below is historical and has not been regenerated or relabeled by these targeted checks.
+
 Generated 2026-12-26T12:48:17.292Z; code revision 0ea0c4d6b38d479e7843f7313b878386e0583c35. Baseline was recorded and committed before application fixes. **Deployment ready: NO.** Mandatory **90/100**, bonus **28/30 estimated**, overall **118/130 estimated**. This is an evidence-based engineering assessment, not an official evaluator award.
 
 ## Release blockers

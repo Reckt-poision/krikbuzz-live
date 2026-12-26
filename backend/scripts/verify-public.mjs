@@ -1,7 +1,7 @@
 import WebSocket from 'ws';
 import {writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
-const origin='https://krikbuzz-live-plum.vercel.app';
+const origin='https://krikbuzz-live-arena.vercel.app';
 const transportOnly=process.argv.includes('--transport-only');
 const numberOfBalls=Number(process.argv.find(arg=>arg.startsWith('--balls='))?.slice(8)||100);
 if(!Number.isInteger(numberOfBalls)||numberOfBalls<5||numberOfBalls>100)throw new Error('Invalid diagnostic ball count');

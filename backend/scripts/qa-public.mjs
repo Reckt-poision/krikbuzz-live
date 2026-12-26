@@ -1,7 +1,8 @@
 import WebSocket from 'ws';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
-const phase=process.argv.includes('--baseline')?'baseline':'final',origin='https://krikbuzz-live-plum.vercel.app',wakeControl=process.argv.includes('--http-wake-control');
+const phase=process.argv.includes('--baseline')?'baseline':process.argv.includes('--migration')?'migration':'final',origin=process.argv.find(value=>value.startsWith('--origin='))?.slice('--origin='.length)||'https://krikbuzz-live-arena.vercel.app',wakeControl=process.argv.includes('--http-wake-control');
+const parsedOrigin=new URL(origin);if(parsedOrigin.protocol!=='https:'||parsedOrigin.origin!==origin||parsedOrigin.username||parsedOrigin.password)throw new Error('HTTPS_ORIGIN_REQUIRED');
 const report={phase,environment:'production read-only HTTPS/WSS',origin,clients:50,status:'RUNNING',profile:wakeControl?'external HTTP wake diagnostic control':'passive evaluator sockets; no application heartbeat or external wake',startedAt:new Date().toISOString()},peers=[];
 const get=async path=>{const r=await fetch(origin+'/api/'+path,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error(`HTTP_${r.status}`);return r.json();};
 let failure,wakeTimer,wakePending=false;

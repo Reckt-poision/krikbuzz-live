@@ -1,6 +1,6 @@
 # Two-to-three minute demo script
 
-The public deployment is https://krikbuzz-live-plum.vercel.app; local rehearsal remains http://localhost:5173. Public AI quota and acceptance/device gates are still open. Do not describe local tests or mocked browser permissions as public/device proof.
+The public deployment is https://krikbuzz-live-arena.vercel.app; local rehearsal remains http://localhost:5173. Public AI quota and acceptance/device gates are still open. Do not describe local tests or mocked browser permissions as public/device proof.
 
 | Time | Demonstration |
 |---|---|

@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {chromium,expect} from '@playwright/test';
 
-const origin='https://krikbuzz-live-plum.vercel.app';
+const origin='https://krikbuzz-live-arena.vercel.app';
 const report={origin,status:'RUNNING',deployedCommit:'c5b8cc0',mode:'real public administrator browser and committed delivery',credentialsRedacted:true};
 const browser=await chromium.launch();
 const context=await browser.newContext({viewport:{width:1440,height:1000}});

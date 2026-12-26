@@ -1,6 +1,6 @@
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {setTimeout as delay} from 'node:timers/promises';
-const origin='https://krikbuzz-live-plum.vercel.app',report={environment:'production read-only public API',origin,cases:[],startedAt:new Date().toISOString()};
+const origin='https://krikbuzz-live-arena.vercel.app',report={environment:'production read-only public API',origin,cases:[],startedAt:new Date().toISOString()};
 const get=async path=>{let failure;for(let attempt=0;attempt<3;attempt++){try{const r=await fetch(origin+'/api/'+path,{signal:AbortSignal.timeout(10000)});if(!r.ok)throw new Error(`HTTP_${r.status}`);return await r.json();}catch(e){failure=e;report.readRetries=(report.readRetries||0)+1;if(attempt<2)await delay(500);}}throw failure;};
 try{
  const start=(await get('matches/demo')).match.last_seq,deadline=Date.now()+150000;report.startSeq=start;

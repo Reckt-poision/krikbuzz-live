@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {chromium,expect} from '@playwright/test';
 
-const origin='https://krikbuzz-live-plum.vercel.app';
+const origin='https://krikbuzz-live-arena.vercel.app';
 const report={origin,status:'RUNNING',mode:'real Gemini moderation and two public fan browsers',startedAt:new Date().toISOString()};
 let browser;const contexts=[];
 try{

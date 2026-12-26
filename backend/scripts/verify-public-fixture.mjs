@@ -7,7 +7,7 @@ import pg from 'pg';
 import {chromium,expect} from '@playwright/test';
 import {databaseOptions} from '../src/config/databaseOptions.mjs';
 
-const origin='https://krikbuzz-live-plum.vercel.app',tag=`Q${randomBytes(3).toString('hex')}`;
+const origin='https://krikbuzz-live-arena.vercel.app',tag=`Q${randomBytes(3).toString('hex')}`;
 const report={origin,status:'RUNNING',mode:'real public fixture lifecycle; test records preserved',tag};
 const browser=await chromium.launch(),context=await browser.newContext(),fans=await browser.newContext();
 let token,matchId,teamIds=[];

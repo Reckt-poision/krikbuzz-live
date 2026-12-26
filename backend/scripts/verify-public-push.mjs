@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import pg from 'pg';
 import {parse} from 'dotenv';
 import {databaseOptions} from '../src/config/databaseOptions.mjs';
-const origin='https://krikbuzz-live-plum.vercel.app',fan=JSON.parse(readFileSync(new URL('../../.vercel/public-test-fans.json',import.meta.url)))[0];
+const origin='https://krikbuzz-live-arena.vercel.app',fan=JSON.parse(readFileSync(new URL('../../.vercel/public-test-fans.json',import.meta.url)))[0];
 const report={origin,mode:'actual persistent Chrome PushManager/provider attempt; not phone acceptance',status:'RUNNING'},context=await chromium.launchPersistentContext(fileURLToPath(new URL('../../.vercel/push-browser-profile',import.meta.url)),{channel:'chrome',headless:true,permissions:['notifications'],ignoreDefaultArgs:['--disable-background-networking']});let device,token,worker,db;
 try{
  const page=await context.newPage();await page.goto(origin);await page.waitForFunction(()=>navigator.serviceWorker.controller);

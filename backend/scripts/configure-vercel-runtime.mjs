@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url));let stage='verify-project';
 try{
     const linked=JSON.parse(readFileSync(new URL('../../.vercel/project.json',import.meta.url),'utf8'));
-    if(linked.projectName!=='krikbuzz-live'||!linked.projectId||!linked.orgId)throw new Error();
+    if(!['krikbuzz-live','krikbuzz-live-arena'].includes(linked.projectName)||!linked.projectId||!linked.orgId)throw new Error();
     const path=new URL('../../.vercel/runtime-secrets.json',import.meta.url);
     // Keep the same signing secret on repeat runs; never rotate a live token
     // secret implicitly. This ignored file belongs only to this linked project.
@@ -19,7 +19,9 @@ try{
     const saved=existsSync(path)?JSON.parse(readFileSync(path,'utf8')):{projectId:linked.projectId,jwtSecret:randomBytes(48).toString('base64url')};
     if(saved.projectId!==linked.projectId||!/^[A-Za-z0-9_-]{64}$/.test(saved.jwtSecret))throw new Error();
     writeFileSync(path,JSON.stringify(saved),{mode:0o600});chmodSync(path,0o600);
-    const settings={JWT_SECRET:saved.jwtSecret,JWT_ISSUER:'krikbuzz-live',JWT_TTL_MINUTES:'60',ALLOWED_ORIGINS:'https://krikbuzz-live-plum.vercel.app',SIMULATOR_INTERVAL_MS:'2000',REDIS_KEY_PREFIX:'krikbuzz-live:production:match:'};
+    const publicOrigin=saved.publicOrigin||(linked.projectName==='krikbuzz-live-arena'?'https://krikbuzz-live-arena.vercel.app':'https://krikbuzz-live-plum.vercel.app');
+    const origin=new URL(publicOrigin);if(origin.protocol!=='https:'||origin.origin!==publicOrigin||origin.username||origin.password)throw new Error();
+    const settings={JWT_SECRET:saved.jwtSecret,JWT_ISSUER:'krikbuzz-live',JWT_TTL_MINUTES:'60',ALLOWED_ORIGINS:publicOrigin,SIMULATOR_INTERVAL_MS:'2000',REDIS_KEY_PREFIX:'krikbuzz-live:production:match:'};
     for(const [name,value] of Object.entries(settings)){
         stage=`upload-${name}`;
         const command=`npm exec --offline --package=vercel -- vercel env add ${name} --environment production --sensitive --force --yes`;

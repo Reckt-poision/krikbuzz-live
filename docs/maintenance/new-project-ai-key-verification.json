@@ -1,0 +1,36 @@
+{
+  "at": "2026-12-26T21:27:49.205Z",
+  "status": "REPLACEMENT_DEPLOYED",
+  "configurationSource": "ignored backend/.env",
+  "valuesRedacted": true,
+  "project": "krikbuzz-live-arena",
+  "deploymentId": "dpl_26mwvQWmuLvXRwQredC8FMqVPkAS",
+  "url": "https://krikbuzz-live-arena.vercel.app",
+  "settingsPreserved": true,
+  "privateConfigSynced": true,
+  "siteHealth": 200,
+  "verification": {
+    "directModelChecks": {
+      "interactive": "PASS",
+      "background": "PASS",
+      "requests": 2
+    },
+    "realProviderTests": {
+      "passed": 2,
+      "failed": 0,
+      "groundedFreeformQuestions": 9,
+      "questionRequests": 9,
+      "validatedCommentaryLines": 30,
+      "commentaryRequests": 2
+    },
+    "totalRequestsFromTheseChecks": 13,
+    "productionProviderProbe": "NOT_RUN_TO_CONSERVE_QUOTA",
+    "fullChatRecapVoiceSuites": "NOT_RUN_TO_CONSERVE_QUOTA"
+  },
+  "usageConstraint": "Owner asked to preserve capacity for the hackathon. Extended tests finished before the stop reached them; no further provider checks were run.",
+  "backgroundAi": {
+    "state": "RUNNING",
+    "ownerPreference": "PENDING"
+  },
+  "credentialHistoryRemediation": "Separate admin-password/history blocker unchanged."
+}

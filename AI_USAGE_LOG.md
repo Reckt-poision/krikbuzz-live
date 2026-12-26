@@ -28,9 +28,10 @@ These are existing application function identifiers, not a claim that the hackat
 | [Earlier AI evaluation](AI_EVALUATION_REPORT.md), [key recheck](docs/qa/key-recheck.json) | Historical real-provider grounded answers, commentary and recap checks. These are dated evidence, not proof of current provider capacity. |
 | [Provider quota recheck](docs/maintenance/ai-provider-recheck.json) | Both configured models returned HTTP 429 with the 500-per-day free-tier request quota. |
 | [Restored deployment verification](docs/maintenance/fixture-controls-verification.json) | Standard stored-data questions, admin and fixture controls work independently of AI. |
-| [Latest interactive diagnostic](docs/maintenance/submission-ai-status.json) | Production moderation and freeform intent returned `AI_HTTP_429`; no quota failure was converted to a pass. |
+| [Previous interactive diagnostic](docs/maintenance/submission-ai-status.json) | Before the key replacement, production moderation and freeform intent returned `AI_HTTP_429`; that failed result is preserved. |
+| [Replacement project key verification](docs/maintenance/new-project-ai-key-verification.json) | Both models responded, nine real grounded questions and thirty validated commentary lines passed. These checks used 13 requests; additional live background usage is not included. Production was redeployed; no further live provider probe was run, at the owner's request to conserve quota. |
 
-Current status: AI-dependent chat moderation and freeform questions are blocked by provider capacity. Generated commentary, recap refinement and voice transcription require available capacity and fresh acceptance checks. No paid upgrade or quota increase was enabled. Actual token totals, total monetary cost and a complete provider request history are **not recorded**.
+Current status: a replacement key from a different project is deployed and passes the limited model, question and commentary checks above. The owner asked to reserve quota for the hackathon, so full chat, recap and voice suites were not run. Background commentary/highlight generation also consumes quota automatically. No paid upgrade was enabled. Actual token totals, total monetary cost and a complete provider request history are **not recorded**.
 
 ## Privacy and safety
 

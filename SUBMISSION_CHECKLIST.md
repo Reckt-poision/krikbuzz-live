@@ -48,6 +48,6 @@ The confirmed finding is the administrator password. One scanner finding is a fa
 2. Review a history cleanup, then approve rewriting affected remote branches. Commit hashes will change, clones must be resynchronized, and remote caches/forks may require separate cleanup. Do not delete production data or credentials for unrelated services.
 3. Publish the reviewed final implementation/docs on the default branch, avoiding the old README-only divergence.
 4. Supply the official brief unlock timestamp and exact required tool-name list, if any.
-5. Restore Gemini capacity and rerun its acceptance gates. The submission-documentation checks do not close the current moderation/freeform HTTP 429 failure.
+5. The replacement Gemini project key passes both model checks, nine grounded questions and thirty commentary lines. Full chat, recap and voice rechecks are deferred at the owner's request to conserve hackathon quota; the earlier quota failure remains historical evidence.
 
 The owner's earlier authorization excludes account security changes, so the password has not been rotated. This audit also does not authorize a destructive force-push implicitly. See the [remediation plan](docs/submission-remediation-plan.md) for the reviewable sequence.

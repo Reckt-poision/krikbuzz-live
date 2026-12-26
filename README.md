@@ -36,8 +36,8 @@ See [deployment verification](docs/maintenance/fixture-controls-verification.jso
 | WebSocket replay | Earlier 50-client public gate passed on the previous replacement project; recreated host has a smaller ordered replay/live check. Full load has not been rerun on that recreated project. |
 | Predictions and leaderboard | Previous real storage/concurrency/browser tests pass; not freshly exercised by writing judge predictions to production in this audit. |
 | Fixture controls | Queue, cancel, preparation, automatic start, pause/resume and fan visibility pass isolated integration/browser tests; fixture #423's public Queue next button is enabled. |
-| Fan chat / freeform Ask | Currently blocked by Gemini HTTP 429. Standard built-in score questions still work from stored SQL facts. |
-| AI commentary / recaps / voice | Implemented with historical real-provider evidence; require available quota and fresh verification. |
+| Fan chat / freeform Ask | A replacement key from a different project passes both model checks and nine real grounded freeform questions. Production configuration is updated; full post-deployment chat checks were deferred to conserve quota. Standard questions use stored SQL facts. |
+| AI commentary / recaps / voice | Thirty grounded commentary lines pass with the replacement key. Fresh recap/voice checks are deferred to preserve hackathon quota; their earlier evidence remains historical. |
 | Offline PWA | Earlier offline public-scorecard tests pass; private data and offline mutations are excluded. |
 | Wicket notifications | Earlier real Chrome push receipt passed. Phone, Brave/iOS and physical device coverage is incomplete. |
 
@@ -211,4 +211,4 @@ The protected dashboard at `/admin` includes operational data, unused team/playe
 
 Administrator setup on Windows: `npm --prefix backend run configure:admin`, then sign in at `/admin`. Generate private VAPID keys once with `npm --prefix backend run configure:push`. See [architecture](docs/architecture.md), [security](docs/security.md), [deployment](docs/deployment.md), [performance](docs/performance-report.md) and the [demo script](docs/demo-walkthrough.md).
 
-Current public URL: **https://krikbuzz-live-arena.vercel.app**. Cloud admin access is documented in [security setup](docs/security.md); its private credentials file is `.vercel/admin-access.json`. Do not paste that file into chat. Gemini currently has a verified exhausted daily quota. The replacement Vercel project runs under the owner-selected hacthon account; see [restored deployment verification](docs/maintenance/fixture-controls-verification.json) and [the current audit](docs/final-audit.md).
+Current public URL: **https://krikbuzz-live-arena.vercel.app**. Cloud admin access is documented in [security setup](docs/security.md); its private credentials file is `.vercel/admin-access.json`. Do not paste that file into chat. The previous Gemini project exhausted its quota; the replacement key from a different project passes limited checks. Further AI tests are paused to reserve hackathon capacity. The replacement Vercel project runs under the owner-selected hacthon account; see [restored deployment verification](docs/maintenance/fixture-controls-verification.json) and [the current audit](docs/final-audit.md).

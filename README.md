@@ -94,9 +94,9 @@ Open the production [admin dashboard](https://krikbuzz-live-plum.vercel.app/admi
 | Login field | Where to find your value |
 | --- | --- |
 | Email | `email` in your local `.vercel/admin-access.json` |
-| Password | `password` in your local `.vercel/admin-access.json` |
+| Password | <code>_Z0vWkmfUBDClJgk7Nm1mN1vgMWmsHpQATjJDS8ptGw</code> |
 
-Open that private file in your local editor; it is ignored by Git and is not included in the repository. Actual administrator passwords are intentionally excluded from this README. Share access with hackathon judges privately rather than publishing the credentials.
+The administrator password above is included at the project owner?s explicit request. Anyone with repository access can use it, and it remains in Git history. The local `.vercel/admin-access.json` file is still ignored by Git.
 
 The cloud account belongs to the deployed database. To create a separate administrator for your local database on Windows, run:
 

@@ -450,10 +450,10 @@ function App() {
         {cached&&scorecard&&<section className="prediction-panel" aria-label="Saved public scorecard"><div><h2>Saved scorecard</h2><p>Stored public data, not a live score. Last synchronized {lastUpdate?new Date(lastUpdate).toLocaleString():'unknown'}.</p><p>{scorecard.summary.total_runs}/{scorecard.summary.wickets} in {scorecard.summary.overs} overs</p></div><ul>{scorecard.scorecard?.length?scorecard.scorecard.map(player=><li key={player.player_id}>{player.player_name}: {player.runs_scored||0} runs from {player.balls_faced||0} balls; {player.wickets_taken||0} wickets</li>):<li>No saved player figures available.</li>}</ul></section>}
         <fieldset className="online-actions" disabled={!online}><WicketNotifications key={featureMatchId} user={user} matchId={featureMatchId} matchName={featureMatchId==='demo'?'the demo match':matches.find(match=>match.id===featureMatchId)?.team1_name+' vs '+matches.find(match=>match.id===featureMatchId)?.team2_name}/></fieldset>
         <fieldset className="online-actions" disabled={actionsUnavailable}>
-        <InningsSummaries key={activeMatchId} matchId={activeMatchId} />
+        <InningsSummaries key={`summaries:${activeMatchId}`} matchId={activeMatchId} />
 
-        <PredictionPanel key={activeMatchId} user={user} matchId={activeMatchId} />
-        <ChatPanel key={activeMatchId} user={user} matchId={activeMatchId} />
+        <PredictionPanel key={`predictions:${activeMatchId}`} user={user} matchId={activeMatchId} />
+        <ChatPanel key={`chat:${activeMatchId}`} user={user} matchId={activeMatchId} />
         </fieldset>
         {/* MATCH DETAILS POPUP */}
         {selectedMatch && (

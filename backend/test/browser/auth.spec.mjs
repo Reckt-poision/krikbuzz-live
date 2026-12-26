@@ -512,6 +512,10 @@ test('admin-created fixtures appear to an existing fan and support simulation co
         await expect(fan.getByRole('region',{name:'Match totals'})).toContainText('01');
         await expect(fan.getByRole('complementary',{name:'Current demo score'})).toContainText('UI Simulation One vs UI Simulation Two');
         await expect(fan.getByRole('combobox',{name:'Interactive match',exact:true})).toHaveValue(String(id));
+        await expect(fan.getByRole('heading',{name:'Predict the next over',exact:true})).toHaveCount(1);
+        await expect(fan.getByRole('region',{name:'Innings highlights',exact:true})).toHaveCount(1);
+        await expect(fan.getByRole('region',{name:'Fan chat',exact:true})).toHaveCount(1);
+        await expect(fan.getByRole('group',{name:'Predict runs bucket'}).getByRole('button')).toHaveCount(3);
         await expect(featured.locator('.score h2')).toHaveText(/\d+\/\d+/);
         await expect(featured.locator('.team-innings-score').first()).toContainText(/\d+\/\d+/);
         await featured.getByText('Batting & bowling scorecard',{exact:true}).click();

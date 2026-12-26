@@ -1,0 +1,18 @@
+{
+  "at": "2026-12-26T21:21:19.388Z",
+  "loginStatus": 200,
+  "providerStatus": 503,
+  "checks": [
+    {
+      "kind": "moderation",
+      "status": "unavailable",
+      "code": "AI_HTTP_429"
+    },
+    {
+      "kind": "intent",
+      "status": "unavailable",
+      "code": "AI_HTTP_429"
+    }
+  ],
+  "model": "gemini-3.1-flash-lite"
+}

@@ -1,0 +1,103 @@
+{
+  "at": "2026-12-26T21:18:38.902Z",
+  "origin": "https://krikbuzz-live-arena.vercel.app",
+  "applicationRecordWrites": false,
+  "note": "Rejected auth/prediction/chat/simulate probes and public reads only; operational throttle counters may update. Protected-route 401 checks alone do not prove full authenticated behavior. Prior isolated integration/browser evidence is separate.",
+  "cases": [
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "status": 200,
+      "expected": 200,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/matches",
+      "status": 200,
+      "expected": 200,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/matches/demo/balls?since=76204",
+      "status": 200,
+      "expected": 200,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/matches/demo/leaderboard",
+      "status": 200,
+      "expected": 200,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/signup",
+      "status": 422,
+      "expected": 422,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "status": 422,
+      "expected": 422,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/demo/predictions",
+      "status": 401,
+      "expected": 401,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/demo/chat",
+      "status": 401,
+      "expected": 401,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/demo/simulate",
+      "status": 401,
+      "expected": 401,
+      "shapeValid": true,
+      "pass": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/matches/demo/ask",
+      "status": 200,
+      "expected": 200,
+      "shapeValid": true,
+      "pass": true
+    }
+  ],
+  "foundationContractTests": {
+    "passed": 5,
+    "failed": 0
+  },
+  "websocketEvidence": "docs/maintenance/fixture-controls-public.json",
+  "toolNames": {
+    "status": "UNVERIFIED",
+    "reason": "No original mandatory AI tool/function-name list supplied."
+  },
+  "defaultBranch": {
+    "name": "main",
+    "containsCurrentAdminPassword": true,
+    "divergence": "1\t95"
+  },
+  "status": "PASS_WITH_SCOPE_LIMITS"
+}

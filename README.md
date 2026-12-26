@@ -8,7 +8,7 @@ Production builds include offline public scorecards and recent deliveries. Serve
 
 Voice Ask requests microphone access after **Record question**. Choose **Stop recording**, then **Transcribe recording** to explicitly send the bounded audio clip to Gemini. Review and correct the text, choose **Use transcript**, then submit the question. Audio remains in memory and is not saved by this app. Unsupported or permission-denied browsers retain text input. Physical microphone and phone acceptance remain separate device checks.
 
-The roadmap is being delivered in order on the existing stack. Authentication, the durable simulator, REST history, ordered WebSocket delivery/reconnect and fan predictions/live leaderboard are implemented. Real AI-moderated fan chat, durable AI-selected grounded per-ball commentary and stored-data Q&A are implemented and verified locally through Phase 6. Phase 7 responsive UI and browser acceptance also pass locally. Local real Upstash verification and the 50-client/100-new-ball load pass; the public deployment SLA remains an open gate.
+The project preserves its existing React/Express stack. Current feature status and limitations are listed below; historical phase reports are retained as dated evidence. Implemented functionality does not imply every live provider or device gate currently passes.
 
 ## Current hosted setup
 
@@ -19,6 +19,33 @@ The roadmap is being delivered in order on the existing stack. Authentication, t
 - **Local development:** `backend/.env` retains the separate native PostgreSQL configuration. Cloud restoration does not replace that local database.
 
 See [deployment verification](docs/maintenance/fixture-controls-verification.json) for the restored site's admin, fixture controls, schema and live-stream checks. GitHub automatic deployments require a GitHub Login Connection on the new Vercel account; the current deployment was published directly with Vercel CLI. Connection strings, API keys and signing secrets remain outside Git.
+
+## Submission documentation
+
+- [Submission checklist and blockers](SUBMISSION_CHECKLIST.md)
+- [Architecture, data model and trade-offs](ARCHITECTURE.md)
+- [AI usage log and provider status](AI_USAGE_LOG.md)
+- Environment templates: [backend](backend/.env.example), [frontend](frontend/.env.example), [Compose](.env.example). These contain placeholders, not production credentials.
+
+## Feature status
+
+| Feature | Latest evidence and current limitation |
+| --- | --- |
+| Auth and roles | Tested in unit, integration and browsers; restored public admin login passes. Server roles remain enforced. |
+| Live feed and scorecards | Stored legal-ball scoring and ordered history pass recorded tests. Fresh anonymous browsing shows an advancing demo. |
+| WebSocket replay | Earlier 50-client public gate passed on the previous replacement project; recreated host has a smaller ordered replay/live check. Full load has not been rerun on that recreated project. |
+| Predictions and leaderboard | Previous real storage/concurrency/browser tests pass; not freshly exercised by writing judge predictions to production in this audit. |
+| Fixture controls | Queue, cancel, preparation, automatic start, pause/resume and fan visibility pass isolated integration/browser tests; fixture #423's public Queue next button is enabled. |
+| Fan chat / freeform Ask | Currently blocked by Gemini HTTP 429. Standard built-in score questions still work from stored SQL facts. |
+| AI commentary / recaps / voice | Implemented with historical real-provider evidence; require available quota and fresh verification. |
+| Offline PWA | Earlier offline public-scorecard tests pass; private data and offline mutations are excluded. |
+| Wicket notifications | Earlier real Chrome push receipt passed. Phone, Brave/iOS and physical device coverage is incomplete. |
+
+## Test logins and reviewer access
+
+Live scorecards need no login. For fan features, choose **Sign in / Create an account** and register your own fan account; there is no shared production password in these instructions. Administrator access must be supplied privately. The existing private local access file is `.vercel/admin-access.json`.
+
+Automated browser tests create isolated, disposable users such as `browser0@example.test` and `browser1@example.test` inside their own PostgreSQL schema. These are test fixtures, not production judge accounts; run `npm --prefix backend run test:browser` rather than trying those identities on the live site. If the submission requires a pre-provisioned reviewer account, that access handoff is still pending. Never publish a real administrator password as a test login.
 
 ## Native development
 
@@ -110,7 +137,7 @@ Open the production [admin dashboard](https://krikbuzz-live-arena.vercel.app/adm
 | Login field | Where to find your value |
 | --- | --- |
 | Email | `email` in your local `.vercel/admin-access.json` |
-| Password | <code>_Z0vWkmfUBDClJgk7Nm1mN1vgMWmsHpQATjJDS8ptGw</code> |
+| Password | Retrieve `password` from your private local `.vercel/admin-access.json`; never commit it. |
 
 The administrator password above is included at the project owner?s explicit request. Anyone with repository access can use it, and it remains in Git history. The local `.vercel/admin-access.json` file is still ignored by Git.
 

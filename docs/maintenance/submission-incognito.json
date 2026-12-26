@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-26T21:15:40.246Z",
+  "origin": "https://krikbuzz-live-arena.vercel.app",
+  "mode": "Fresh nonpersistent Chromium context; no existing browser login, cache or cookies",
+  "status": "PASS",
+  "initialCookies": 0,
+  "homepageStatus": 200,
+  "liveDemoAdvancing": true,
+  "producerHealthy": true,
+  "publicScoreVisible": true,
+  "runtimeErrors": []
+}

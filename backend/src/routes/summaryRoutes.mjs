@@ -34,7 +34,7 @@ export function createSummaryRouter(db){
                     FROM matches m JOIN teams t1 ON t1.id=m.team1_id JOIN teams t2 ON t2.id=m.team2_id
                     WHERE m.id!=$1 AND m.status='completed' AND NOT m.is_test AND m.public_id IS DISTINCT FROM 'demo'
                       AND EXISTS(SELECT 1 FROM innings i JOIN balls b ON b.innings_id=i.id WHERE i.match_id=m.id AND i.status='completed')
-                    ORDER BY m.id DESC LIMIT 1`,[match.id])).rows[0];
+                    ORDER BY (SELECT MAX(ended_at) FROM innings WHERE match_id=m.id) DESC NULLS LAST,m.id DESC LIMIT 1`,[match.id])).rows[0];
                 if(last){target=last;rows=await read(last.id);}
             }
             const summaries=await Promise.all(rows.slice(0,10).map(async row=>({inningsId:row.inningsId,innings:row.innings,

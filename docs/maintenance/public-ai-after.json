@@ -1,0 +1,68 @@
+{
+  "at": "2026-12-26T20:13:44.718Z",
+  "base": "https://krikbuzz-live-plum.vercel.app",
+  "applicationRecordWrites": false,
+  "checks": [
+    {
+      "kind": "stored-question",
+      "question": "What is the current partnership?",
+      "status": 200,
+      "source": "stored-facts",
+      "seq": "74890",
+      "hasAnswer": true
+    },
+    {
+      "kind": "stored-question",
+      "question": "Who is the top scorer?",
+      "status": 200,
+      "source": "stored-facts",
+      "seq": "74891",
+      "hasAnswer": true
+    },
+    {
+      "kind": "stored-question",
+      "question": "What is the current score?",
+      "status": 200,
+      "source": "stored-facts",
+      "seq": "74891",
+      "hasAnswer": true
+    },
+    {
+      "kind": "production-provider",
+      "status": 503,
+      "diagnostic": {
+        "status": "unavailable",
+        "checks": [
+          {
+            "kind": "moderation",
+            "status": "unavailable",
+            "code": "AI_HTTP_429"
+          },
+          {
+            "kind": "intent",
+            "status": "unavailable",
+            "code": "AI_HTTP_429"
+          }
+        ],
+        "configured": true,
+        "model": "gemini-3.1-flash-lite",
+        "rotationConfirmed": true,
+        "cooldownMs": 59484,
+        "metrics": {
+          "requests": 2,
+          "attempts": 1,
+          "retries": 1,
+          "failures": 2,
+          "failureCodes": {
+            "AI_HTTP_429": 2
+          },
+          "moderationCacheHits": 0,
+          "active": 0,
+          "queued": 0,
+          "moderationCacheEntries": 0
+        }
+      }
+    }
+  ],
+  "loginStatus": 200
+}

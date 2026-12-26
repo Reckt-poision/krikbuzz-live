@@ -33,7 +33,16 @@
   },
   "secretFile": {
     "ignored": true,
-    "tracked": false
+    "tracked": false,
+    "trackedSecretMatches": 0
   },
-  "note": "External failures remain failures. No unchecked moderation or fabricated match answers introduced."
+  "note": "External failures remain failures. No unchecked moderation or fabricated match answers introduced.",
+  "production": {
+    "deployment": "dpl_4wk6KP44ZsRLj2gNHUtphs8PqEm9",
+    "url": "https://krikbuzz-live-plum.vercel.app",
+    "ready": true,
+    "storedQuestionsPassed": 3,
+    "moderation": "BLOCKED_AI_HTTP_429_DAILY_QUOTA",
+    "freeformIntent": "BLOCKED_AI_HTTP_429_DAILY_QUOTA"
+  }
 }

@@ -395,3 +395,8 @@ The initial observer stopped on a transient public read timeout; the retrying ob
 On 26 December, all three previously failing hosted-CI browser checks passed locally after updating obsolete UI assertions, including the four required viewport widths and modal keyboard focus. Backend syntax passed. The wider live-service browser run encountered AI answer unavailable and moderation unavailable responses in separate real-Gemini acceptance cases; these remain external-service acceptance failures, not successful AI checks. Public rotation handover passed independently. Follow-up GitHub Actions run 51906800548 was triggered by pushed commit 623ef33; its final result is pending.
 
 Final browser run: 20 passed, 2 failed (real grounded Q&A and combined real moderated-chat flow). All three repaired UI regressions and all offline tests passed.
+
+
+## Bounded public demo results
+
+Automatic rotation fixtures now have an explicit auto_generated origin (migration 015, with existing reserved-arena fixtures marked). The public match list retains only the newest completed automatic fixture, alongside all active fixtures and owner-created results. Older records remain archived internally for replay and audit; nothing is permanently deleted. Queued owner fixtures retain their custom origin. Real PostgreSQL tests verified origin, newest-only listing, preserved custom results/history, rotation and idempotent migrations. Public rollout follows.

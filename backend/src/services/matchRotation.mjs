@@ -30,7 +30,7 @@ export async function advanceMatchRotation(db){
                 pairs.push([teams[i],teams[j]]);
             }
             const pair=pairs[randomInt(pairs.length)];if(randomInt(2))pair.reverse();
-            matchId=(await client.query("INSERT INTO matches(team1_id,team2_id,venue,match_type,max_overs) VALUES ($1,$2,'Krikbuzz Auto Match Arena','T20',$3) RETURNING id",[...pair,rotation.max_overs])).rows[0].id;
+            matchId=(await client.query("INSERT INTO matches(team1_id,team2_id,venue,match_type,max_overs,auto_generated) VALUES ($1,$2,'Krikbuzz Auto Match Arena','T20',$3,TRUE) RETURNING id",[...pair,rotation.max_overs])).rows[0].id;
         }
         await controlFixtureSimulation(client,matchId,'start');
         await client.query('UPDATE match_rotation SET current_match_id=$1,started_matches=started_matches+1,updated_at=clock_timestamp() WHERE id=1',[matchId]);

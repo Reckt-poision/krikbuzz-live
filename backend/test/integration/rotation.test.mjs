@@ -12,6 +12,7 @@ import {seedDemo} from '../../src/services/seedDemo.mjs';
 import {openProducer} from '../../src/services/demoProducer.mjs';
 import {advanceMatchRotation} from '../../src/services/matchRotation.mjs';
 import {controlFixtureSimulation} from '../../src/services/fixtureSimulation.mjs';
+import {listedMatches} from '../../src/services/matchListing.mjs';
 test.after(()=>pool.end());
 test('rotation starts queued then random fixtures exactly once, respects pause/disable and preserves completed results',async t=>{
     const schema=`rotation_test_${randomBytes(10).toString('hex')}`;await pool.query(`CREATE SCHEMA ${schema}`);
@@ -34,6 +35,8 @@ test('rotation starts queued then random fixtures exactly once, respects pause/d
     const before=(await db.query('SELECT * FROM matches WHERE id=$1',[queued])).rows[0];
     const next=await Promise.all([advanceMatchRotation(db),advanceMatchRotation(db)]);assert.equal(next.filter(Boolean).length,1);
     const current=(await db.query('SELECT * FROM matches WHERE id=$1',[next.find(Boolean)])).rows[0];assert.notEqual(current.id,queued);assert.equal(current.status,'live');assert.equal(current.simulation_enabled,true);
+    assert.equal(current.auto_generated,true);
+    assert.equal(before.auto_generated,false,'Queued custom fixtures retain their origin');
     assert.ok([current.team1_id,current.team2_id].includes(third),'New pairing should differ from the previous pair when three teams are ready');
     assert.equal(current.max_overs,1);
     assert.deepEqual((await db.query('SELECT * FROM matches WHERE id=$1',[queued])).rows[0],before,'No completed match is reset');
@@ -43,6 +46,12 @@ test('rotation starts queued then random fixtures exactly once, respects pause/d
     assert.equal(Number((await db.query('SELECT last_seq FROM matches WHERE id=$1',[demo.id])).rows[0].last_seq),0);
     const secondOwner=await openProducer(db,current.id);
     try{while((await db.query('SELECT status FROM matches WHERE id=$1',[current.id])).rows[0].status!=='completed')await secondOwner.step();}finally{await secondOwner.close();}
+    const later=(await db.query("INSERT INTO matches(team1_id,team2_id,status,auto_generated) VALUES ($1,$2,'completed',TRUE) RETURNING id",[demo.team1_id,third])).rows[0].id;
+    const listed=await listedMatches(db);
+    assert.ok(listed.some(m=>m.id===queued),'Custom results stay visible');
+    assert.ok(listed.some(m=>m.id===later),'Latest automatic result stays visible');
+    assert.ok(!listed.some(m=>m.id===current.id),'Older automatic results leave the public list');
+    assert.equal((await db.query('SELECT status FROM matches WHERE id=$1',[current.id])).rows[0].status,'completed','Archived results are preserved');
     await db.query('UPDATE match_rotation SET enabled=TRUE WHERE id=1');
     worker=spawn(process.execPath,[fileURLToPath(new URL('../../src/workers/simulator.mjs',import.meta.url))],{windowsHide:true,stdio:'ignore',env:{...process.env,PGOPTIONS:`-c search_path=${schema}`,SIMULATOR_INTERVAL_MS:'1000'}});
     let advanced=false;const deadline=Date.now()+10000;

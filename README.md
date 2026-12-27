@@ -55,6 +55,12 @@ The live-link target is **31 January 2027**. Automatic background AI is paused; 
 
 Live scorecards need no login. For fan features, choose **Sign in / Create an account** and register your own fan account; there is no shared production password in these instructions. A new administrator account was created for the recovery database and its login was verified. Its email, password and dashboard URL are stored privately in the Git-ignored `.vercel/admin-access.json`; credentials must be handed to reviewers privately, never committed here.
 
+| Admin access | Details |
+| --- | --- |
+| Login page | [Krikbuzz Live admin dashboard](https://krikbuzz-live-arena.vercel.app/admin) |
+| Email | `recovery-admin@krikbuzz.local` |
+| Password | Available to the project owner in the Git-ignored `.vercel/admin-access.json`; share privately with authorized reviewers. |
+
 Automated browser tests create isolated, disposable users such as `browser0@example.test` and `browser1@example.test` inside their own PostgreSQL schema. These are test fixtures, not production judge accounts; run `npm --prefix backend run test:browser` rather than trying those identities on the live site. If the submission requires a pre-provisioned reviewer account, that access handoff is still pending. Never publish a real administrator password as a test login.
 
 ## Native development

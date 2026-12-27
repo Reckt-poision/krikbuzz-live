@@ -7,7 +7,7 @@ This is a targeted audit, not a declaration that every feature or provider is re
 | Repository public | PASS | GitHub reports `PUBLIC`: https://github.com/Reckt-poision/krikbuzz-live. |
 | Created after the brief unlocked | UNVERIFIED | GitHub `createdAt` is **2026-12-24 11:56:42 UTC / 17:26:42 IST**. The brief's unlock timestamp has not been provided. Earliest reachable project commit is dated 23 December; that is separate from repository creation and may matter if the rules prohibit pre-existing code. |
 | No secrets in current files or history | FAIL | The live admin password was committed in six reachable README blob versions and was present in the old default-branch README. Removed from the current `main` and submission-branch README; that does not remove historical exposure. Rotation and a reviewed history rewrite are still required. |
-| Live link works incognito | PASS | Fresh nonpersistent Chromium, no login/cookies, public score visible, demo advancing, no runtime errors: [incognito evidence](docs/maintenance/submission-incognito.json). Live URL: https://krikbuzz-live-arena.vercel.app. Physical second-device coverage is separate. |
+| Live link works incognito | PAGE LOADS / LIVE DATA BLOCKED | A fresh public browser now gets HTTP 200 and an honest outage notice. Neon quota currently blocks live data and sign-in; the older advancing-demo check is historical. See [outage browser evidence](docs/maintenance/database-outage-browser.json). |
 | Free availability through 31 January 2027 | NOT YET ESTABLISHED | Live link currently responds, but the continuous Vercel/Neon architecture does not fit the verified free monthly allowances. Background AI is paused; an allowed host/cold-start decision is pending. See [free-tier plan](docs/free-tier-availability-plan.md). |
 | README setup and `.env.example` | AVAILABLE ON MAIN | Native setup, commands, prerequisites and backend/frontend/Compose templates are linked. Cloud versus native PostgreSQL precedence is documented. |
 | README test logins | PARTIAL | Public scorecards need no login and reviewers can register fan accounts. Automated isolated fixture accounts are documented; real admin access must be handed over privately after rotation. A pre-provisioned judge account was not created by this audit. |
@@ -44,6 +44,8 @@ Gitleaks v8.30.1 was downloaded from its official release and checked against th
 The confirmed finding is the administrator password. One scanner finding is a false positive on the migration script's comparison against the literal placeholder `[SENSITIVE]`; it is not an embedded signing secret. No matches for the configured service credentials were found by the exact scan. This does not prove absence of unknown or revoked credentials, unfetched pull-request refs, GitHub caches or copies in forks.
 
 ## Remaining decisions and blockers
+
+The immediate live-functionality blocker is now Neon database quota (`53000`). The page startup bug is fixed, but database capacity and worker recovery remain necessary. See [outage recovery](docs/database-outage-recovery.md).
 
 1. Approve rotation of the exposed live administrator password. Removing documentation alone does not revoke it.
 2. Review a history cleanup, then approve rewriting affected remote branches. Commit hashes will change, clones must be resynchronized, and remote caches/forks may require separate cleanup. Do not delete production data or credentials for unrelated services.

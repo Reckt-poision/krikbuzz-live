@@ -1,0 +1,48 @@
+{
+  "at": "2026-12-27T07:45:02.535Z",
+  "origin": "https://krikbuzz-live-arena.vercel.app",
+  "deploymentId": "dpl_V4djFNPEZwJvV7mojYGZfRosrsXk",
+  "checks": [
+    {
+      "path": "/",
+      "status": 200,
+      "html": true,
+      "retryAfter": null,
+      "vercelError": null
+    },
+    {
+      "path": "/admin",
+      "status": 200,
+      "html": true,
+      "retryAfter": null,
+      "vercelError": null
+    },
+    {
+      "path": "/api/health",
+      "status": 200,
+      "html": false,
+      "health": "ok",
+      "retryAfter": null,
+      "vercelError": null
+    },
+    {
+      "path": "/api/readiness",
+      "status": 503,
+      "html": false,
+      "code": "DATABASE_UNAVAILABLE",
+      "retryAfter": "263",
+      "vercelError": null
+    },
+    {
+      "path": "/api/matches/demo",
+      "status": 503,
+      "html": false,
+      "code": "DATABASE_UNAVAILABLE",
+      "retryAfter": "263",
+      "vercelError": null
+    }
+  ],
+  "pageRestored": true,
+  "dataCapacity": "BLOCKED_BY_NEON_QUOTA",
+  "geminiCalls": 0
+}

@@ -39,15 +39,15 @@ The live-link target is **31 January 2027**. Automatic background AI is paused; 
 
 | Feature | Latest evidence and current limitation |
 | --- | --- |
-| Auth and roles | Tested in unit, integration and browsers; restored public admin login passes. Server roles remain enforced. |
-| Live feed and scorecards | Stored legal-ball scoring and ordered history pass recorded tests. Fresh anonymous browsing shows an advancing demo. |
-| WebSocket replay | Earlier 50-client public gate passed on the previous replacement project; recreated host has a smaller ordered replay/live check. Full load has not been rerun on that recreated project. |
-| Predictions and leaderboard | Previous real storage/concurrency/browser tests pass; not freshly exercised by writing judge predictions to production in this audit. |
-| Fixture controls | Queue, cancel, preparation, automatic start, pause/resume and fan visibility pass isolated integration/browser tests; fixture #423's public Queue next button is enabled. |
-| Fan chat / freeform Ask | A replacement key from a different project passes both model checks and nine real grounded freeform questions. Production configuration is updated; full post-deployment chat checks were deferred to conserve quota. Standard questions use stored SQL facts. |
+| Auth and roles | Historical unit/integration/browser checks pass. Current production sign-in is blocked by the Neon outage; server roles remain enforced. |
+| Live feed and scorecards | Stored legal-ball scoring and history pass recorded tests. The page now opens, but live feed data is blocked by the Neon quota. |
+| WebSocket replay | Earlier public replay/load checks passed. The readiness gate currently rejects new streams while Neon is unavailable; it does not present saved scores as live. |
+| Predictions and leaderboard | Previous storage/concurrency/browser tests pass. New predictions and standings reads currently require restored database capacity. |
+| Fixture controls | Queue, cancel, preparation, automatic start and pause/resume pass isolated tests. Current production controls are blocked by the database outage; existing fixtures remain preserved. |
+| Fan chat / freeform Ask | The replacement Gemini key passed its limited checks, but database readiness now blocks chat and Ask. This outage is separate from the earlier Gemini quota. |
 | AI commentary / recaps / voice | Thirty grounded commentary lines pass with the replacement key. Automatic commentary/highlights are currently paused to reserve quota; saved content and factual fallback remain. Fresh recap/voice checks are deferred. |
 | Offline PWA | Earlier offline public-scorecard tests pass; private data and offline mutations are excluded. |
-| Wicket notifications | Earlier real Chrome push receipt passed. Phone, Brave/iOS and physical device coverage is incomplete. |
+| Wicket notifications | Earlier Chrome push receipt passed. The publisher is paused during the database outage; physical device coverage remains incomplete. |
 
 ## Test logins and reviewer access
 

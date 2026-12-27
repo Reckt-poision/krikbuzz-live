@@ -27,9 +27,20 @@
     "browserFailed": 0,
     "lint": "PASS",
     "build": "PASS",
-    "geminiCalls": 0
+    "geminiCalls": 0,
+    "foundationContractsPassed": 5
   },
   "dataDeleted": false,
   "paidUpgrade": false,
-  "productionVerification": "PENDING_DEPLOYMENT"
+  "productionVerification": {
+    "deploymentId": "dpl_V4djFNPEZwJvV7mojYGZfRosrsXk",
+    "homepage": 200,
+    "adminShell": 200,
+    "liveness": 200,
+    "databaseReadiness": 503,
+    "matchData": 503,
+    "publicMobileBrowser": "PASS_WITH_HONEST_OUTAGE_STATE",
+    "fullLiveService": "BLOCKED_BY_NEON_QUOTA",
+    "managementConnection": "NOT_CONNECTED"
+  }
 }

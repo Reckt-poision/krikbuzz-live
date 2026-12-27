@@ -2,6 +2,10 @@
 
 The owner requires a working public link through 31 January 2027 and permits only free tiers listed in the hackathon brief. This document does not promise future uptime or claim that the current architecture fits those limits.
 
+## Current outage update
+
+Neon subsequently began refusing connections with a quota error. All three background daemons are now paused to preserve resources. The API serves the shell/liveness independently and returns safe 503 responses for unavailable data. The earlier budget measurements below remain historical; capacity recovery is still blocked. See [database outage recovery](database-outage-recovery.md).
+
 ## Changes applied
 
 - Kept the existing public project, Neon records, live simulator, publisher, chat moderation and Ask.

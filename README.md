@@ -1,6 +1,7 @@
 # Krikbuzz Live
 
 Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQL and native WebSockets.
+
 Open admin login
 
 Email: recovery-admin@krikbuzz.local

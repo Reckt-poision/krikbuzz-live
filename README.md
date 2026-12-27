@@ -26,6 +26,8 @@ See [deployment verification](docs/maintenance/fixture-controls-verification.jso
 
 ## Free-tier availability target
 
+Three short simulated showcase fixtures are saved permanently in the completed-match list: **#9 Chennai Super Kings vs Mumbai Indians**, **#10 Royal Challengers Bengaluru vs Kolkata Knight Riders**, and **#11 Delhi Capitals vs Rajasthan Royals**. All completed through the existing simulator; results, ordered delivery history and both innings' player scorecards were verified through the public site. Imported unfinished fixture #5 was also completed without replacing its earlier deliveries. The dashboard follows the managed live simulator rather than treating imported unmanaged fixtures as stalled streams. See [showcase and dashboard verification](docs/maintenance/showcase-matches.json). No Gemini calls were made for this work.
+
 The live-link target is **31 January 2027**. Automatic background AI is paused; chat and Ask remain available on demand. No paid service has been enabled. The current always-on Vercel workers do **not** fit a full January in the free worker allowance, so availability through that date is not yet established. The brief's allowed free hosts and cold-start rules are needed before selecting a compliant alternative. See [free-tier plan and presentation controls](docs/free-tier-availability-plan.md).
 
 ## Submission documentation

@@ -1,0 +1,18 @@
+{
+  "project": "krikbuzz-live-db",
+  "managementAuthentication": "CONNECTED",
+  "plan": "free",
+  "status": "BLOCKED_BY_NETWORK_TRANSFER_QUOTA",
+  "usedNetworkTransferBytes": 5509639405,
+  "publishedFreeTransferGB": 5,
+  "computeCuHours": 12.977,
+  "resetUtc": "2027-01-01T00:00:00Z",
+  "resetIst": "2027-01-01 05:30 IST",
+  "manualStart": "Provider rejected: quota exceeded",
+  "idleSuspendChange": "Provider rejected: modifying the suspend interval is not permitted on this account",
+  "paidUpgrade": false,
+  "recordsDeleted": false,
+  "newDatabaseCreated": false,
+  "geminiRequests": 0,
+  "documentation": "https://neon.com/docs/introduction/plans"
+}

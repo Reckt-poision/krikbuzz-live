@@ -1,6 +1,6 @@
 # Database quota outage and recovery
 
-The public site returned `500 FUNCTION_INVOCATION_FAILED`. A direct connection to the existing Neon database returned PostgreSQL code `53000` and a provider message that the account or project exceeded its quota. The exact quota category and reset time require Neon management access; they have not been guessed from the SQL error. No project, database or historical record was deleted or replaced.
+The public site returned `500 FUNCTION_INVOCATION_FAILED`. A direct connection to the existing Neon database returned PostgreSQL code `53000`. Authenticated management inspection subsequently confirmed monthly network-transfer exhaustion: 5,509,639,405 bytes used against the published 5 GB free allowance. The period ends on 1 January 2027 at 00:00 UTC (05:30 IST). Compute usage was about 12.98 CU-hours; this is not diagnosed as compute-time exhaustion. No project, database or historical record was deleted or replaced.
 
 ## Application fix
 
@@ -16,7 +16,7 @@ The production simulator and publisher were scaled to zero to avoid repeated fai
 
 ## Capacity recovery still required
 
-Connect the Neon account that owns the existing database so the actual compute/storage/transfer allowance and recovery options can be inspected. Restoring capacity may require waiting for its reset, a provider-supported recovery path or an approved migration that preserves existing data. A paid upgrade is not authorized. A new Vercel project name or Gemini key does not resolve the existing database's quota.
+The owning Neon account is now connected through a private CLI profile. The supported endpoint-start request was rejected with `quota exceeded`. A 300-second idle-suspension configuration was also rejected as not permitted on this managed account. No plan or billing setting changed. See [authenticated recovery evidence](maintenance/neon-quota-recovery.json). Restoring capacity requires a provider allowance reset or additional provider-granted capacity. A paid upgrade is not authorized. A new Vercel project name or Gemini key does not resolve the existing database's quota.
 
 After the database is available:
 

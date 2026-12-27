@@ -9,7 +9,10 @@ export const getMatches = async (req, res) => {
         const result = {rows:await listedMatches(pool)};
 
         const inningsResult = await pool.query(
-            "SELECT * FROM innings WHERE match_id = ANY($1::int[])",
+            `SELECT i.* FROM innings i JOIN matches m ON m.id=i.match_id
+             WHERE i.match_id = ANY($1::int[])
+               AND (m.public_id IS DISTINCT FROM 'demo'
+                    OR i.cycle_no=COALESCE((m.game_state->>'cycle')::int,1))`,
             [result.rows.map(match => match.id)]
         );
         const inningsByMatch = new Map();

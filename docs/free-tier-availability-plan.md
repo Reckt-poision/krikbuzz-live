@@ -4,7 +4,9 @@ The owner requires a working public link through 31 January 2027 and permits onl
 
 ## Current outage update
 
-Neon subsequently began refusing connections with a quota error. All three background daemons are now paused to preserve resources. The API serves the shell/liveness independently and returns safe 503 responses for unavailable data. The earlier budget measurements below remain historical; capacity recovery is still blocked. See [database outage recovery](database-outage-recovery.md).
+Update, 27 December: the site now uses a new free Neon project restored from the separate local database. Simulator and publisher have resumed; AI remains paused. The old quota-blocked cloud project is preserved. A high-volume demo innings listing was reduced to the current cycle. This restores current service but does not resolve the continuous January worker/compute budgets below. See [recovery evidence](maintenance/neon-local-recovery.json).
+
+Before this recovery, Neon refused connections with a quota error and all three background daemons were paused to preserve resources. The API readiness gate continues to serve the shell/liveness independently and returns safe 503 responses if data becomes unavailable. The earlier budget measurements below remain historical. See [database outage recovery](database-outage-recovery.md).
 
 ## Changes applied
 

@@ -1,5 +1,15 @@
 # Database quota outage and recovery
 
+## 27 December local-data recovery
+
+Production now connects to a new free Neon project in the owner's personal workspace. The browser login resolved to the existing account; a second account was unnecessary because quotas apply per project. The original Vercel-managed Neon database remains untouched and blocked by its transfer quota.
+
+A private, Git-ignored backup of native PostgreSQL was created before restoring only its public application schema. All 27 application-table counts matched after import, including 7 matches, 12 teams, 66 players, 2 fan accounts and 16 migrations. Test schemas were excluded. Cloud-only records were not recovered from the blocked source and are not claimed as imported. A new app admin was created with credentials in `.vercel/admin-access.json`. Local accounts were preserved; application signing identity and Redis namespace changed to prevent old cloud sessions or notifications from being reused against different local record IDs.
+
+The deployed API readiness, match listing, demo state, admin login and overview return 200; unauthenticated admin access returns 401. Five replay/live WebSocket balls arrived consecutively. Fresh 375px and 1440px browser checks passed without horizontal overflow, runtime errors or an outage banner. Simulator and publisher resumed; background AI remains paused and recovery made no Gemini requests.
+
+The match listing now reads only the current demo cycle. An actual local SQL comparison returned identical public match output while reducing innings rows from 802 to 6 (201,573 to 1,391 JSON bytes). This addresses one repeated transfer source, not a guarantee of January uptime. See [redacted recovery verification](maintenance/neon-local-recovery.json). The sections below document the original outage and earlier attempts.
+
 The public site returned `500 FUNCTION_INVOCATION_FAILED`. A direct connection to the existing Neon database returned PostgreSQL code `53000`. Authenticated management inspection subsequently confirmed monthly network-transfer exhaustion: 5,509,639,405 bytes used against the published 5 GB free allowance. The period ends on 1 January 2027 at 00:00 UTC (05:30 IST). Compute usage was about 12.98 CU-hours; this is not diagnosed as compute-time exhaustion. No project, database or historical record was deleted or replaced.
 
 ## Application fix

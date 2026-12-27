@@ -10,15 +10,15 @@ Voice Ask requests microphone access after **Record question**. Choose **Stop re
 
 The project preserves its existing React/Express stack. Current feature status and limitations are listed below; historical phase reports are retained as dated evidence. Implemented functionality does not imply every live provider or device gate currently passes.
 
-## Current database service interruption
+## Current database recovery
 
-Neon currently refuses connections because an account or project quota is exhausted (`53000`). The app now separates page/liveness availability from database readiness: the public page can load, but live data and sign-in remain unavailable until database capacity returns. Existing saved public scorecards remain readable and are labelled as saved. No database records were deleted. Core workers are temporarily paused to preserve the free hosting allowance. See [outage and recovery](docs/database-outage-recovery.md).
+The live site now uses a new free Neon project restored from the local PostgreSQL database. All 27 application tables were verified: 7 matches, 12 teams, 66 players, 2 existing fan accounts and all 16 migrations. A separate admin account was added. Public data, admin login and ordered WebSocket replay/live delivery pass fresh checks. The old cloud database remains untouched and quota-blocked; its cloud-only accounts and fixtures have not been imported. No Gemini calls were made during recovery. See [recovery evidence](docs/maintenance/neon-local-recovery.json).
 
 ## Current hosted setup
 
 - **Live app:** [Open Krikbuzz Live Arena](https://krikbuzz-live-arena.vercel.app)
 - **Admin dashboard:** [Open the admin dashboard](https://krikbuzz-live-arena.vercel.app/admin)
-- **Production database:** the existing Neon PostgreSQL database, connected through the sensitive Vercel variable `DATABASE_URL_UNPOOLED` with verified TLS. The restored deployment preserves its records and has all 16 migrations applied.
+- **Production database:** the new free Neon recovery project, connected through the sensitive Vercel variable `DATABASE_URL_UNPOOLED` with verified TLS. It contains the verified local records and all 16 migrations; the former cloud project remains preserved separately.
 - **Vercel account:** the owner-selected `hacthon1` scope, project `krikbuzz-live-arena`. Neon is connected directly through environment configuration; a Vercel Storage integration listing is not required for this connection.
 - **Local development:** `backend/.env` retains the separate native PostgreSQL configuration. Cloud restoration does not replace that local database.
 
@@ -39,19 +39,19 @@ The live-link target is **31 January 2027**. Automatic background AI is paused; 
 
 | Feature | Latest evidence and current limitation |
 | --- | --- |
-| Auth and roles | Historical unit/integration/browser checks pass. Current production sign-in is blocked by the Neon outage; server roles remain enforced. |
-| Live feed and scorecards | Stored legal-ball scoring and history pass recorded tests. The page now opens, but live feed data is blocked by the Neon quota. |
-| WebSocket replay | Earlier public replay/load checks passed. The readiness gate currently rejects new streams while Neon is unavailable; it does not present saved scores as live. |
-| Predictions and leaderboard | Previous storage/concurrency/browser tests pass. New predictions and standings reads currently require restored database capacity. |
-| Fixture controls | Queue, cancel, preparation, automatic start and pause/resume pass isolated tests. Current production controls are blocked by the database outage; existing fixtures remain preserved. |
-| Fan chat / freeform Ask | The replacement Gemini key passed its limited checks, but database readiness now blocks chat and Ask. This outage is separate from the earlier Gemini quota. |
+| Auth and roles | New production admin login/overview pass; anonymous admin access returns 401. Two local fan accounts retain their password hashes; old cloud-only accounts were not imported. |
+| Live feed and scorecards | Database readiness, match listing and demo data return 200 after local-data recovery. Simulator and publisher resumed. |
+| WebSocket replay | Fresh production check received five consecutive replay/live balls in order, advancing beyond the initial stored sequence. Earlier load checks remain historical. |
+| Predictions and leaderboard | Previous storage/concurrency/browser tests pass. Database restored; fresh prediction mutations were not exercised during recovery. |
+| Fixture controls | Queue, cancel, preparation, automatic start and pause/resume pass isolated tests. Admin overview now responds; cloud-only fixtures remain in the preserved old database. |
+| Fan chat / freeform Ask | Database restored. No new Gemini calls were made during recovery to reserve the hackathon quota; provider availability is not reasserted. |
 | AI commentary / recaps / voice | Thirty grounded commentary lines pass with the replacement key. Automatic commentary/highlights are currently paused to reserve quota; saved content and factual fallback remain. Fresh recap/voice checks are deferred. |
 | Offline PWA | Earlier offline public-scorecard tests pass; private data and offline mutations are excluded. |
-| Wicket notifications | Earlier Chrome push receipt passed. The publisher is paused during the database outage; physical device coverage remains incomplete. |
+| Wicket notifications | Earlier Chrome push receipt passed. Publisher resumed after recovery; fresh delivery and physical device coverage remain unverified. |
 
 ## Test logins and reviewer access
 
-Live scorecards need no login. For fan features, choose **Sign in / Create an account** and register your own fan account; there is no shared production password in these instructions. Administrator access must be supplied privately. The existing private local access file is `.vercel/admin-access.json`.
+Live scorecards need no login. For fan features, choose **Sign in / Create an account** and register your own fan account; there is no shared production password in these instructions. A new administrator account was created for the recovery database and its login was verified. Its email, password and dashboard URL are stored privately in the Git-ignored `.vercel/admin-access.json`; credentials must be handed to reviewers privately, never committed here.
 
 Automated browser tests create isolated, disposable users such as `browser0@example.test` and `browser1@example.test` inside their own PostgreSQL schema. These are test fixtures, not production judge accounts; run `npm --prefix backend run test:browser` rather than trying those identities on the live site. If the submission requires a pre-provisioned reviewer account, that access handoff is still pending. Never publish a real administrator password as a test login.
 

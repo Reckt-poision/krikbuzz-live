@@ -53,7 +53,7 @@ function App() {
   const scorecardRequest = useRef(0);
   const [storedMatches, setMatches] = useState(()=>cachedFixtures().map(entry=>entry.match));
   const [chosenFeatureMatchId,setFeatureMatchId]=useState(null);
-  const activeMatchId=storedMatches.find(match=>match.id!=='demo'&&match.status==='live')?.id||(!online?storedMatches.find(match=>match.cached)?.id:null)||storedMatches.find(match=>match.auto_generated&&match.status==='completed')?.id||'demo';
+  const activeMatchId=storedMatches.find(match=>match.id!=='demo'&&match.status==='live'&&match.simulation_managed)?.id||(!online?storedMatches.find(match=>match.cached)?.id:null)||'demo';
   const featureMatchId=chosenFeatureMatchId&&storedMatches.some(match=>match.id===chosenFeatureMatchId)?chosenFeatureMatchId:activeMatchId;
   const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, cached,innings:liveInnings,error: demoError } = useDemoMatch(activeMatchId);
   const actionsUnavailable=!online||cached||databaseUnavailable;

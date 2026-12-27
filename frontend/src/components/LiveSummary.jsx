@@ -2,6 +2,7 @@ import {ChartNoAxesCombined,MessageCircle,Sparkles} from 'lucide-react';
 import './LiveSummary.css';
 
 export default function LiveSummary({match,connectionState,producer,lastUpdate,error,cached}) {
+  const expectsProducer=match?.status==='live'&&(match.id==='demo'||match.simulation_managed&&match.simulation_enabled!==false);
   const score=match?.score,live=!cached&&match?.status==='live'&&(!match?.simulation_managed||match?.simulation_enabled!==false)&&connectionState==='live'&&producer?.healthy;
   const status=cached?'Saved score \u00b7 Not live':match?.status==='completed'?'Match complete':match?.simulation_managed&&match?.simulation_enabled===false?'Paused':live?'LIVE':connectionState==='connecting'||connectionState==='synchronizing'?'Connecting':'Reconnecting';
   const timestamp=lastUpdate?new Date(lastUpdate):null;
@@ -14,6 +15,6 @@ export default function LiveSummary({match,connectionState,producer,lastUpdate,e
       </div>
       <nav aria-label="Match sections"><a href="#prediction-panel"><ChartNoAxesCombined size={14} aria-hidden="true"/> Predict</a><a href="#chat-panel"><MessageCircle size={14} aria-hidden="true"/> Chat</a><a href="#ask-panel"><Sparkles size={14} aria-hidden="true"/> Ask the match</a></nav>
     </div>
-    {(!cached&&!producer?.healthy||error)&&<div className="live-summary-notice">{!cached&&!producer?.healthy&&<p>Simulator unavailable. Showing the latest stored score.</p>}{error&&<p role="alert">{error}</p>}</div>}
+    {(!cached&&expectsProducer&&producer?.healthy===false||error)&&<div className="live-summary-notice">{!cached&&expectsProducer&&producer?.healthy===false&&<p>Simulator unavailable. Showing the latest stored score.</p>}{error&&<p role="alert">{error}</p>}</div>}
   </aside>;
 }

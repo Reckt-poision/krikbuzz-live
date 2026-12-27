@@ -4,6 +4,7 @@ Cricket simulation and live scorecards built with React/Vite, Express, PostgreSQ
 Open admin login
 
 Email: recovery-admin@krikbuzz.local
+
 Password: 7w3bxQKzTEbMxXPR3Wcn77BaAnJE3RS6
 
 Run `npm run qa` for the supported audit suite and regenerated reports: [QA report](QA_REPORT.md), [test results](TEST_RESULTS.json), [bugs](BUG_REPORT.md), [performance](PERFORMANCE_REPORT.md) and [AI evaluation](AI_EVALUATION_REPORT.md). It includes actual PostgreSQL/Upstash/Gemini integration, browsers, two-hub load, isolated restart tests and read-only public checks. Real-provider tests intentionally pace requests against the shared project quota and take several minutes. Missing provider capacity remains a failed or blocked gate. See the immutable baseline in `docs/qa/baseline`; production user records are never used as write fixtures.

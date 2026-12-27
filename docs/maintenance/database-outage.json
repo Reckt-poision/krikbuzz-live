@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-27T07:42:47.075Z",
+  "origin": "https://krikbuzz-live-arena.vercel.app",
+  "observedBefore": {
+    "homepage": 500,
+    "health": 500,
+    "vercelError": "FUNCTION_INVOCATION_FAILED"
+  },
+  "database": {
+    "status": "BLOCKED",
+    "code": "53000",
+    "reason": "Account or project quota exceeded; exact meter/reset unverified without management access"
+  },
+  "changes": [
+    "API starts HTTP before hosted database bootstrap",
+    "Separate liveness and readiness",
+    "Safe 503 with bounded retries for unavailable data",
+    "Honest outage banner and preserved saved public scores",
+    "Runtime worker overrides set to zero"
+  ],
+  "validation": {
+    "unitPassed": 69,
+    "unitFailed": 0,
+    "integrationPassed": 5,
+    "integrationFailed": 0,
+    "browserPassed": 2,
+    "browserFailed": 0,
+    "lint": "PASS",
+    "build": "PASS",
+    "geminiCalls": 0
+  },
+  "dataDeleted": false,
+  "paidUpgrade": false,
+  "productionVerification": "PENDING_DEPLOYMENT"
+}

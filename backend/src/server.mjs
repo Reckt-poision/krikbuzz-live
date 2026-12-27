@@ -27,6 +27,9 @@ import { createChatRouter } from "./routes/chatRoutes.mjs";
 import { createGemini } from "./services/gemini.mjs";
 import {externalTestConfig} from './config/externalTests.mjs';
 import { createAskRouter } from "./routes/askRoutes.mjs";
+import {createDatabaseReadiness} from './services/databaseReadiness.mjs';
+import {inTransaction,applyMigrations} from './services/migrations.mjs';
+import {seedDemo} from './services/seedDemo.mjs';
 
 dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
@@ -39,6 +42,14 @@ function operationalLog(entry){
     console.log(JSON.stringify(entry));
 }
 const app = createHttpApp({ allowedOrigins, logger: operationalLog });
+const readinessRetryMs=Number(process.env.DB_READINESS_RETRY_MS||60000);
+if(!Number.isInteger(readinessRetryMs)||readinessRetryMs<1000||readinessRetryMs>300000)throw new Error('Invalid database readiness retry interval');
+const databaseReadiness=createDatabaseReadiness({enabled:process.env.KRIKBUZZ_VERCEL_CONTAINER==='1',retryMs:readinessRetryMs,
+    initialize:async()=>{await inTransaction(pool,applyMigrations);await inTransaction(pool,seedDemo);},probe:()=>pool.query('SELECT 1'),
+    onFailure:code=>console.error(JSON.stringify({event:'database_unavailable',code}))});
+app.get('/api/readiness',databaseReadiness.readiness);
+app.use('/api',databaseReadiness.middleware);
+void databaseReadiness.check();
 const auth = createAuth({ db: pool, tokens: createTokenService({
     secret: process.env.JWT_SECRET,
     issuer: process.env.JWT_ISSUER || "krikbuzz-live",
@@ -82,6 +93,7 @@ const server = app.listen(port, () => {
 
 bus = createRedisBus({ logger: operationalLog });
 const hub = createRealtimeHub({ server, db: pool, bus, allowedOrigins,
+    available:databaseReadiness.available,onDatabaseFailure:databaseReadiness.fail,
     logger: operationalLog });
 app.get("/api/realtime", (req, res) => res.set('Cache-Control','no-store').json({ ...hub.metrics(), redisReady: bus.ready(),serverTime:new Date().toISOString() }));
 
@@ -320,6 +332,7 @@ let stopping = false;
 async function shutdown() {
     if (stopping) return;
     stopping = true;
+    databaseReadiness.close();
     simulator?.stop();
     await hub.close();
     await bus.close();

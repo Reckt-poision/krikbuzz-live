@@ -9,7 +9,7 @@ dotenv.config({
 
 const { Pool } = pg;
 
-const pool = new Pool(databaseOptions(process.env));
+const pool = new Pool({...databaseOptions(process.env),connectionTimeoutMillis:10000});
 
 pool.on("error", (err) => {
     console.error("PostgreSQL error:", err.message);

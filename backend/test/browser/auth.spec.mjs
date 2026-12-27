@@ -871,3 +871,27 @@ test('next-up fixture controls queue, cancel and start automatically without rot
         expect(errors).toEqual([]);
     }finally{if(worker?.exitCode===null){const ended=once(worker,'exit');worker.kill();await ended;}await db.query('UPDATE matches SET is_test=TRUE,simulation_enabled=FALSE,simulation_queued_at=NULL WHERE id=ANY($1::int[])',[ids]);await admin.close();await fans.close();}
 });
+
+
+test('database outage loads an honest public shell, preserves saved scores and recovers',async({browser})=>{
+    const owner=await openProducer(db);expect(Boolean(owner)).toBe(true);try{await owner.step();}finally{await owner.close();}
+    const context=await browser.newContext({viewport:{width:375,height:900}});
+    try{
+        const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.name));let unavailable=true;
+        await page.route('**/api/**',route=>unavailable?route.fulfill({status:503,headers:{'Retry-After':'60'},json:{detail:'Live match data is temporarily unavailable.',code:'DATABASE_UNAVAILABLE'}}):route.continue());
+        await page.goto(origin);
+        const notice=page.getByRole('region',{name:'Match service status'}).or(page.getByRole('status').filter({hasText:'Live match data is temporarily unavailable'}));
+        await expect(page.getByRole('heading',{name:'Live match data is temporarily unavailable',exact:true})).toBeVisible();
+        await expect(page.getByRole('button',{name:'Check connection',exact:true})).toBeEnabled();
+        await expect(page.getByRole('region',{name:'Featured match'}).locator('.score h2')).toHaveCount(0);
+        unavailable=false;await page.getByRole('button',{name:'Check connection',exact:true}).click();
+        await expect(page.getByRole('heading',{name:'Live match data is temporarily unavailable',exact:true})).toHaveCount(0);
+        await expect(page.getByRole('region',{name:'Featured match'}).locator('.score h2')).toHaveText(/\d+\/\d+/);
+        await expect.poll(()=>page.evaluate(()=>Boolean(localStorage.getItem('krikbuzz.public.demo.v1')))).toBe(true);
+        unavailable=true;await page.evaluate(()=>window.dispatchEvent(new Event('fixtures-changed')));
+        await expect(page.getByRole('heading',{name:'Live match data is temporarily unavailable',exact:true})).toBeVisible();
+        await expect(page.getByRole('complementary',{name:'Current demo score'})).toContainText('Saved score',{ignoreCase:true,timeout:10000});
+        expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+        expect(errors).toEqual([]);expect(await notice.count()).toBeGreaterThan(0);
+    }finally{await context.close();}
+});

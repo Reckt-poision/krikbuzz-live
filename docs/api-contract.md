@@ -65,3 +65,8 @@ Push is generated only from committed future wickets after the opt-in snapshot. 
 
 
 The WebSocket remains read-only for match data. Production clients send `{"type":"ping"}` every 250 ms, and initialized hubs reply with `{"type":"pong","matchId":"demo"}`. Other inbound messages and excessive heartbeat rates close with 1008. Pings can wake bounded SQL reconciliation and never insert deliveries or alter a replay cursor. `ready` also contains a non-secret `hubInstanceId`; `/api/realtime` exposes the same process identifier for attribution. The client reconnects from its accepted sequence if delivery progress stalls for ten seconds, without waiting for a half-open socket's close handshake.
+
+
+## Hosted database readiness
+
+`GET /api/health` remains exact liveness and does not imply database readiness. Additive `GET /api/readiness` returns HTTP 200 `{status:"ready"}` after serialized migration/seed bootstrap, or HTTP 503 `{detail,code:"DATABASE_UNAVAILABLE"}` with Retry-After. While hosted database bootstrap/recovery is unavailable, database-backed API routes return that same safe 503 rather than querying the unavailable provider. The public shell still loads. New WebSocket upgrades receive 503 while unavailable. Required route names and normal healthy payloads remain unchanged.

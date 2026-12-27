@@ -36,3 +36,8 @@ Current status: a replacement key from a different project is deployed and passe
 ## Privacy and safety
 
 Prompts treat questions and chat as untrusted input. No production signing secret, provider key or database URL is intentionally supplied to Gemini. Provider responses are validated before use and public diagnostics expose only safe error categories. Previously committed administrator credentials remain a Git-history submission failure until rotation and history cleanup are completed; removing a README line alone does not resolve that exposure.
+
+
+## Database outage update
+
+The existing Neon project now rejects database connections with a quota error. The API readiness gate blocks database-dependent chat, questions and voice before provider calls while service capacity is unavailable. All background daemons are paused. No Gemini calls were made by the outage repair or its tests; the previously working replacement key was not changed. Provider availability and database readiness are separate conditions.

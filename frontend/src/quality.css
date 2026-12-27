@@ -38,3 +38,6 @@ dialog.match-modal { margin:auto; color:#f8fafc; width:min(600px,calc(100% - 24p
   .navbar .nav-actions { order:3; flex:0 0 100%; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
   .navbar .nav-links.is-open { top:100%; }
 }
+.service-notice { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:18px; margin:24px 0; padding:22px; border:1px solid #735f3c; border-radius:14px; background:#272a29; color:#ead8b8; }
+.service-notice h2 { margin:0 0 8px; font-size:19px; color:#f7e6c6; }
+.service-notice p { max-width:75ch; margin:0; line-height:1.65; }

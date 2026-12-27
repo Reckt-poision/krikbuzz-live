@@ -12,14 +12,16 @@ if(encoded!==undefined)materializePrivateConfig(encoded,new URL('../.env',import
 let child,stopping=false;
 const stop=signal=>{stopping=true;child?.kill(signal);};
 process.on('SIGTERM',()=>stop('SIGTERM'));process.on('SIGINT',()=>stop('SIGINT'));
-// Every role can bootstrap the schema without any fan request. Existing advisory
-// transaction locks make concurrent cold starts and seeding idempotent.
+// Workers bootstrap before doing work. The API serves its shell/liveness first
+// and performs the same serialized bootstrap through its readiness gate.
+if(role!=='api'){
 const {default:pool}=await import('../src/config/db.mjs');
 try{
     const {inTransaction,applyMigrations}=await import('../src/services/migrations.mjs');
     const {seedDemo}=await import('../src/services/seedDemo.mjs');
     await inTransaction(pool,applyMigrations);await inTransaction(pool,seedDemo);
 }finally{await pool.end();}
+}
 if(!stopping){
     child=spawn(process.execPath,[fileURLToPath(new URL(`../src/${roles[role]}`,import.meta.url))],{stdio:'inherit',env:process.env});
     child.on('error',()=>{console.error(JSON.stringify({event:'vercel_role_start_failed',role}));process.exitCode=1;});

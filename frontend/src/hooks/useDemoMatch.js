@@ -79,7 +79,7 @@ export function useDemoMatch(matchId='demo') {
             if(stopped)return;
             window.dispatchEvent(new CustomEvent('match-ball',{detail:ball}));
             latestBall = ball; version++;
-            setState(current => ({ ...current,
+            setState(current => ({ ...current,cached:false,
               match: { ...current.match, status: "live", last_seq: ball.seq, score: ball.score,
                 current_innings: ball.inningsId, innings: ball.innings, display_innings: ball.displayInnings,
                 cycle: ball.cycle, target: ball.target },
@@ -100,7 +100,12 @@ export function useDemoMatch(matchId='demo') {
     }
     async function heartbeat(){
       try{const response=await api.get(`/matches/${matchId}`,{signal:abort.signal});if(!stopped)setState(current=>({...current,producer:response.data.producer,innings:response.data.innings,match:current.match?.id===response.data.match.id?{...current.match,status:response.data.match.status,simulation_enabled:response.data.match.simulation_enabled}:current.match,error:''}));}
-      catch{if(!stopped)setState(current=>({...current,error:'Unable to reach the match server. Retrying.'}));}
+      catch(failure){if(!stopped){
+        if(failure.response?.data?.code==='DATABASE_UNAVAILABLE'){
+          stream?.close();stream=null;
+          setState(current=>({...current,cached:Boolean(current.match),producer:null,connectionState:'offline',error:'Live data temporarily unavailable. Showing your saved score.'}));
+        }else setState(current=>({...current,error:'Unable to reach the match server. Retrying.'}));
+      }}
     }
     const retry=()=>{void heartbeat();if(!stream)void start();};
     const offline=()=>{stream?.close();stream=null;setState(current=>({...current,cached:Boolean(current.match),connectionState:'offline',producer:null,error:''}));};

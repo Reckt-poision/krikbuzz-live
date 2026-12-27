@@ -10,6 +10,10 @@ Voice Ask requests microphone access after **Record question**. Choose **Stop re
 
 The project preserves its existing React/Express stack. Current feature status and limitations are listed below; historical phase reports are retained as dated evidence. Implemented functionality does not imply every live provider or device gate currently passes.
 
+## Current database service interruption
+
+Neon currently refuses connections because an account or project quota is exhausted (`53000`). The app now separates page/liveness availability from database readiness: the public page can load, but live data and sign-in remain unavailable until database capacity returns. Existing saved public scorecards remain readable and are labelled as saved. No database records were deleted. Core workers are temporarily paused to preserve the free hosting allowance. See [outage and recovery](docs/database-outage-recovery.md).
+
 ## Current hosted setup
 
 - **Live app:** [Open Krikbuzz Live Arena](https://krikbuzz-live-arena.vercel.app)

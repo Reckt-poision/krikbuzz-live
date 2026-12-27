@@ -5,14 +5,18 @@ import {randomUUID} from 'node:crypto';
 // serialized sender; its bounded queue is a high-water cursor into durable SQL.
 export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
     reconcileMs = 100, pageSize = 200, maxBufferedBytes = 1024 * 1024,
-    sendTimeoutMs = 5000, heartbeatMs = 30000, logger = () => {} }) {
+    sendTimeoutMs = 5000, heartbeatMs = 30000, logger = () => {},available=()=>true,onDatabaseFailure=()=>{} }) {
     const groups = new Map();
     const instanceId=randomUUID();
     const metrics = { connections: 0, sentBalls: 0, replayedBalls: 0,
         recoveredBalls: 0, reconciliations: 0, slowDisconnects: 0, errors: 0, maxLiveCommitToSendMs: 0 };
     let closed = false, reconciling = false,lastReconcileAt=0;
     const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 4096,
-        verifyClient: ({ origin }, done) => done(!origin || allowedOrigins.includes(origin), 403, "Origin is not allowed") });
+        verifyClient: ({ origin }, done) => {
+            if(origin&&!allowedOrigins.includes(origin))return done(false,403,'Origin is not allowed');
+            if(!available())return done(false,503,'Match data temporarily unavailable');
+            done(true);
+        } });
 
     function close(peer, code, reason) {
         peer.stopped = true;
@@ -38,7 +42,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
         });
     }
     async function drain(peer) {
-        if (peer.sending || peer.stopped || !peer.initialized) return;
+        if (peer.sending || peer.stopped || !peer.initialized || !available()) return;
         peer.sending = true;
         try {
             while (!peer.stopped && (peer.cursor < peer.target || peer.eventCursor < peer.eventTarget)) {
@@ -102,7 +106,7 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
         }
     }
     async function reconcile() {
-        if (closed || reconciling || !groups.size) return;
+        if (closed || reconciling || !groups.size || !available()) return;
         reconciling = true;
         lastReconcileAt=Date.now();
         try {
@@ -115,7 +119,8 @@ export function createRealtimeHub({ server, db, bus, allowedOrigins = [],
                 advance(group, Number(row.last_seq), true);
                 advanceEvents(group, Number(row.last_event_id));
             }
-        } catch {
+        } catch(error) {
+            onDatabaseFailure(error);
             metrics.errors++;
             logger({ event: "realtime_reconcile_retry" });
         } finally { reconciling = false; }

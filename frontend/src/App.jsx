@@ -43,6 +43,7 @@ function resultLabel(match, response) {
 function App() {
   const [user, setUser] = useState(null);
   const [online,setOnline]=useState(()=>navigator.onLine);
+  const [databaseUnavailable,setDatabaseUnavailable]=useState(false);
   useEffect(()=>{const changed=()=>setOnline(navigator.onLine);window.addEventListener('online',changed);window.addEventListener('offline',changed);return()=>{window.removeEventListener('online',changed);window.removeEventListener('offline',changed);};},[]);
   const [adminOpen,setAdminOpen]=useState(()=>window.location.pathname === "/admin");
   useEffect(()=>{const syncRoute=()=>setAdminOpen(window.location.pathname==='/admin');window.addEventListener('popstate',syncRoute);return()=>window.removeEventListener('popstate',syncRoute);},[]);
@@ -55,7 +56,7 @@ function App() {
   const activeMatchId=storedMatches.find(match=>match.id!=='demo'&&match.status==='live')?.id||(!online?storedMatches.find(match=>match.cached)?.id:null)||storedMatches.find(match=>match.auto_generated&&match.status==='completed')?.id||'demo';
   const featureMatchId=chosenFeatureMatchId&&storedMatches.some(match=>match.id===chosenFeatureMatchId)?chosenFeatureMatchId:activeMatchId;
   const { match: demo, scorecard, currentBall, currentBowler, connectionState, producer, lastUpdate, cached,innings:liveInnings,error: demoError } = useDemoMatch(activeMatchId);
-  const actionsUnavailable=!online||cached;
+  const actionsUnavailable=!online||cached||databaseUnavailable;
   const visibleMatches=storedMatches.filter(match=>activeMatchId==='demo'||match.id!=='demo');
   const activeSnapshot=visibleMatches.find(match=>match.id===demo?.id);
   const matches = demo ? [{...demo,simulation_enabled:activeSnapshot?.simulation_enabled??demo.simulation_enabled,status:cached?'cached':activeSnapshot?.status||demo.status}, ...visibleMatches.filter(match => match.id !== demo.id)] : visibleMatches;
@@ -80,7 +81,7 @@ function App() {
 
         if (stopped) return;
         const matchList = response.data;
-        setMatches(matchList);setError('');
+        setMatches(matchList);setError('');setDatabaseUnavailable(false);
 
         const completed = matchList.filter(
           (match) => match.status === "completed"
@@ -100,8 +101,8 @@ function App() {
 
         if (!stopped) setMatchResults(results);
 
-      } catch {
-        if (!stopped) setError("Unable to load matches.");
+      } catch(failure) {
+        if (!stopped){const unavailable=failure.response?.data?.code==='DATABASE_UNAVAILABLE';setDatabaseUnavailable(unavailable);setError(unavailable?'Live match data is temporarily unavailable. Please try again shortly.':'Unable to load matches.');}
       } finally {
         fetching=false;firstRequest=false;
         if (!stopped) setLoading(false);
@@ -182,6 +183,7 @@ function App() {
 
       {/* MAIN CONTENT */}
       <main className="container" id="main-content" tabIndex={-1}>
+        {databaseUnavailable&&<section className="service-notice" aria-label="Match service status" role="status"><div><h2>Live match data is temporarily unavailable</h2><p>Your saved scorecards remain readable. Live scores, sign-in and match actions will return when the service reconnects.</p></div><button type="button" className="account-button" onClick={()=>setReload(value=>value+1)}>Check connection</button></section>}
         {adminOpen ? <fieldset className="online-actions" disabled={!online}><AdminDashboard user={user} onExit={leaveAdmin} /></fieldset> : <>
 
         <section className="welcome">
@@ -227,7 +229,7 @@ function App() {
 
         </section>
 
-        {error && demo && <p role="alert">{error} <button className="account-button" onClick={() => setReload(value => value + 1)}>Retry matches</button></p>}
+        {error && demo && !databaseUnavailable && <p role="alert">{error} <button className="account-button" onClick={() => setReload(value => value + 1)}>Retry matches</button></p>}
         {/* MATCH CENTER */}
         <section className="section" id="match-centre" aria-label="Match centre">
 
